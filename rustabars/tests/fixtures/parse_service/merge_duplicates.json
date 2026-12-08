@@ -1,0 +1,1014 @@
+[
+{
+"input": [],
+"output": []
+},
+{
+"input": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9",
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx 1.18",
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx 1.18",
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "TCPWRAPPED|SSL",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "  ",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http-alt",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http-alt",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "closed",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "closed",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "closed",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "closed",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": "nginx",
+"version": "1.18",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": "",
+"version": "",
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": "nginx",
+"version": "1.18",
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": "Apache",
+"version": "2.4",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": "nginx",
+"version": "1.18",
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": "nginx",
+"version": "1.18",
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": "x",
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": "x",
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": "first",
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": "second",
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": "first",
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"a": "1",
+"b": "2"
+}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"b": "3",
+"c": "4"
+}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"a": "1",
+"b": "3",
+"c": "4"
+}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"z": "1"
+}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"y": "2",
+"z": "3"
+}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"z": "3",
+"y": "2"
+}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "udp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "udp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "ssl/http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "ssl/http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": null,
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+},
+{
+"input": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"output": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+]

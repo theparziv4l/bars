@@ -1,0 +1,3390 @@
+[
+{
+"input": [
+null,
+null
+],
+"output": false
+},
+{
+"input": [
+null,
+""
+],
+"output": false
+},
+{
+"input": [
+null,
+"  "
+],
+"output": false
+},
+{
+"input": [
+null,
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+null,
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+null,
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+null,
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+null,
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+null,
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+null,
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+null,
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+null,
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+null,
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+null,
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+null,
+"http"
+],
+"output": true
+},
+{
+"input": [
+null,
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+null,
+" http "
+],
+"output": true
+},
+{
+"input": [
+null,
+"https"
+],
+"output": true
+},
+{
+"input": [
+null,
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+null,
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+null,
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+null,
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"",
+null
+],
+"output": false
+},
+{
+"input": [
+"",
+""
+],
+"output": false
+},
+{
+"input": [
+"",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+null
+],
+"output": false
+},
+{
+"input": [
+"  ",
+""
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"  ",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"  ",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"  ",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+null
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+""
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"unknown",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"unknown",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+null
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+""
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"UNKNOWN",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"UNKNOWN",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+null
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+""
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"  "
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" Unknown ",
+"http"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+" http "
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+"https"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+" Unknown ",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+null
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+""
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+null
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+""
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"TcpWrapped",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"TcpWrapped",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+null
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+""
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|ssl",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+null
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+""
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"ssl|tcpwrapped",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+null
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+""
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|http",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|http",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+null
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+""
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http|tcpwrapped",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"http|tcpwrapped",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+null
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+""
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"tcpwrapped|https",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"tcpwrapped|https",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+null
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+""
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https|tcpwrapped",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"https|tcpwrapped",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"http",
+null
+],
+"output": false
+},
+{
+"input": [
+"http",
+""
+],
+"output": false
+},
+{
+"input": [
+"http",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"http",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"http",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"http",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"http"
+],
+"output": false
+},
+{
+"input": [
+"http",
+"HTTP"
+],
+"output": false
+},
+{
+"input": [
+"http",
+" http "
+],
+"output": false
+},
+{
+"input": [
+"http",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"http",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"http",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"http",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"http",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"HTTP",
+null
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+""
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"http"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"HTTP"
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+" http "
+],
+"output": false
+},
+{
+"input": [
+"HTTP",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"HTTP",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"HTTP",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"HTTP",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"HTTP",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+" http ",
+null
+],
+"output": false
+},
+{
+"input": [
+" http ",
+""
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"  "
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"http"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"HTTP"
+],
+"output": false
+},
+{
+"input": [
+" http ",
+" http "
+],
+"output": false
+},
+{
+"input": [
+" http ",
+"https"
+],
+"output": true
+},
+{
+"input": [
+" http ",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+" http ",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+" http ",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+" http ",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"https",
+null
+],
+"output": false
+},
+{
+"input": [
+"https",
+""
+],
+"output": false
+},
+{
+"input": [
+"https",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"https",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"https",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"https",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"https",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"https",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"https",
+"https"
+],
+"output": false
+},
+{
+"input": [
+"https",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"https",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"https",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"https",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+null
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+""
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+"ssl/http"
+],
+"output": false
+},
+{
+"input": [
+"ssl/http",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"ssl/http",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+null
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+""
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+"ssh"
+],
+"output": false
+},
+{
+"input": [
+"ssh",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"ssh",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+null
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+""
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"microsoft-ds",
+"microsoft-ds"
+],
+"output": false
+},
+{
+"input": [
+"microsoft-ds",
+"ms-wbt-server"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+null
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+""
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"  "
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"unknown"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"UNKNOWN"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+" Unknown "
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"TcpWrapped"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"tcpwrapped|ssl"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"ssl|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"tcpwrapped|http"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"http|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"tcpwrapped|https"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"https|tcpwrapped"
+],
+"output": false
+},
+{
+"input": [
+"ms-wbt-server",
+"http"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+"HTTP"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+" http "
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+"https"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+"ssl/http"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+"ssh"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+"microsoft-ds"
+],
+"output": true
+},
+{
+"input": [
+"ms-wbt-server",
+"ms-wbt-server"
+],
+"output": false
+}
+]
