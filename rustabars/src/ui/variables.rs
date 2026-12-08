@@ -4,6 +4,7 @@
 //! row, inline edit with an overwrite check, copy, delete confirm and the import-from-library
 //! modal. Bulk delete (`BulkDelete`, Task 28) is not wired yet.
 
+use super::bulk_delete::{BulkDelete, BulkKind};
 use super::{AppCtx, widgets};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
@@ -74,20 +75,6 @@ fn save_edit(c: &rusqlite::Connection, row: &ProjectVariable, value: &Value, var
     variables::upsert(c, row.project_id, &row.key, value, var_type, row.host_id, row.ad_domain_id)
 }
 
-/// Imports the chosen library variables at global (or domain) scope, overwriting existing
-/// rows; counts every processed variable. Local stand-in for
-/// `variables::import_library_into_project` (Python `import_library_variables`).
-fn import_library(c: &rusqlite::Connection, project_id: i64, domain: Option<i64>, ids: &[i64]) -> anyhow::Result<usize> {
-    let tx = c.unchecked_transaction()?;
-    let mut n = 0;
-    for v in variables::library_list(&tx)?.iter().filter(|v| ids.contains(&v.id)) {
-        variables::upsert(&tx, project_id, &v.key, &v.value, &v.var_type, None, domain)?;
-        n += 1;
-    }
-    tx.commit()?;
-    Ok(n)
-}
-
 // ------------------------------------------------------------------ state
 
 struct NewVar {
@@ -140,6 +127,7 @@ pub struct State {
     conflict: Option<String>,
     delete: Option<i64>,
     import: Option<Import>,
+    bulk: Option<BulkDelete>,
 }
 
 fn reload(st: &mut State, cx: &mut AppCtx, project_id: i64) {
@@ -200,7 +188,10 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
                 let libs = cx.report(variables::library_list(&cx.conn)).unwrap_or_default();
                 st.import = Some(Import { id: egui::Id::unique("var-import"), libs, selected: HashSet::new(), domain: None });
             }
-            // "Delete..." (bulk delete, Task 28) is added when BulkDelete is merged.
+            if ui.button("Delete...").clicked() {
+                let ids = st.vars.iter().map(|v| v.id).collect();
+                st.bulk = Some(BulkDelete::new("Delete Variables", ids, BulkKind::Variables));
+            }
         });
     });
     ui.add_space(6.0);
@@ -220,6 +211,10 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
     add_form(st, cx, ui, project_id);
     table(st, cx, ui, project_id);
     modals(st, cx, ui.ctx(), project_id);
+    if st.loaded.is_none() {
+        // A write happened this frame: draw again so the reloaded rows show at once.
+        ui.ctx().request_repaint();
+    }
 }
 
 fn scope_picker(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, domains: &[AdDomain], domain: &mut Option<i64>) {
@@ -269,7 +264,7 @@ fn add_form(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
         let r = variables::upsert(&cx.conn, project_id, &nv.key, &value, &nv.var_type, None, nv.domain);
         let key = nv.key.clone();
         if cx.report(r).is_some() {
-            cx.toasts.push("Variable saved".into());
+            cx.info("Variable saved");
             st.adding = None;
             changed(st, cx, project_id, &key);
         }
@@ -399,7 +394,7 @@ fn table(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
         Some(Action::CancelEdit) => st.editing = None,
         Some(Action::Copy(text)) => {
             ui.ctx().copy_text(text);
-            cx.toasts.push("Copied to clipboard".into());
+            cx.info("Copied to clipboard");
         }
         Some(Action::Delete(id)) => st.delete = Some(id),
         Some(Action::Save) => try_save(st, cx, project_id),
@@ -433,12 +428,16 @@ fn try_save(st: &mut State, cx: &mut AppCtx, project_id: i64) {
 
 fn do_save(st: &mut State, cx: &mut AppCtx, project_id: i64) {
     let Some(e) = st.editing.take() else { return };
-    let Some(row) = st.vars.iter().find(|v| v.id == e.id) else { return };
+    let Some(row) = st.vars.iter().find(|v| v.id == e.id) else {
+        cx.toasts.push("Variable no longer exists".into());
+        st.loaded = None;
+        return;
+    };
     let value = edit_value(&row.value, &e.baseline, &e.text);
     let r = save_edit(&cx.conn, row, &value, &e.var_type);
     let key = row.key.clone();
     if cx.report(r).is_some() {
-        cx.toasts.push("Variable updated".into());
+        cx.info("Variable updated");
         changed(st, cx, project_id, &key);
     } else {
         st.editing = Some(e);
@@ -468,12 +467,20 @@ fn modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, project_id: i64)
         if let Some(yes) = widgets::confirm(ctx, "var-delete", &format!("Are you sure you want to delete the variable {key}?")) {
             st.delete = None;
             if yes && cx.report(variables::delete(&cx.conn, id)).is_some() {
-                cx.toasts.push("Variable deleted".into());
+                cx.info("Variable deleted");
                 changed(st, cx, project_id, &key);
             }
         }
     }
     import_modal(st, cx, ctx, project_id);
+    if let Some(b) = st.bulk.as_mut()
+        && let Some(done) = b.show(cx, ctx)
+    {
+        st.bulk = None;
+        if done {
+            st.loaded = None;
+        }
+    }
 }
 
 fn import_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, project_id: i64) {
@@ -535,11 +542,14 @@ fn import_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, project_id
     }
     if run {
         let ids: Vec<i64> = imp.selected.iter().copied().collect();
-        let domain = imp.domain;
-        if let Some(n) = cx.report(import_library(&cx.conn, project_id, domain, &ids)) {
-            cx.toasts.push(format!("Imported {n} variables"));
+        let keys: Vec<String> = imp.libs.iter().filter(|v| imp.selected.contains(&v.id)).map(|v| v.key.clone()).collect();
+        let r = variables::import_library_into_project(&cx.conn, project_id, &ids, imp.domain);
+        if let Some(n) = cx.report(r) {
+            cx.info(format!("Imported {n} variables"));
             st.import = None;
-            changed(st, cx, project_id, "");
+            for k in &keys {
+                changed(st, cx, project_id, k);
+            }
         }
     } else if close {
         st.import = None;
@@ -590,36 +600,6 @@ mod tests {
     fn empty_message_depends_on_filter() {
         assert!(empty_message(Filter::All).contains("import from library"));
         assert!(empty_message(Filter::Global).contains("this filter"));
-    }
-
-    #[test]
-    fn import_library_vars_into_project() {
-        let c = db::open_memory().unwrap();
-        let p = project(&c);
-        let a = variables::library_upsert(&c, "a", &json!("1"), "string", None, false).unwrap();
-        let b = variables::library_upsert(&c, "b", &json!("2"), "file", Some("d"), false).unwrap();
-        variables::library_upsert(&c, "c", &json!("3"), "string", None, false).unwrap();
-        variables::upsert(&c, p, "a", &json!("old"), "string", None, None).unwrap();
-
-        assert_eq!(import_library(&c, p, None, &[a, b]).unwrap(), 2);
-        let vars = variables::list(&c, p).unwrap();
-        assert_eq!(vars.len(), 2);
-        assert_eq!(vars[0].value, json!("1")); // overwritten
-        assert_eq!((vars[1].key.as_str(), vars[1].var_type.as_str()), ("b", "file"));
-        assert_eq!(vars[1].ad_domain_id, None);
-    }
-
-    #[test]
-    fn import_into_domain_keeps_global_row() {
-        let c = db::open_memory().unwrap();
-        let p = project(&c);
-        c.execute("INSERT INTO ad_domains (project_id, name) VALUES (?1, 'corp.local')", [p]).unwrap();
-        let d = c.last_insert_rowid();
-        let a = variables::library_upsert(&c, "a", &json!("1"), "string", None, false).unwrap();
-        variables::upsert(&c, p, "a", &json!("g"), "string", None, None).unwrap();
-        assert_eq!(import_library(&c, p, Some(d), &[a]).unwrap(), 1);
-        assert_eq!(variables::list(&c, p).unwrap().len(), 2);
-        assert_eq!(variables::list_in_domain(&c, p, d).unwrap()[0].value, json!("1"));
     }
 
     #[test]
