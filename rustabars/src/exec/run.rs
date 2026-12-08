@@ -49,6 +49,15 @@ pub struct ExecRequest {
     pub flow_step_index: Option<i64>,
     /// Seconds; replaces the item's timeout (flow step override).
     pub timeout_override: Option<i64>,
+    /// Runs this command instead of the item's template (host script scans, custom commands).
+    /// An empty string counts as unset.
+    pub command_override: Option<String>,
+}
+
+impl ExecRequest {
+    fn template<'a>(&'a self, item: &'a ChecklistItem) -> &'a str {
+        self.command_override.as_deref().filter(|s| !s.is_empty()).unwrap_or(&item.command_template)
+    }
 }
 
 /// Another run of the same item and host is pending or running.
@@ -211,28 +220,53 @@ impl Engine {
                     stdin: plan.stdin.clone(),
                     timeout: plan.timeout,
                 };
-                let patterns = Some(&plan.item.alert_patterns).filter(|p| !is_unset(p)).cloned();
+                // Alert patterns are compiled once per batch of lines, not per line: a task
+                // takes the stdout lines that piled up while it was busy and matches them
+                // together, so alerts stay live and fast output costs few compilations.
                 let (bus, id) = (self.bus.clone(), plan.id);
-                let on_line = |is_stderr: bool, line: &str| {
-                    let text = format!("{line}\n");
-                    if !is_stderr
-                        && let Some(p) = &patterns
-                    {
-                        for alert in output::alerts(&text, p) {
-                            let _ = bus.send(Event::Alert { execution_id: id, alert: alert.clone() });
-                            alerts.push(alert);
-                        }
+                let (alert_tx, alert_task) = match Some(plan.item.alert_patterns.clone()).filter(|p| !is_unset(p)) {
+                    None => (None, None),
+                    Some(patterns) => {
+                        let (tx, mut lines) = tokio::sync::mpsc::unbounded_channel::<String>();
+                        let bus = bus.clone();
+                        let task = tokio::spawn(async move {
+                            let mut found = Vec::new();
+                            while let Some(mut chunk) = lines.recv().await {
+                                while let Ok(more) = lines.try_recv() {
+                                    chunk.push_str(&more);
+                                }
+                                for alert in output::alerts(&chunk, &patterns) {
+                                    let _ = bus.send(Event::Alert { execution_id: id, alert: alert.clone() });
+                                    found.push(alert);
+                                }
+                            }
+                            found
+                        });
+                        (Some(tx), Some(task))
                     }
-                    let _ = bus.send(Event::Output { execution_id: id, stderr: is_stderr, line: text });
                 };
-                match spawn::run(spec, on_line, rx.clone()).await {
+                let on_line = move |is_stderr: bool, line: &str| {
+                    let text = format!("{line}\n");
+                    let _ = bus.send(Event::Output { execution_id: id, stderr: is_stderr, line: text.clone() });
+                    if !is_stderr
+                        && let Some(tx) = &alert_tx
+                    {
+                        let _ = tx.send(text);
+                    }
+                };
+                let result = match spawn::run(spec, on_line, rx.clone()).await {
                     Ok(r) => r,
                     Err(e) => SpawnResult {
                         exit_code: Some(-1),
                         stderr: format!("\n[Internal Error] {e:#}"),
                         ..SpawnResult::default()
                     },
+                };
+                // The closure, and with it the sender, is gone: the task drains and ends.
+                if let Some(task) = alert_task {
+                    alerts = task.await.unwrap_or_default();
                 }
+                result
             }
         };
         drop(permit);
@@ -348,14 +382,15 @@ pub(crate) fn create_record(c: &Connection, req: &ExecRequest, exclude: Option<i
             c.query_row("SELECT COALESCE(MAX(version), 0) + 1 FROM executions WHERE item_id = ?1", [req.item_id], |r| r.get(0))?;
         c.execute(
             "INSERT INTO executions (item_id, host_id, version, status, command, variables_used, flow_execution_id, flow_step_index)
-             VALUES (?1, ?2, ?3, 'pending', '(pending)', ?4, ?5, ?6)",
+             VALUES (?1, ?2, ?3, 'pending', ?7, ?4, ?5, ?6)",
             params![
                 req.item_id,
                 req.host_id,
                 version,
                 Value::Object(req.variables.clone()).to_string(),
                 req.flow_execution_id,
-                req.flow_step_index
+                req.flow_step_index,
+                req.command_override.as_deref().filter(|s| !s.is_empty()).unwrap_or("(pending)")
             ],
         )?;
         Ok(c.last_insert_rowid())
@@ -495,13 +530,52 @@ fn drop_excluded(vars: &mut Map<String, Value>, excluded: &HashSet<String>) -> R
     Ok(())
 }
 
-/// An excluded name that stands alone as a word of the rendered command (after shell quotes
-/// and the usual separators are removed).
-fn excluded_in_command(command: &str, excluded: &HashSet<String>) -> Option<String> {
-    command
-        .split(|c: char| c.is_whitespace() || "'\",;|&()<>=".contains(c))
-        .find(|t| !t.is_empty() && excluded.contains(*t))
-        .map(str::to_string)
+/// The first excluded name that `text` mentions. Matching is by substring, case-insensitive,
+/// but the neighbours of a hit must not continue the name: for an IP no `[0-9.]` (IPv6: no hex
+/// digit, `:` or `.`), for a hostname or fqdn no `[A-Za-z0-9_.-]`. So `//10.0.0.9/share`,
+/// `user@10.0.0.9`, `10.0.0.9:445` and `10.0.0.9/24` hit; `10.0.0.90` and `110.0.0.9` do not.
+fn find_excluded<'a>(text: &str, excluded: &'a HashSet<String>) -> Option<&'a str> {
+    let text = text.to_lowercase();
+    excluded.iter().map(String::as_str).filter(|n| !n.is_empty()).find(|name| {
+        let needle = name.to_lowercase();
+        let ip = needle.parse::<std::net::IpAddr>();
+        let continues = |c: char| match &ip {
+            Ok(std::net::IpAddr::V4(_)) => c.is_ascii_digit() || c == '.',
+            Ok(std::net::IpAddr::V6(_)) => c.is_ascii_hexdigit() || c == ':' || c == '.',
+            Err(_) => c.is_ascii_alphanumeric() || "_.-".contains(c),
+        };
+        text.match_indices(&needle).any(|(i, m)| {
+            let before = text[..i].chars().next_back();
+            let after = text[i + m.len()..].chars().next();
+            !before.is_some_and(continues) && !after.is_some_and(continues)
+        })
+    })
+}
+
+/// F13 on the final command: the rendered text, and the value of every variable the template
+/// references (a `file` parameter reaches the command only as a path, so its content is
+/// checked here). Variables the command never uses are not checked: stored outputs put
+/// unrelated values (a list of live hosts) into every run.
+fn excluded_in_run<'a>(
+    command: &str,
+    template: &str,
+    resolved: &Map<String, Value>,
+    excluded: &'a HashSet<String>,
+) -> Option<&'a str> {
+    if excluded.is_empty() {
+        return None;
+    }
+    if let Some(hit) = find_excluded(command, excluded) {
+        return Some(hit);
+    }
+    crate::templating::placeholders(template)
+        .iter()
+        .filter(|p| p.scope.is_none())
+        .filter_map(|p| match p.path.first() {
+            Some(crate::templating::Seg::Key(k)) => resolved.get(k),
+            _ => None,
+        })
+        .find_map(|v| find_excluded(&crate::templating::value_text(v), excluded))
 }
 
 fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest) -> Result<Setup> {
@@ -548,7 +622,8 @@ fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest) -> Result<Se
     }
     let mut targets_list: Vec<Value> = vars.get("target").map(target_list).unwrap_or_default();
     // `{targets}` (file of targets) means one run, however many targets the file holds.
-    if vars.contains_key("targets") || item.command_template.contains("{targets}") {
+    let template = req.template(&item);
+    if vars.contains_key("targets") || template.contains("{targets}") {
         if !targets_list.is_empty() && !vars.contains_key("targets") {
             vars.insert("targets".into(), Value::Array(std::mem::take(&mut targets_list)));
         }
@@ -593,11 +668,11 @@ fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest) -> Result<Se
     }
     ctx.vars = prepare_args(&paths.tmp_dir(), &resolved, &schema, id);
 
-    let rendered = crate::templating::render(&item.command_template, crate::templating::Mode::Shell, &|p| ctx.resolve(p));
-    let variables_used = Value::Object(resolved).to_string();
+    let rendered = crate::templating::render(template, crate::templating::Mode::Shell, &|p| ctx.resolve(p));
+    let variables_used = Value::Object(resolved.clone()).to_string();
     if !rendered.unresolved.is_empty() {
         let note = format!("Unresolved variables: {}", rendered.unresolved.join(", "));
-        c.execute(
+        let n = c.execute(
             &format!(
                 "UPDATE executions SET command = ?1, variables_used = ?2, status = 'failed', stderr = ?3, exit_code = -1,
                    started_at = {NOW}, completed_at = {NOW}, updated_at = {NOW}
@@ -605,10 +680,13 @@ fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest) -> Result<Se
             ),
             params![rendered.text, variables_used, note, id],
         )?;
-        events.push(status_event(c, id, ExecStatus::Failed)?);
+        // Cancelled in the database meanwhile: nothing changed, so nothing to announce.
+        if n > 0 {
+            events.push(status_event(c, id, ExecStatus::Failed)?);
+        }
         return stop(events);
     }
-    if let Some(hit) = excluded_in_command(&rendered.text, &excluded) {
+    if let Some(hit) = excluded_in_run(&rendered.text, template, &resolved, &excluded) {
         return refuse(
             &format!("The command targets {hit}, which is excluded from scope. Re-include it in the Assets tab to run this task."),
             &mut events,
@@ -796,7 +874,7 @@ fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, al
         ExecStatus::Cancelled
     } else if res.exit_code == Some(0) {
         ExecStatus::Completed
-    } else if res.stderr.contains("[Timeout]") {
+    } else if res.timed_out {
         ExecStatus::Timeout
     } else {
         ExecStatus::Failed
@@ -958,4 +1036,38 @@ fn sync_to_project_item(c: &Connection, plan: &Plan, ev: &mut Vec<Event>) -> Res
     }
     ev.push(Event::ItemUpdated { item_id: project_item.id });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A row cancelled in the database before the run starts is never run: setup stops, the row
+    /// and its completed_at are untouched, no event is sent.
+    #[test]
+    fn db_cancelled_row_is_not_run() {
+        let c = db::open_memory().unwrap();
+        c.execute("INSERT INTO projects (name) VALUES ('P')", []).unwrap();
+        c.execute("INSERT INTO checklist_groups (project_id, name) VALUES (1, 'G')", []).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (1, 'I', 'echo hi')", []).unwrap();
+        let req = ExecRequest {
+            item_id: 1,
+            host_id: None,
+            variables: Map::new(),
+            stdin: None,
+            flow_execution_id: None,
+            flow_step_index: None,
+            timeout_override: None,
+            command_override: None,
+        };
+        let id = create_record(&c, &req, None).unwrap();
+        c.execute("UPDATE executions SET status = 'cancelled', completed_at = '2000-01-01 00:00:00.000' WHERE id = ?1", [id]).unwrap();
+
+        let setup = setup(&Paths::under(Path::new("/nonexistent")), &c, id, &req).unwrap();
+        assert!(matches!(setup.next, Next::Stop));
+        assert!(setup.events.is_empty());
+        let (status, completed, command): (String, String, String) =
+            c.query_row("SELECT status, completed_at, command FROM executions WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap();
+        assert_eq!((status.as_str(), completed.as_str(), command.as_str()), ("cancelled", "2000-01-01 00:00:00.000", "(pending)"));
+    }
 }

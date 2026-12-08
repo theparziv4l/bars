@@ -51,6 +51,7 @@ impl Env {
             flow_execution_id: None,
             flow_step_index: None,
             timeout_override: None,
+            command_override: None,
         }
     }
 
@@ -379,7 +380,7 @@ async fn finalize_runs_parse_inject_discovery_findings_in_order() {
             _ => "other",
         })
         .collect();
-    assert_eq!(kinds, ["status", "status", "alert", "output", "variable", "host", "finding", "done"]);
+    assert_eq!(kinds, ["status", "status", "output", "alert", "variable", "host", "finding", "done"]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -568,6 +569,112 @@ async fn shutdown_cancels_running() {
     // shutdown waits for the runs to finalize.
     assert_eq!(e.status(a), ExecStatus::Cancelled);
     assert_eq!(e.status(b), ExecStatus::Cancelled);
+}
+
+/// F14: only a real timeout is Timeout, not a command that prints the marker.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn f14_timeout_marker_in_stderr_is_not_a_timeout() {
+    let e = env();
+    let item = e.item("echo '[Timeout] not really' >&2; exit 1");
+    let id = e.engine.execute(e.req(item)).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    assert_eq!(e.col::<i64>(id, "exit_code"), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn f13_command_check_is_boundary_aware() {
+    let e = env();
+    e.exclude_host("10.0.0.9");
+    let host = e.exclude_host("10.0.0.10");
+    e.c.execute("UPDATE hosts SET hostname = 'DC01', fqdn = 'dc01.Corp.local' WHERE id = ?1", [host]).unwrap();
+    for hit in [
+        "echo //10.0.0.9/share",
+        "echo http://10.0.0.9/",
+        "echo user@10.0.0.9",
+        "echo 10.0.0.9:445",
+        "echo 10.0.0.9/24",
+        "echo \"10.0.0.9\"",
+        "echo http://dc01:8080/",
+        "echo DC01.CORP.LOCAL",
+        "echo user@Dc01",
+    ] {
+        let id = e.engine.execute(e.req(e.item(hit))).await.unwrap();
+        assert_eq!(e.status(id), ExecStatus::Failed, "{hit} must be refused");
+        assert!(e.col::<String>(id, "stderr").contains("excluded from scope"), "{hit}");
+    }
+    for miss in ["echo 10.0.0.90", "echo 110.0.0.9", "echo 10.0.0.9.5", "echo dc011", "echo mydc01", "echo dc01-old"] {
+        let id = e.engine.execute(e.req(e.item(miss))).await.unwrap();
+        assert_eq!(e.status(id), ExecStatus::Completed, "{miss} must run");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn f13_checks_variable_values_the_command_uses() {
+    let e = env();
+    e.exclude_host("10.0.0.9");
+    // A variable that is not `target`: the value shows up in the rendered command.
+    let item = e.item("echo {url}");
+    let id = e.engine.execute(e.with_vars(item, json!({"url": "http://10.0.0.9/admin"}))).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    // A file parameter reaches the command only as a path: its content is still checked.
+    let item = e.item("cat {cfg}");
+    e.c.execute("UPDATE checklist_items SET parameter_schema = ?1 WHERE id = ?2", params![json!({"cfg": {"type": "file"}}).to_string(), item]).unwrap();
+    let id = e.engine.execute(e.with_vars(item, json!({"cfg": "host=10.0.0.9"}))).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    assert_eq!(e.tmp_files(), Vec::<String>::new());
+    // A variable the command does not use is not a problem.
+    let item = e.item("echo ok");
+    let id = e.engine.execute(e.with_vars(item, json!({"hosts_alive": ["10.0.0.9", "10.0.0.1"]}))).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Completed);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn command_override_replaces_the_template() {
+    let e = env();
+    e.exclude_host("10.0.0.9");
+    let item = e.item("echo template");
+    let over = |cmd: &str| ExecRequest { command_override: Some(cmd.into()), ..e.with_vars(item, json!({"who": "me"})) };
+
+    let id = e.engine.execute(over("echo hi {who}")).await.unwrap();
+    assert_eq!(e.col::<String>(id, "command"), "echo hi me");
+    assert_eq!(e.col::<String>(id, "stdout"), "hi me\n");
+
+    // Rendering, unresolved placeholders and the scope check apply to the override too.
+    let id = e.engine.execute(over("echo {nope}")).await.unwrap();
+    assert_eq!(e.col::<String>(id, "stderr"), "Unresolved variables: {nope}");
+    let id = e.engine.execute(over("echo 10.0.0.9")).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    // `{targets}` in the override means one file-based run.
+    let id = e.engine.execute(ExecRequest { command_override: Some("cat {targets}".into()), ..e.with_vars(item, json!({"target": "10.0.0.1 10.0.0.2"})) }).await.unwrap();
+    assert_eq!(e.col::<String>(id, "stdout"), "10.0.0.1\n10.0.0.2\n");
+    // The item's own template is `echo template` and was never used; an empty override is unset.
+    let id = e.engine.execute(ExecRequest { command_override: Some(String::new()), ..e.req(item) }).await.unwrap();
+    assert_eq!(e.col::<String>(id, "stdout"), "template\n");
+}
+
+/// The row is flipped to cancelled in the database only (flow stop, pause) while the process
+/// runs: finalize keeps cancelled and the canceller's completed_at, and still stores the output.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cancel_in_db_during_run_not_overwritten_and_keeps_completed_at() {
+    let e = env();
+    let item = e.item("sleep 1; echo late");
+    let id = e.engine.start(e.req(item)).unwrap();
+    e.until_status(id, ExecStatus::Running).await;
+    let mut rx = e.rx.resubscribe();
+    e.c.execute("UPDATE executions SET status = 'cancelled', completed_at = '2000-01-01 00:00:00.000' WHERE id = ?1", [id]).unwrap();
+    loop {
+        match tokio::time::timeout(Duration::from_secs(20), rx.recv()).await.unwrap().unwrap() {
+            Event::ExecutionStatus { execution_id, status, .. } if execution_id == id && status.is_terminal() => {
+                assert_eq!(status, ExecStatus::Cancelled);
+                break;
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(e.status(id), ExecStatus::Cancelled);
+    assert_eq!(e.col::<String>(id, "completed_at"), "2000-01-01 00:00:00.000");
+    assert_eq!(e.col::<String>(id, "stdout"), "late\n");
+    assert_eq!(e.col::<i64>(id, "exit_code"), 0);
 }
 
 // ---- spawn fixes granted to this task
