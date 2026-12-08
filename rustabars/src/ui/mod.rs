@@ -27,6 +27,9 @@ use rustabars::exec::run::Engine;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+/// Toasts starting with this prefix are info, not errors.
+pub const INFO_PREFIX: &str = "\u{2714} ";
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Nav {
     Dashboard,
@@ -60,6 +63,11 @@ impl AppCtx {
     /// Shows a lib error to the user instead of panicking.
     pub fn report<T>(&mut self, r: anyhow::Result<T>) -> Option<T> {
         r.map_err(|e| self.toasts.push(format!("{e:#}"))).ok()
+    }
+
+    /// Shows a success/info message (rendered green; errors are red).
+    pub fn info(&mut self, msg: impl Into<String>) {
+        self.toasts.push(format!("{INFO_PREFIX}{}", msg.into()));
     }
 }
 
