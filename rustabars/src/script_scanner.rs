@@ -1,17 +1,19 @@
-//! Generates service-scan checklist items: one "NSE <TAG> Scan" item per service tag,
-//! in the project's "Nmap Script Scan" group.
+//! Generates service-scan checklist items (one "NSE <TAG> Scan" item per service tag) and the
+//! per-host "Host Script Scan" item, in the project's "Nmap Script Scan" group.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::Result;
+use anyhow::{Result, anyhow, bail};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
 use crate::checklists as cl;
 use crate::hosts::{self, HostFilter};
+use crate::pycompat::{shlex_quote, shlex_split};
 
 const GROUP_NAME: &str = "Nmap Script Scan";
 const TIMING: i64 = 4;
+const HOST_ITEM_NAME: &str = "Host Script Scan";
 
 /// Service name (lower-cased, trimmed) to canonical host tag.
 fn tag_for(service: &str) -> Option<&'static str> {
@@ -86,8 +88,10 @@ pub struct ScanResult {
 ///
 /// An existing live group of that name is reused (F11: a trashed one is ignored and a new group is
 /// made). An existing item of the same name is overwritten, so user edits to it are lost. The
-/// timing is the UI default, 4; `extra_args` (when non-empty) is appended to the command as is.
+/// timing is the UI default, 4; `extra_args` (when non-empty) is appended to the command after
+/// [`clean_extra_args`] (an error there creates nothing).
 pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64], extra_args: &str) -> Result<ScanResult> {
+    let extra_args = clean_extra_args(extra_args)?;
     // tag -> (script pattern of the first service seen, ports)
     let mut skipped_services: Vec<String> = Vec::new();
     let mut tags: BTreeMap<&str, (&str, BTreeSet<i64>)> = BTreeMap::new();
@@ -113,30 +117,15 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
     let mut template = String::from("nmap -sV --script {scripts} -p {ports} -iL {targets} -T{timing}");
     if !extra_args.is_empty() {
         template.push(' ');
-        template.push_str(extra_args);
+        template.push_str(&extra_args);
     }
 
-    c.execute_batch("SAVEPOINT script_scanner")?;
-    let result = (|| {
-        let existing = c
-            .query_row(
-                "SELECT id FROM checklist_groups WHERE project_id = ?1 AND name = ?2 AND is_trashed = 0 ORDER BY id LIMIT 1",
-                params![project_id, GROUP_NAME],
-                |r| r.get(0),
-            )
-            .optional()?;
-        let group_id = match existing {
-            Some(id) => id,
-            None => cl::create_group(
-                c,
-                Some(project_id),
-                &json!({
-                    "name": GROUP_NAME,
-                    "description": "Nmap NSE script scans per service type (targets resolved by host tags)",
-                    "order_index": 0,
-                }),
-            )?,
-        };
+    let (group_id, item_ids) = atomic(c, || {
+        let group_id = find_or_create_group(
+            c,
+            project_id,
+            "Nmap NSE script scans per service type (targets resolved by host tags)",
+        )?;
         let mut ids = Vec::with_capacity(tags.len());
         for (index, (tag, (scripts, ports))) in tags.iter().enumerate() {
             let display = if tag.len() <= 4 { tag.to_uppercase() } else { capitalize(tag) };
@@ -171,17 +160,156 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
             });
         }
         Ok((group_id, ids))
-    })();
-    match result {
-        Ok((group_id, item_ids)) => {
+    })?;
+    Ok(ScanResult { group_id, item_ids, skipped_services })
+}
+
+/// Runs `f` inside a savepoint: rolled back when it fails.
+fn atomic<T>(c: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    c.execute_batch("SAVEPOINT script_scanner")?;
+    match f() {
+        Ok(v) => {
             c.execute_batch("RELEASE script_scanner")?;
-            Ok(ScanResult { group_id, item_ids, skipped_services })
+            Ok(v)
         }
         Err(e) => {
             let _ = c.execute_batch("ROLLBACK TO script_scanner; RELEASE script_scanner");
             Err(e)
         }
     }
+}
+
+/// The project's live "Nmap Script Scan" group, created with `description` when missing (F11).
+fn find_or_create_group(c: &Connection, project_id: i64, description: &str) -> Result<i64> {
+    let existing = c
+        .query_row(
+            "SELECT id FROM checklist_groups WHERE project_id = ?1 AND name = ?2 AND is_trashed = 0 ORDER BY id LIMIT 1",
+            params![project_id, GROUP_NAME],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match existing {
+        Some(id) => Ok(id),
+        None => cl::create_group(
+            c,
+            Some(project_id),
+            &json!({"name": GROUP_NAME, "description": description, "order_index": 0}),
+        ),
+    }
+}
+
+/// `extra_args` as shell-safe text. Python appends the string raw (command injection through `sh -c`);
+/// here it is split like a shell would (quotes, escapes), refused when it holds a shell operator
+/// (`; | & < > ( )` outside quotes), has unbalanced quotes or contains `#` (shlex would drop the
+/// rest of the line as a comment), and rebuilt with each token quoted. Plain options such as
+/// `--min-rate 100` come back unchanged, an empty quoted argument stays `''`; blank gives "".
+fn clean_extra_args(extra_args: &str) -> Result<String> {
+    if extra_args.contains('#') {
+        bail!("Invalid extra arguments: '#' is not allowed");
+    }
+    let tokens = shlex_split(extra_args).map_err(|e| anyhow!("Invalid extra arguments: {e}"))?;
+    if tokens.iter().any(|t| !t.is_empty() && t.chars().all(|c| "();<>|&".contains(c))) {
+        bail!("Invalid extra arguments: shell operators are not allowed");
+    }
+    Ok(tokens.iter().map(|t| shlex_quote(t)).collect::<Vec<_>>().join(" "))
+}
+
+/// What one host's script scan runs: all the same for the command and the item.
+struct HostScan {
+    project_id: i64,
+    scripts: String,
+    ports: String,
+    target: String,
+    /// Cleaned, possibly empty.
+    extra_args: String,
+}
+
+/// Python `launch_host_script_scan` up to the command: the host's open mapped services combine
+/// into one sorted, de-duplicated script list and port list. `service_names` limits the
+/// services (case-insensitively; a service without a name is not limited). The target is the IP,
+/// else the hostname, else the host id.
+fn host_scan(c: &Connection, host_id: i64, service_names: Option<&[String]>, extra_args: &str) -> Result<HostScan> {
+    let extra_args = clean_extra_args(extra_args)?;
+    let row = hosts::get(c, host_id)?;
+    if row.host.excluded {
+        bail!("Host is excluded from scope");
+    }
+    let (mut scripts, mut ports) = (BTreeSet::new(), BTreeSet::new());
+    for s in row.services.iter().filter(|s| s.state == "open") {
+        let name = s.name.as_deref().unwrap_or_default();
+        let listed = name.is_empty()
+            || service_names.is_none_or(|names| names.iter().any(|n| n.to_lowercase() == name.to_lowercase()));
+        if let (true, Some(wild)) = (listed, scripts_for(&name.trim().to_lowercase())) {
+            scripts.extend(wild.split(','));
+            ports.insert(s.port);
+        }
+    }
+    if scripts.is_empty() {
+        bail!("No mapped services found for this host");
+    }
+    let target = [row.host.ip_address, row.host.hostname]
+        .into_iter()
+        .flatten()
+        .find(|t| !t.is_empty())
+        .unwrap_or_else(|| host_id.to_string());
+    Ok(HostScan {
+        project_id: row.host.project_id,
+        scripts: scripts.into_iter().collect::<Vec<_>>().join(","),
+        ports: ports.iter().map(i64::to_string).collect::<Vec<_>>().join(","),
+        target,
+        extra_args,
+    })
+}
+
+/// The command Python's `launch_host_script_scan` runs for one host:
+/// `nmap -sV --script <scripts> -p <ports> <target> -T<timing>[ <extra_args>]`, with `extra_args`
+/// cleaned (see [`clean_extra_args`]). Returns the host's project id and the command.
+pub fn host_script_scan_command(
+    c: &Connection,
+    host_id: i64,
+    service_names: Option<&[String]>,
+    timing: i64,
+    extra_args: &str,
+) -> Result<(i64, String)> {
+    let h = host_scan(c, host_id, service_names, extra_args)?;
+    let mut cmd = format!("nmap -sV --script {} -p {} {} -T{timing}", h.scripts, h.ports, h.target);
+    if !h.extra_args.is_empty() {
+        cmd.push(' ');
+        cmd.push_str(&h.extra_args);
+    }
+    Ok((h.project_id, cmd))
+}
+
+/// Python `launch_host_script_scan`, item part: the project's "Host Script Scan" item in its
+/// "Nmap Script Scan" group, created (with the group, when missing) as the generic item: template
+/// `nmap -sV --script {scripts} -p {ports} {target} -T{timing}`, empty scripts, ports and target,
+/// timing 4. An existing live item is returned untouched, so user edits survive. The per-host
+/// command comes from [`host_script_scan_command`], which the engine runs as a command override.
+pub fn host_script_scan_item(c: &Connection, project_id: i64) -> Result<i64> {
+    atomic(c, || {
+        let group_id = find_or_create_group(c, project_id, "Nmap NSE script scans")?;
+        let existing: Option<i64> = c
+            .query_row(
+                "SELECT id FROM checklist_items WHERE group_id = ?1 AND name = ?2 AND is_trashed = 0 ORDER BY id LIMIT 1",
+                params![group_id, HOST_ITEM_NAME],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(id) = existing {
+            return Ok(id);
+        }
+        cl::create_item(
+            c,
+            group_id,
+            &json!({
+                "name": HOST_ITEM_NAME,
+                "description": "Per-host NSE script scan (single host)",
+                "command_template": "nmap -sV --script {scripts} -p {ports} {target} -T{timing}",
+                "variables": {"scripts": "", "ports": "", "timing": TIMING, "target": ""},
+                "order_index": 9999,
+            }),
+        )
+    })
 }
 
 /// First letter upper case, the rest lower case (Python `str.capitalize`).

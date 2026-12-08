@@ -8,7 +8,7 @@ use crate::parse::output::Extracted;
 use crate::templating::{Placeholder, Seg, navigate};
 use anyhow::{Result, bail};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 
 const PROJECT_COLS: &str = "id, project_id, \"key\", value, var_type, host_id, ad_domain_id, created_at, updated_at";
@@ -36,6 +36,19 @@ pub fn upsert(
     if value.is_null() {
         bail!("Value required");
     }
+    upsert_unchecked(c, project_id, key, value, var_type, host_id, ad_domain_id)
+}
+
+/// [`upsert`] without the input checks (library values may be JSON null).
+fn upsert_unchecked(
+    c: &Connection,
+    project_id: i64,
+    key: &str,
+    value: &Value,
+    var_type: &str,
+    host_id: Option<i64>,
+    ad_domain_id: Option<i64>,
+) -> Result<i64> {
     let text = json_text(value);
     let existing: Option<i64> = c
         .query_row(
@@ -162,6 +175,64 @@ pub fn library_delete(c: &Connection, id: i64) -> Result<()> {
         bail!("Variable not found");
     }
     Ok(())
+}
+
+/// Python `export_library_variables_json` body: `{"variables": [{key, value, var_type, description}]}` by key.
+pub fn library_export(c: &Connection) -> Result<Value> {
+    let vars: Vec<Value> = library_list(c)?
+        .into_iter()
+        .map(|v| json!({"key": v.key, "value": v.value, "var_type": v.var_type, "description": v.description}))
+        .collect();
+    Ok(json!({ "variables": vars }))
+}
+
+/// Python `import_library_variables_file`: upsert by key from an export file's JSON. Entries
+/// without a key (or not objects) are skipped; missing fields default to value "",
+/// var_type "string", description "". An existing row keeps `is_default_import`. All or nothing.
+/// Returns how many entries were imported.
+pub fn library_import(c: &Connection, data: &Value) -> Result<usize> {
+    let Some(vars) = data.get("variables") else { bail!("Invalid export file format. Expected a \"variables\" key.") };
+    let tx = c.unchecked_transaction()?;
+    let mut count = 0;
+    for entry in vars.as_array().into_iter().flatten() {
+        let Some(key) = entry.get("key").and_then(Value::as_str).filter(|k| !k.is_empty()) else { continue };
+        let value = entry.get("value").cloned().unwrap_or_else(|| json!(""));
+        let var_type = entry.get("var_type").and_then(Value::as_str).unwrap_or("string");
+        let description = entry.get("description").map_or(Some(""), Value::as_str);
+        let id = library_upsert(&tx, key, &value, var_type, description, false)?;
+        if description.is_none() {
+            tx.execute("UPDATE library_variables SET description = NULL WHERE id = ?1", params![id])?;
+        }
+        count += 1;
+    }
+    tx.commit()?;
+    Ok(count)
+}
+
+/// Python `import_library_variables`: copy the library variables with these ids into the project,
+/// in the AD domain scope when `ad_domain_id` is given, else the global scope (never a host
+/// scope). An existing variable of that scope with the same key gets the library value and
+/// var_type. Unknown ids are skipped, a repeated id counts once. Returns how many were copied.
+pub fn import_library_into_project(
+    c: &Connection,
+    project_id: i64,
+    variable_ids: &[i64],
+    ad_domain_id: Option<i64>,
+) -> Result<usize> {
+    let tx = c.unchecked_transaction()?;
+    let mut count = 0;
+    for id in variable_ids.iter().collect::<std::collections::BTreeSet<_>>() {
+        let found = tx
+            .query_row("SELECT \"key\", value, var_type FROM library_variables WHERE id = ?1", params![id], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
+            })
+            .optional()?;
+        let Some((key, value, var_type)) = found else { continue };
+        upsert_unchecked(&tx, project_id, &key, &serde_json::from_str(&value)?, &var_type, None, ad_domain_id)?;
+        count += 1;
+    }
+    tx.commit()?;
+    Ok(count)
 }
 
 // ------------------------------------------------------------------ resolution (Task 19)
@@ -292,7 +363,8 @@ fn effective_domain(
 /// Load everything a run of this project can reference. Variables merge as caller > host >
 /// domain > global > stored outputs, skipping empty values in every layer (F8). Stored
 /// outputs are those of live executions of the project's items on this host or on no host
-/// (only no host when `host_id` is None), oldest first so the newest wins.
+/// (only no host when `host_id` is None), oldest first so the newest wins. Error-typed
+/// outputs are skipped (F15).
 pub fn build_ctx(
     c: &Connection,
     project_id: i64,
@@ -322,6 +394,7 @@ pub fn build_ctx(
          JOIN checklist_items i ON i.id = e.item_id
          JOIN checklist_groups g ON g.id = i.group_id
          WHERE g.project_id = ?1 AND e.deleted_at IS NULL AND (e.host_id IS NULL OR e.host_id IS ?2)
+           AND o.data_type <> 'error'
          ORDER BY e.created_at, e.id, o.id",
     )?;
     let rows = stmt.query_map(params![project_id, host_id], |r| {

@@ -176,3 +176,110 @@ fn library_delete_and_missing() {
     assert!(library_list(&c).unwrap().is_empty());
     assert!(library_delete(&c, id).is_err());
 }
+
+#[test]
+fn library_export_shape_and_order() {
+    let c = common::db();
+    library_upsert(&c, "b", &json!({"x": [1]}), "json", Some("d"), true).unwrap();
+    library_upsert(&c, "a", &json!("v"), "string", None, false).unwrap();
+    assert_eq!(
+        library_export(&c).unwrap(),
+        json!({"variables": [
+            {"key": "a", "value": "v", "var_type": "string", "description": ""},
+            {"key": "b", "value": {"x": [1]}, "var_type": "json", "description": "d"},
+        ]})
+    );
+}
+
+#[test]
+fn library_import_upserts_by_key_with_python_defaults() {
+    let c = common::db();
+    let keep = library_upsert(&c, "old", &json!("1"), "string", Some("d"), true).unwrap();
+    let n = library_import(
+        &c,
+        &json!({"variables": [
+            {"key": "old", "value": "2", "var_type": "file", "description": "new"},
+            {"key": "bare"},
+            {"key": "", "value": "skipped"},
+            {"value": "no key"},
+            {"key": "nulled", "value": "x", "description": null},
+            "not an object",
+        ]}),
+    )
+    .unwrap();
+    assert_eq!(n, 3);
+    let rows = library_list(&c).unwrap();
+    assert_eq!(rows.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(), ["bare", "nulled", "old"]);
+    assert_eq!((rows[0].value.clone(), rows[0].var_type.as_str(), rows[0].description.as_deref()), (json!(""), "string", Some("")));
+    assert_eq!(rows[1].description, None);
+    assert_eq!(rows[2].id, keep);
+    assert_eq!((rows[2].value.clone(), rows[2].var_type.as_str(), rows[2].description.as_deref()), (json!("2"), "file", Some("new")));
+    assert!(rows[2].is_default_import);
+}
+
+#[test]
+fn library_import_rejects_files_without_variables_key() {
+    let c = common::db();
+    let err = library_import(&c, &json!({"other": []})).unwrap_err();
+    assert!(err.to_string().contains("Expected a \"variables\" key"), "{err}");
+    assert!(library_import(&c, &json!([])).is_err());
+    assert!(library_list(&c).unwrap().is_empty());
+}
+
+#[test]
+fn library_export_import_roundtrip() {
+    let c = common::db();
+    library_upsert(&c, "a", &json!(5), "int", Some("n"), false).unwrap();
+    library_upsert(&c, "b", &json!(["x"]), "list", None, false).unwrap();
+    let dump = library_export(&c).unwrap();
+    let other = common::db();
+    assert_eq!(library_import(&other, &dump).unwrap(), 2);
+    assert_eq!(library_export(&other).unwrap(), dump);
+}
+
+#[test]
+fn import_library_into_project_creates_and_overwrites_global_scope() {
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let host = common::seed_host(&c, p, "10.0.0.1");
+    let la = library_upsert(&c, "a", &json!("lib-a"), "file", None, false).unwrap();
+    let lb = library_upsert(&c, "b", &json!("lib-b"), "string", None, false).unwrap();
+    library_upsert(&c, "c", &json!("lib-c"), "string", None, false).unwrap();
+    let existing = upsert(&c, p, "a", &json!("mine"), "string", None, None).unwrap();
+    let host_scoped = upsert(&c, p, "b", &json!("host-b"), "string", Some(host), None).unwrap();
+
+    assert_eq!(import_library_into_project(&c, p, &[la, lb, 9999, la], None).unwrap(), 2);
+
+    let rows = list(&c, p).unwrap();
+    let a = rows.iter().find(|v| v.key == "a").unwrap();
+    assert_eq!((a.id, a.value.clone(), a.var_type.as_str()), (existing, json!("lib-a"), "file"));
+    // The host-scoped row is untouched; a new global row appears next to it.
+    let b: Vec<_> = rows.iter().filter(|v| v.key == "b").collect();
+    assert_eq!(b.len(), 2);
+    assert_eq!(b.iter().find(|v| v.id == host_scoped).unwrap().value, json!("host-b"));
+    assert_eq!(b.iter().find(|v| v.host_id.is_none()).unwrap().value, json!("lib-b"));
+    assert!(!rows.iter().any(|v| v.key == "c"));
+    assert_eq!(import_library_into_project(&c, p, &[], None).unwrap(), 0);
+}
+
+#[test]
+fn import_library_into_project_domain_scope() {
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let d = seed_domain(&c, p, "corp.local");
+    let la = library_upsert(&c, "a", &json!("lib-a"), "file", None, false).unwrap();
+    let lb = library_upsert(&c, "b", &json!("lib-b"), "string", None, false).unwrap();
+    let global_a = upsert(&c, p, "a", &json!("global"), "string", None, None).unwrap();
+    let domain_a = upsert(&c, p, "a", &json!("old-domain"), "string", None, Some(d)).unwrap();
+
+    assert_eq!(import_library_into_project(&c, p, &[la, lb], Some(d)).unwrap(), 2);
+
+    let rows = list(&c, p).unwrap();
+    assert_eq!(rows.len(), 3);
+    // The domain row is overwritten in place, the global row is untouched, b is new in the domain.
+    let da = rows.iter().find(|v| v.id == domain_a).unwrap();
+    assert_eq!((da.value.clone(), da.var_type.as_str(), da.ad_domain_id), (json!("lib-a"), "file", Some(d)));
+    assert_eq!(rows.iter().find(|v| v.id == global_a).unwrap().value, json!("global"));
+    let b = rows.iter().find(|v| v.key == "b").unwrap();
+    assert_eq!((b.ad_domain_id, b.host_id), (Some(d), None));
+}
