@@ -266,17 +266,7 @@ fn update(c: &Connection, table: &str, id: i64, cols: &[(&str, Sql)]) -> Result<
 
 /// Runs `f` in a savepoint: commits on Ok, rolls back on Err.
 fn atomic<T>(c: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    c.execute_batch("SAVEPOINT checklists")?;
-    match f() {
-        Ok(v) => {
-            c.execute_batch("RELEASE checklists")?;
-            Ok(v)
-        }
-        Err(e) => {
-            let _ = c.execute_batch("ROLLBACK TO checklists; RELEASE checklists");
-            Err(e)
-        }
-    }
+    crate::db::atomic(c, "checklists", f)
 }
 
 // ------------------------------------------------------------------ groups

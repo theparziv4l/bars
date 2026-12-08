@@ -101,23 +101,13 @@ pub fn persist(
     if stdout.is_empty() {
         return Ok(out);
     }
-    c.execute_batch("SAVEPOINT discovery")?;
-    let result = (|| {
+    crate::db::atomic(c, "discovery", || {
         if let Some(host_id) = exec_host_id {
             discover_files(c, execution_id, host_id, command, stdout, share_name, &mut out)?;
         }
         discover_assets(c, project_id, exec_host_id, command, stdout, &mut out)
-    })();
-    match result {
-        Ok(()) => {
-            c.execute_batch("RELEASE discovery")?;
-            Ok(out)
-        }
-        Err(e) => {
-            let _ = c.execute_batch("ROLLBACK TO discovery; RELEASE discovery");
-            Err(e)
-        }
-    }
+    })?;
+    Ok(out)
 }
 
 // ------------------------------------------------------------------ helpers

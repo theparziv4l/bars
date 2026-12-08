@@ -166,17 +166,7 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
 
 /// Runs `f` inside a savepoint: rolled back when it fails.
 fn atomic<T>(c: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    c.execute_batch("SAVEPOINT script_scanner")?;
-    match f() {
-        Ok(v) => {
-            c.execute_batch("RELEASE script_scanner")?;
-            Ok(v)
-        }
-        Err(e) => {
-            let _ = c.execute_batch("ROLLBACK TO script_scanner; RELEASE script_scanner");
-            Err(e)
-        }
-    }
+    crate::db::atomic(c, "script_scanner", f)
 }
 
 /// The project's live "Nmap Script Scan" group, created with `description` when missing (F11).

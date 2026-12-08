@@ -211,10 +211,7 @@ pub fn ingest_alerts(
     if alerts.is_empty() {
         return Ok(Vec::new());
     }
-    c.execute_batch("SAVEPOINT ingest_findings")?;
-    let result = ingest_inner(c, project_id, item_id, host_id, execution_id, alerts, finding_template);
-    c.execute_batch(if result.is_ok() { "RELEASE ingest_findings" } else { "ROLLBACK TO ingest_findings; RELEASE ingest_findings" })?;
-    result
+    crate::db::atomic(c, "ingest_findings", || ingest_inner(c, project_id, item_id, host_id, execution_id, alerts, finding_template))
 }
 
 fn ingest_inner(

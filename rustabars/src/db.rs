@@ -60,6 +60,59 @@ pub fn open(path: &Path) -> Result<Connection> {
     init(c)
 }
 
+/// Busy retries on top of the connection's busy timeout (so up to ~15 s of waiting in all).
+const BUSY_RETRIES: u32 = 2;
+
+/// True when `e` is (or wraps) SQLITE_BUSY or SQLITE_LOCKED.
+pub fn is_busy(e: &anyhow::Error) -> bool {
+    e.chain().any(|c| {
+        matches!(
+            c.downcast_ref::<rusqlite::Error>(),
+            Some(rusqlite::Error::SqliteFailure(f, _))
+                if matches!(f.code, rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked)
+        )
+    })
+}
+
+/// Runs `f`, retrying a few times when it fails with SQLITE_BUSY. `f` must have no effect when it
+/// fails (a single statement, or a transaction that rolled back). Blocks the calling thread.
+pub fn retry_busy<T>(mut f: impl FnMut() -> Result<T>) -> Result<T> {
+    let mut attempt = 0;
+    loop {
+        match f() {
+            Err(e) if is_busy(&e) && attempt < BUSY_RETRIES => {
+                attempt += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100 * u64::from(attempt)));
+            }
+            r => return r,
+        }
+    }
+}
+
+/// Runs `f` all-or-nothing and takes the write lock up front. Outside a transaction that is
+/// `BEGIN IMMEDIATE` (retried on busy), so no other connection can commit between the first read
+/// and the first write: a plain deferred transaction or savepoint would fail such a write at once
+/// with BUSY_SNAPSHOT, which the busy timeout does not retry. Inside a transaction it is a
+/// savepoint called `name`, so `atomic` calls nest.
+pub fn atomic<T>(c: &Connection, name: &str, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    let outer = c.is_autocommit();
+    if outer {
+        retry_busy(|| Ok(c.execute_batch("BEGIN IMMEDIATE")?))?;
+    } else {
+        c.execute_batch(&format!("SAVEPOINT {name}"))?;
+    }
+    let (commit, rollback) = if outer {
+        ("COMMIT".to_string(), "ROLLBACK".to_string())
+    } else {
+        (format!("RELEASE {name}"), format!("ROLLBACK TO {name}; RELEASE {name}"))
+    };
+    let result = f().and_then(|v| c.execute_batch(&commit).map(|()| v).map_err(Into::into));
+    if result.is_err() {
+        let _ = c.execute_batch(&rollback);
+    }
+    result
+}
+
 /// In-memory database with the full schema (tests).
 pub fn open_memory() -> Result<Connection> {
     init(Connection::open_in_memory()?)
@@ -75,4 +128,77 @@ fn init(c: Connection) -> Result<Connection> {
         c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = 1; COMMIT;")).context("apply schema")?;
     }
     Ok(c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file_db(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("rustabars-db-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir.join("t.db")
+    }
+
+    /// An outermost `atomic` holds the write lock from its first statement on.
+    #[test]
+    fn atomic_takes_the_write_lock_before_reading() {
+        let path = file_db("lock");
+        let (a, b) = (open(&path).unwrap(), open(&path).unwrap());
+        b.busy_timeout(std::time::Duration::ZERO).unwrap();
+        let other_writer_blocked = atomic(&a, "t", || {
+            let _: i64 = a.query_row("SELECT COUNT(*) FROM projects", [], |r| r.get(0))?;
+            Ok(b.execute_batch("BEGIN IMMEDIATE").is_err())
+        })
+        .unwrap();
+        assert!(other_writer_blocked);
+        b.execute_batch("BEGIN IMMEDIATE; COMMIT").expect("lock released after atomic");
+    }
+
+    #[test]
+    fn atomic_rolls_back_on_error_and_nests_as_a_savepoint() {
+        let c = open_memory().unwrap();
+        let r: Result<()> = atomic(&c, "outer", || {
+            c.execute("INSERT INTO projects (name) VALUES ('kept')", [])?;
+            let inner: Result<()> = atomic(&c, "inner", || {
+                c.execute("INSERT INTO projects (name) VALUES ('lost')", [])?;
+                anyhow::bail!("boom")
+            });
+            assert!(inner.is_err());
+            Ok(())
+        });
+        r.unwrap();
+        let names: Vec<String> =
+            c.prepare("SELECT name FROM projects").unwrap().query_map([], |r| r.get(0)).unwrap().collect::<rusqlite::Result<_>>().unwrap();
+        assert_eq!(names, ["kept"]);
+        assert!(c.is_autocommit());
+    }
+
+    #[test]
+    fn retry_busy_retries_only_busy_errors() {
+        let busy = || -> Result<()> {
+            Err(rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY), None).into())
+        };
+        let mut calls = 0;
+        let r = retry_busy(|| {
+            calls += 1;
+            if calls < 3 { busy().map(|()| 0) } else { Ok(calls) }
+        });
+        assert_eq!(r.unwrap(), 3);
+        let mut calls = 0;
+        let r: Result<()> = retry_busy(|| {
+            calls += 1;
+            anyhow::bail!("not busy")
+        });
+        assert!(r.is_err());
+        assert_eq!(calls, 1);
+        let mut calls = 0;
+        let r: Result<()> = retry_busy(|| {
+            calls += 1;
+            busy()
+        });
+        assert!(is_busy(&r.unwrap_err()));
+        assert_eq!(calls, 1 + BUSY_RETRIES);
+    }
 }
