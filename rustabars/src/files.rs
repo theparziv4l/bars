@@ -11,10 +11,12 @@ use crate::model::DiscoveredFile;
 use anyhow::{Context, Result, bail};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::os::unix::process::CommandExt;
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 // ---------------------------------------------------------------- local browse
@@ -139,6 +141,9 @@ fn realpath(p: &Path) -> PathBuf {
 
 // ---------------------------------------------------------------- SMB fetch
 
+/// Default smbclient deadline, as Python's `execute_sync(timeout=60)`.
+pub const SMB_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// What to download. `dir` and `name` are the discovered file's `path` and `name` columns.
 pub struct Fetch<'a> {
     pub host_id: i64,
@@ -148,6 +153,8 @@ pub struct Fetch<'a> {
     pub user: &'a str,
     pub password: &'a str,
     pub domain: Option<&'a str>,
+    /// Deadline for the smbclient run (Python used 60 s).
+    pub timeout: Duration,
 }
 
 /// `projects.extra_data.project_path` unless empty or containing `$`, else
@@ -265,21 +272,61 @@ pub fn fetch_with(program: &Path, c: &Connection, paths: &Paths, f: &Fetch) -> R
     std::fs::create_dir_all(&local_dir).with_context(|| format!("Failed to create directory {}", local_dir.display()))?;
     let auth = AuthFile::create(&authfile_dir, f)?;
     let argv = smb_command(&auth.0, &target_host, f.share, &remote.join("\\"), &local_file)?;
-    let out = Command::new(program)
-        .args(&argv[1..])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| match e.kind() {
-            std::io::ErrorKind::NotFound => anyhow::anyhow!("{} not found (is smbclient installed and on PATH?)", program.display()),
-            _ => anyhow::Error::from(e).context("Failed to run smbclient"),
-        })?;
+    let out = run_bounded(program, &argv[1..], f.timeout);
     drop(auth);
+    let out = out?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         let msg = if stderr.trim().is_empty() { String::from_utf8_lossy(&out.stdout) } else { stderr };
         bail!("Download failed: {}", msg.trim());
     }
     Ok(local_file)
+}
+
+/// Runs `program` with a deadline, capturing stdout and stderr. The child gets its own
+/// process group; on timeout the whole group is killed and reaped, and an error is returned.
+fn run_bounded(program: &Path, args: &[String], timeout: Duration) -> Result<Output> {
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .process_group(0)
+        .spawn()
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => anyhow::anyhow!("{} not found (is smbclient installed and on PATH?)", program.display()),
+            _ => anyhow::Error::from(e).context("Failed to run smbclient"),
+        })?;
+    let drain = |pipe: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            if let Some(mut p) = pipe {
+                let _ = p.read_to_end(&mut buf);
+            }
+            buf
+        })
+    };
+    let out_t = drain(child.stdout.take().map(|p| Box::new(p) as _));
+    let err_t = drain(child.stderr.take().map(|p| Box::new(p) as _));
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        if let Some(st) = child.try_wait()? {
+            break Some(st);
+        }
+        if Instant::now() >= deadline {
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let Some(status) = status else {
+        // SAFETY: plain kill(2) on the child's own process group (pgid == pid).
+        unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = (out_t.join(), err_t.join());
+        bail!("Download timed out after {}s", timeout.as_secs());
+    };
+    Ok(Output { status, stdout: out_t.join().unwrap_or_default(), stderr: err_t.join().unwrap_or_default() })
 }
 
 /// Fetches `remote_path` (`dir/dir/name`, either slash) from `//host/share` with `smbclient` on PATH.
@@ -296,7 +343,7 @@ pub fn fetch_smb(
 ) -> Result<PathBuf> {
     let normalized = remote_path.replace('\\', "/");
     let (dir, name) = normalized.rsplit_once('/').unwrap_or(("", &normalized));
-    fetch_with(Path::new("smbclient"), c, paths, &Fetch { host_id, share, dir, name, user, password, domain })
+    fetch_with(Path::new("smbclient"), c, paths, &Fetch { host_id, share, dir, name, user, password, domain, timeout: SMB_TIMEOUT })
 }
 
 /// Stores the local copy of a discovered file (sets `local_path` and `downloaded_at`).

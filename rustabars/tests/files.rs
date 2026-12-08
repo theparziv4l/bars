@@ -7,6 +7,7 @@ use rustabars::files::{self, Fetch};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 // Serializes tests that exec a freshly written stub (avoids ETXTBSY from concurrent forks).
 static STUB_LOCK: Mutex<()> = Mutex::new(());
@@ -94,7 +95,7 @@ fn stub(dir: &Path, name: &str, body: &str) -> PathBuf {
 }
 
 fn fetch<'a>(e: &Env, share: &'a str, dir: &'a str, name: &'a str) -> Fetch<'a> {
-    Fetch { host_id: e.host_id, share, dir, name, user: "alice", password: "s3cr3t", domain: Some("CORP") }
+    Fetch { host_id: e.host_id, share, dir, name, user: "alice", password: "s3cr3t", domain: Some("CORP"), timeout: Duration::from_secs(30) }
 }
 
 /// Stub smbclient that records argv, the authfile content and its mode, then succeeds.
@@ -273,6 +274,31 @@ fn record_download_sets_local_path_and_time() {
     assert_eq!(lp, "/p/files/a.txt");
     assert!(at.is_some());
     assert!(files::record_download(&e.c, id + 1, Path::new("/x")).is_err());
+}
+
+#[test]
+fn smbclient_timeout_kills_child_and_removes_authfile() {
+    let _g = STUB_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    let e = env();
+    let pidfile = e.root.join("child.pid");
+    // The stub forks a long sleep too: the whole process group must die.
+    let body = format!("echo $$ > {p}\nsleep 30 &\necho $! >> {p}\nwait", p = pidfile.display());
+    let prog = stub(&e.root, "smbclient-hang", &body);
+    let mut f = fetch(&e, "S", "d", "a.txt");
+    f.timeout = Duration::from_secs(1);
+    let t = Instant::now();
+    let err = files::fetch_with(&prog, &e.c, &e.paths, &f).unwrap_err().to_string();
+    assert!(t.elapsed() < Duration::from_secs(10), "returned late: {:?}", t.elapsed());
+    assert!(err.contains("timed out"), "{err}");
+    assert!(leftover_authfiles(&e.paths).is_empty());
+    let pids: Vec<i32> = std::fs::read_to_string(&pidfile).unwrap().lines().map(|l| l.trim().parse().unwrap()).collect();
+    assert_eq!(pids.len(), 2);
+    std::thread::sleep(Duration::from_millis(200));
+    for pid in pids {
+        // kill(pid, 0) fails with ESRCH once the process is gone (zombies of reaped children are gone too).
+        let alive = unsafe { libc::kill(pid, 0) } == 0;
+        assert!(!alive, "pid {pid} still alive");
+    }
 }
 
 // ---------------------------------------------------------------- tree (F9)
