@@ -214,8 +214,9 @@ fn grid(ui: &mut egui::Ui, st: &mut State, cx: &mut AppCtx) {
     let card_w = (width - GAP * (cols as f32 - 1.0)) / cols as f32;
     let rows = st.projects.len().div_ceil(cols);
     let mut action = None;
+    // show_rows takes its row pitch from the outer spacing, so set it before, not inside.
+    ui.spacing_mut().item_spacing.y = GAP;
     egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, CARD_H, rows, |ui, range| {
-        ui.spacing_mut().item_spacing.y = GAP;
         for row in range {
             let (row_rect, _) = ui.allocate_exact_size(egui::vec2(width, CARD_H), egui::Sense::hover());
             for (i, p) in st.projects.iter().skip(row * cols).take(cols).enumerate() {
@@ -303,7 +304,11 @@ fn form_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
         ui.heading("Create New Project");
         ui.add_space(8.0);
         ui.label("Project Name");
-        ui.add(egui::TextEdit::singleline(&mut form.name).hint_text("e.g., Client ABC Pentest").desired_width(f32::INFINITY));
+        let name = ui.add(egui::TextEdit::singleline(&mut form.name).hint_text("e.g., Client ABC Pentest").desired_width(f32::INFINITY));
+        // Enter submits, like the React form.
+        if name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !form.name.is_empty() && !busy {
+            create = true;
+        }
         ui.label("Description");
         ui.add(
             egui::TextEdit::multiline(&mut form.description)
@@ -387,7 +392,7 @@ fn poll_create(st: &mut State, cx: &mut AppCtx) {
     match result {
         Ok(_) => {
             st.form = None;
-            cx.toasts.push("Project created successfully".into());
+            cx.info("Project created successfully");
             cx.generation += 1;
         }
         Err(e) => cx.toasts.push(format!("Failed to create project: {e}")),
@@ -407,7 +412,7 @@ fn delete_flow(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
 fn delete_project(cx: &mut AppCtx, id: i64) {
     match projects::delete(&cx.conn, id) {
         Ok(()) => {
-            cx.toasts.push("Project deleted".into());
+            cx.info("Project deleted");
             cx.generation += 1;
         }
         Err(e) => cx.toasts.push(format!("Failed to delete project: {e:#}")),
@@ -549,7 +554,7 @@ mod tests {
         assert!(projects::get(&cx.conn, id).is_ok());
         // Yes: soft delete, toast, list refresh.
         delete_project(&mut cx, id);
-        assert_eq!(cx.toasts, ["Project deleted"]);
+        assert_eq!(cx.toasts, [format!("{}Project deleted", super::super::INFO_PREFIX)]);
         frame(&ctx, &mut st, &mut cx);
         assert!(st.projects.is_empty());
         let row: Option<String> = cx.conn.query_row("SELECT deleted_at FROM projects WHERE id = ?1", [id], |r| r.get(0)).unwrap();
@@ -617,7 +622,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
             poll_create(&mut st, &mut cx);
         }
-        assert_eq!(cx.toasts, ["Project created successfully"]);
+        assert_eq!(cx.toasts, [format!("{}Project created successfully", super::super::INFO_PREFIX)]);
         assert!(st.form.is_none());
         assert_eq!(cx.generation, 1);
         frame(&ctx, &mut st, &mut cx);

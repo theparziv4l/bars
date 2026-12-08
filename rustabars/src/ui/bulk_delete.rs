@@ -80,13 +80,18 @@ impl BulkDelete {
         if let Some(rx) = &self.running {
             match rx.try_recv() {
                 Ok(fail) => {
-                    cx.toasts.push(if fail > 0 { format!("{fail} failed") } else { "Deleted".into() });
+                    if fail > 0 {
+                        cx.toasts.push(format!("{fail} failed"));
+                    } else {
+                        cx.info("Deleted");
+                    }
                     cx.generation += 1;
                     return Some(true);
                 }
                 Err(mpsc::TryRecvError::Empty) => ctx.request_repaint(),
                 Err(mpsc::TryRecvError::Disconnected) => {
                     cx.toasts.push("Delete stopped unexpectedly".into());
+                    cx.generation += 1; // part of the selection may be gone
                     return Some(true);
                 }
             }
@@ -477,7 +482,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         };
         assert!(done);
-        assert_eq!(cx.toasts, ["Deleted"]);
+        assert_eq!(cx.toasts, [format!("{}Deleted", super::super::INFO_PREFIX)]);
         assert_eq!(cx.generation, 1);
         assert!(variables::list(&cx.conn, p).unwrap().is_empty());
     }
