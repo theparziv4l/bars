@@ -259,20 +259,20 @@ fn show_picker(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     }
 }
 
-/// Past reports of one project, newest first.
+/// Past reports of one project, newest first. A file that cannot be stat'ed is skipped.
 fn load_rows(paths: &Paths, project_id: i64) -> Result<Vec<ReportRow>> {
-    report::list(paths, project_id)?
+    Ok(report::list(paths, project_id)?
         .into_iter()
-        .map(|path| {
-            let meta = std::fs::metadata(&path).with_context(|| format!("stat {}", path.display()))?;
-            Ok(ReportRow {
+        .filter_map(|path| {
+            let meta = std::fs::metadata(&path).ok()?;
+            Some(ReportRow {
                 name: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
                 size: meta.len(),
                 modified: meta.modified().map(format_utc).unwrap_or_default(),
                 path,
             })
         })
-        .collect()
+        .collect())
 }
 
 /// Copies a report to a user-chosen path. Refuses to copy a file onto itself.
