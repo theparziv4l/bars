@@ -78,7 +78,11 @@ impl eframe::App for App {
 
 fn main() -> anyhow::Result<()> {
     let paths = db::Paths::from_env();
-    paths.ensure()?;
+    // Python only logged a failure to create the projects folder; the data dir must exist.
+    if let Err(e) = paths.ensure() {
+        eprintln!("warning: {e:#}");
+    }
+    std::fs::create_dir_all(&paths.data)?;
     let conn = db::open(&paths.db_file())?;
     exec::run::startup_sweep(&conn)?;
 
