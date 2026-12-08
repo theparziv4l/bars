@@ -39,8 +39,8 @@ pub fn upsert(
     upsert_unchecked(c, project_id, key, value, var_type, host_id, ad_domain_id)
 }
 
-/// [`upsert`] without the input checks (library values may be JSON null).
-fn upsert_unchecked(
+/// [`upsert`] without the input checks (library values may be JSON null; the key must not be empty).
+pub fn upsert_unchecked(
     c: &Connection,
     project_id: i64,
     key: &str,

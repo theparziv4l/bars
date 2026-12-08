@@ -127,7 +127,7 @@ fn clone_defaults(c: &Connection, project_id: i64, ad_domain_id: Option<i64>) ->
             |r| r.get::<_, bool>(0),
         )?;
         if !exists {
-            variables::upsert(c, project_id, &v.key, &v.value, &v.var_type, None, ad_domain_id)?;
+            variables::upsert_unchecked(c, project_id, &v.key, &v.value, &v.var_type, None, ad_domain_id)?;
         }
     }
     Ok(())
