@@ -1,0 +1,670 @@
+[
+{
+"input": "",
+"output": []
+},
+{
+"input": "nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nmap -sV 192.0.2.4",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sudo nmap -sV 192.0.2.4",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sudo -u root nmap 192.0.2.4",
+"output": [
+"root"
+]
+},
+{
+"input": "proxychains4 -q nmap 192.0.2.4",
+"output": [
+"nmap"
+]
+},
+{
+"input": "proxychains-ng nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "FOO=1 /usr/bin/nmap 192.0.2.4",
+"output": [
+"nmap"
+]
+},
+{
+"input": "A=1 B=2 nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "=bad nmap",
+"output": [
+"=bad"
+]
+},
+{
+"input": "9X=1 nmap",
+"output": [
+"9x=1"
+]
+},
+{
+"input": "cd /tmp && nmap 192.0.2.4 | tee o.txt",
+"output": [
+"cd",
+"nmap",
+"tee"
+]
+},
+{
+"input": "bash -c 'nmap 192.0.2.4'",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sh -c \"masscan -p80 192.0.2.4; nxc smb x\"",
+"output": [
+"masscan",
+"nxc"
+]
+},
+{
+"input": "bash -lc 'nmap x'",
+"output": [
+"bash"
+]
+},
+{
+"input": "bash -c",
+"output": []
+},
+{
+"input": "bash -c ''",
+"output": []
+},
+{
+"input": "bash script.sh",
+"output": [
+"bash"
+]
+},
+{
+"input": "/bin/zsh -c 'sudo rustscan -a x'",
+"output": [
+"rustscan"
+]
+},
+{
+"input": "dash -x -c nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "timeout 30 nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "timeout 30s nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "timeout 2m nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "timeout 5x nmap x",
+"output": [
+"5x"
+]
+},
+{
+"input": "nice -n 10 nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "stdbuf -oL nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "env nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "env FOO=1 nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "command nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "exec nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nohup nmap x &",
+"output": [
+"nmap"
+]
+},
+{
+"input": "time nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nxc smb nmap_hosts.txt",
+"output": [
+"nxc"
+]
+},
+{
+"input": "cat nmap.txt | nxc smb x",
+"output": [
+"cat",
+"nxc"
+]
+},
+{
+"input": "echo nmap",
+"output": [
+"echo"
+]
+},
+{
+"input": "echo 'nmap' ; ls",
+"output": [
+"echo",
+"ls"
+]
+},
+{
+"input": "nmap 192.0.2.4 > out.txt 2>&1",
+"output": [
+"nmap",
+"out.txt"
+]
+},
+{
+"input": "nmap 192.0.2.4 2>&1 | tee x",
+"output": [
+"nmap",
+"tee"
+]
+},
+{
+"input": "nmap x || masscan y",
+"output": [
+"masscan",
+"nmap"
+]
+},
+{
+"input": "nmap x; masscan y",
+"output": [
+"masscan",
+"nmap"
+]
+},
+{
+"input": "(nmap x)",
+"output": [
+"nmap"
+]
+},
+{
+"input": "{ nmap x; }",
+"output": [
+"{",
+"}"
+]
+},
+{
+"input": "nmap x & masscan y",
+"output": [
+"masscan",
+"nmap"
+]
+},
+{
+"input": "nmap x &",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nmap x &&",
+"output": [
+"nmap"
+]
+},
+{
+"input": "&& nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": ";;",
+"output": []
+},
+{
+"input": "| |",
+"output": []
+},
+{
+"input": "NMAP x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "/opt/Tools/NMAP x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "./nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "../bin/Nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "C:\\tools\\nmap.exe x",
+"output": [
+"c:toolsnmap.exe"
+]
+},
+{
+"input": "nmap.exe x",
+"output": [
+"nmap.exe"
+]
+},
+{
+"input": "nmap 'unbalanced",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nmap \"unbalanced",
+"output": [
+"nmap"
+]
+},
+{
+"input": "echo hi\\",
+"output": [
+"echo"
+]
+},
+{
+"input": "nmap # comment masscan y",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nmap x #masscan",
+"output": [
+"nmap"
+]
+},
+{
+"input": "'nmap' x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "\"/usr/bin/nmap\" x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "n\\map x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nm'a'p x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "''",
+"output": [
+""
+]
+},
+{
+"input": "'' nmap",
+"output": [
+""
+]
+},
+{
+"input": "-x nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "--flag",
+"output": []
+},
+{
+"input": "sudo",
+"output": []
+},
+{
+"input": "sudo sudo nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sudo env FOO=1 timeout 5 nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sudo -E env -i nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nxc smb 192.0.2.4",
+"output": [
+"nxc"
+]
+},
+{
+"input": "NXC smb x",
+"output": [
+"nxc"
+]
+},
+{
+"input": "crackmapexec smb x",
+"output": [
+"crackmapexec"
+]
+},
+{
+"input": "cme smb x",
+"output": [
+"cme"
+]
+},
+{
+"input": "netexec ldap x",
+"output": [
+"netexec"
+]
+},
+{
+"input": "rustscan -a x -- -sV",
+"output": [
+"rustscan"
+]
+},
+{
+"input": "RustScan -a x",
+"output": [
+"rustscan"
+]
+},
+{
+"input": "echo a;nmap x",
+"output": [
+"echo",
+"nmap"
+]
+},
+{
+"input": "echo a&&nmap x",
+"output": [
+"echo",
+"nmap"
+]
+},
+{
+"input": "echo a||nmap x",
+"output": [
+"echo",
+"nmap"
+]
+},
+{
+"input": "echo a|nmap x",
+"output": [
+"echo",
+"nmap"
+]
+},
+{
+"input": "echo a\nnmap x",
+"output": [
+"echo"
+]
+},
+{
+"input": "echo a\tnmap x",
+"output": [
+"echo"
+]
+},
+{
+"input": "nmap\tx",
+"output": [
+"nmap"
+]
+},
+{
+"input": "  nmap  x  ",
+"output": [
+"nmap"
+]
+},
+{
+"input": "\u001fnmap x",
+"output": [
+"\u001fnmap"
+]
+},
+{
+"input": "\u3000nmap\u3000x",
+"output": [
+"\u3000nmap\u3000x"
+]
+},
+{
+"input": "nmap\u001cx",
+"output": [
+"nmap\u001cx"
+]
+},
+{
+"input": "FOO=\"a b\" nmap x",
+"output": [
+"nmap"
+]
+},
+{
+"input": "FOO='a b' masscan x",
+"output": [
+"masscan"
+]
+},
+{
+"input": "x=1",
+"output": []
+},
+{
+"input": "x=1 y=2",
+"output": []
+},
+{
+"input": "ls -la /tmp/nmap",
+"output": [
+"ls"
+]
+},
+{
+"input": "python3 nmap.py",
+"output": [
+"python3"
+]
+},
+{
+"input": "cd nmap && ls",
+"output": [
+"cd",
+"ls"
+]
+},
+{
+"input": "test $(nmap x) = 1",
+"output": [
+"=",
+"nmap",
+"test"
+]
+},
+{
+"input": "echo `nmap x`",
+"output": [
+"echo"
+]
+},
+{
+"input": "nmap <(echo)",
+"output": [
+"echo",
+"nmap"
+]
+},
+{
+"input": "nmap x >(cat)",
+"output": [
+"cat",
+"nmap"
+]
+},
+{
+"input": "nmap 192.0.2.4 >> log",
+"output": [
+"log",
+"nmap"
+]
+},
+{
+"input": "cat < in.txt",
+"output": [
+"cat",
+"in.txt"
+]
+},
+{
+"input": "nmap&&masscan",
+"output": [
+"masscan",
+"nmap"
+]
+},
+{
+"input": "a;b;c",
+"output": [
+"a",
+"b",
+"c"
+]
+},
+{
+"input": "bash -c 'bash -c \"nmap x\"'",
+"output": [
+"nmap"
+]
+},
+{
+"input": "bash -c 'a && b'",
+"output": [
+"a",
+"b"
+]
+},
+{
+"input": "sh -c 'nmap x' extra",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sh -c nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "sh -c 'nmap x' -c masscan",
+"output": [
+"nmap"
+]
+},
+{
+"input": "bash --norc -c 'masscan x'",
+"output": [
+"masscan"
+]
+}
+]

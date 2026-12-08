@@ -1,0 +1,4066 @@
+[
+{
+"input": {
+"command": "nmap -sV -sC -O 10.0.0.5-7",
+"output": "Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-08 10:00 UTC\nNmap scan report for dc01.corp.local (10.0.0.5)\nHost is up (0.0010s latency).\nNot shown: 995 closed tcp ports (reset)\nPORT     STATE    SERVICE       VERSION\n53/tcp   open     domain        Simple DNS Plus\n80/tcp   open     http          Microsoft IIS httpd 10.0\n| http-title: IIS Windows Server\n|_Requested resource was /iisstart.htm\n88/tcp   open     kerberos-sec  Microsoft Windows Kerberos (server time: 2026-12-08 10:00:12Z)\n135/tcp  filtered msrpc\n139/tcp  closed   netbios-ssn\n445/tcp  open     microsoft-ds?\n| smb2-security-mode:\n|   3:1:1:\n|_    Message signing enabled and required\n| smb-os-discovery:\n|   OS: Windows Server 2019 Standard 17763 (Windows Server 2019 Standard 6.3)\n|   Computer name: DC01\n|_  Domain name: corp.local\n3389/tcp open     ms-wbt-server Microsoft Terminal Services\nMAC Address: 00:11:22:33:44:55 (VMware)\nDevice type: general purpose\nRunning: Microsoft Windows 2019\nOS details: Microsoft Windows Server 2019\nService Info: Host: DC01; OS: Windows; CPE: cpe:/o:microsoft:windows\n\nNmap scan report for web01.corp.local (10.0.0.6)\nHost is up (0.0020s latency).\nPORT    STATE SERVICE VERSION\n22/tcp  open  ssh     OpenSSH 8.9p1 Ubuntu 3ubuntu0.1 (Ubuntu Linux; protocol 2.0)\n| ssh-hostkey:\n|   256 aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99 (ECDSA)\n|_  256 99:88:77:66:55:44:33:22:11:00:ff:ee:dd:cc:bb:aa (ED25519)\n80/tcp  open  http    nginx 1.18.0\n|_http-title: Welcome\nService Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel\n\nNmap scan report for 10.0.0.7\nHost is up.\nAll 1000 scanned ports on 10.0.0.7 are in ignored states.\n\nNmap done: 3 IP addresses (3 hosts up) scanned in 12.34 seconds\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "dc01.corp.local",
+"os_info": "Microsoft Windows Server 2019",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.6": {
+"ip": "10.0.0.6",
+"hostname": "web01.corp.local",
+"os_info": "Linux",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.7": {
+"ip": "10.0.0.7",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 53,
+"protocol": "tcp",
+"state": "open",
+"name": "domain",
+"product": null,
+"version": "Simple DNS Plus",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "Microsoft IIS httpd 10.0",
+"extra_info": null,
+"script_output": {
+"http-title": "IIS Windows Server\nRequested resource was /iisstart.htm"
+}
+},
+{
+"port": 88,
+"protocol": "tcp",
+"state": "open",
+"name": "kerberos-sec",
+"product": null,
+"version": "Microsoft Windows Kerberos (server time: 2026-12-08 10:00:12Z)",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 135,
+"protocol": "tcp",
+"state": "filtered",
+"name": "msrpc",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 139,
+"protocol": "tcp",
+"state": "closed",
+"name": "netbios-ssn",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "microsoft-ds?",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"3": "1:1:\nMessage signing enabled and required",
+"OS": "Windows Server 2019 Standard 17763 (Windows Server 2019 Standard 6.3)",
+"Computer name": "DC01\nDomain name: corp.local"
+}
+},
+{
+"port": 3389,
+"protocol": "tcp",
+"state": "open",
+"name": "ms-wbt-server",
+"product": null,
+"version": "Microsoft Terminal Services",
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.6": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9p1 Ubuntu 3ubuntu0.1 (Ubuntu Linux; protocol 2.0)",
+"extra_info": null,
+"script_output": {
+"256 aa": "bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99 (ECDSA)\n256 99:88:77:66:55:44:33:22:11:00:ff:ee:dd:cc:bb:aa (ED25519)"
+}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx 1.18.0",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV -sC -O 10.0.0.5-7",
+"output": "Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-08 10:00 UTC\nNmap scan report for dc01.corp.local (10.0.0.5)\nHost is up (0.0010s latency).\nNot shown: 995 closed tcp ports (reset)\nPORT     STATE    SERVICE       VERSION\n53/tcp   open     domain        Simple DNS Plus\n80/tcp   open     http          Microsoft IIS httpd 10.0\n| http-title: IIS Windows Server\n|_Requested resource was /iisstart.htm\n88/tcp   open     kerberos-sec  Microsoft Windows Kerberos (server time: 2026-12-08 10:00:12Z)\n135/tcp  filtered msrpc\n139/tcp  closed   netbios-ssn\n445/tcp  open     microsoft-ds?\n| smb2-security-mode:\n|   3:1:1:\n|_    Message signing enabled and required\n| smb-os-discovery:\n|   OS: Windows Server 2019 Standard 17763 (Windows Server 2019 Standard 6.3)\n|   Computer name: DC01\n|_  Domain name: corp.local\n3389/tcp open     ms-wbt-server Microsoft Terminal Services\nMAC Address: 00:11:22:33:44:55 (VMware)\nDevice type: general purpose\nRunning: Microsoft Windows 2019\nOS details: Microsoft Windows Server 2019\nService Info: Host: DC01; OS: Windows; CPE: cpe:/o:microsoft:windows\n\nNmap scan report for web01.corp.local (10.0.0.6)\nHost is up (0.0020s latency).\nPORT    STATE SERVICE VERSION\n22/tcp  open  ssh     OpenSSH 8.9p1 Ubuntu 3ubuntu0.1 (Ubuntu Linux; protocol 2.0)\n| ssh-hostkey:\n|   256 aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99 (ECDSA)\n|_  256 99:88:77:66:55:44:33:22:11:00:ff:ee:dd:cc:bb:aa (ED25519)\n80/tcp  open  http    nginx 1.18.0\n|_http-title: Welcome\nService Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel\n\nNmap scan report for 10.0.0.7\nHost is up.\nAll 1000 scanned ports on 10.0.0.7 are in ignored states.\n\nNmap done: 3 IP addresses (3 hosts up) scanned in 12.34 seconds\n",
+"default_ip": "10.0.0.5"
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "dc01.corp.local",
+"os_info": "Microsoft Windows Server 2019",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.6": {
+"ip": "10.0.0.6",
+"hostname": "web01.corp.local",
+"os_info": "Linux",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.7": {
+"ip": "10.0.0.7",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 53,
+"protocol": "tcp",
+"state": "open",
+"name": "domain",
+"product": null,
+"version": "Simple DNS Plus",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "Microsoft IIS httpd 10.0",
+"extra_info": null,
+"script_output": {
+"http-title": "IIS Windows Server\nRequested resource was /iisstart.htm"
+}
+},
+{
+"port": 88,
+"protocol": "tcp",
+"state": "open",
+"name": "kerberos-sec",
+"product": null,
+"version": "Microsoft Windows Kerberos (server time: 2026-12-08 10:00:12Z)",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 135,
+"protocol": "tcp",
+"state": "filtered",
+"name": "msrpc",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 139,
+"protocol": "tcp",
+"state": "closed",
+"name": "netbios-ssn",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "microsoft-ds?",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"3": "1:1:\nMessage signing enabled and required",
+"OS": "Windows Server 2019 Standard 17763 (Windows Server 2019 Standard 6.3)",
+"Computer name": "DC01\nDomain name: corp.local"
+}
+},
+{
+"port": 3389,
+"protocol": "tcp",
+"state": "open",
+"name": "ms-wbt-server",
+"product": null,
+"version": "Microsoft Terminal Services",
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.6": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9p1 Ubuntu 3ubuntu0.1 (Ubuntu Linux; protocol 2.0)",
+"extra_info": null,
+"script_output": {
+"256 aa": "bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99 (ECDSA)\n256 99:88:77:66:55:44:33:22:11:00:ff:ee:dd:cc:bb:aa (ED25519)"
+}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx 1.18.0",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -6 2001:db8::1",
+"output": "Nmap scan report for 2001:db8::1\nHost is up (0.00050s latency).\nPORT   STATE SERVICE\n22/tcp open  ssh\nNmap scan report for fileserver.corp.local (2001:db8::2)\n80/tcp open  http Apache httpd 2.4.41 ((Ubuntu))\nNmap scan report for fe80::1\n443/tcp open https\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"2001:db8::1": {
+"ip": "2001:db8::1",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"2001:db8::2": {
+"ip": "2001:db8::2",
+"hostname": "fileserver.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"fe80::1": {
+"ip": "fe80::1",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"2001:db8::1": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"2001:db8::2": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "Apache httpd 2.4.41 ((Ubuntu))",
+"extra_info": null,
+"script_output": {}
+}
+],
+"fe80::1": [
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sU 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n68/udp open|filtered dhcpc\n161/udp open|filtered snmp\n9999/tcp open\n53/udp open domain\n500/udp closed|filtered isakmp\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 68,
+"protocol": "udp",
+"state": "open|filtered",
+"name": "dhcpc",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 161,
+"protocol": "udp",
+"state": "open|filtered",
+"name": "snmp",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 9999,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 53,
+"protocol": "udp",
+"state": "open",
+"name": "domain",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 500,
+"protocol": "udp",
+"state": "closed|filtered",
+"name": "isakmp",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap dc01.corp.local",
+"output": "Nmap scan report for dc01.corp.local\n22/tcp open ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nmap dc01.corp.local",
+"output": "Nmap scan report for dc01.corp.local\n22/tcp open ssh\n",
+"default_ip": "10.0.0.5"
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "dc01.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap dc01.corp.local web01.corp.local",
+"output": "Nmap scan report for dc01.corp.local\n22/tcp open ssh\nNmap scan report for web01.corp.local\n80/tcp open http\n",
+"default_ip": "10.0.0.5"
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "web01.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap dead.corp.local",
+"output": "Nmap scan report for dead.corp.local\n22/tcp open ssh\n",
+"default_ip": "10.0.0.5"
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "dead.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap abcdef",
+"output": "Nmap scan report for abcdef\n22/tcp open ssh\n",
+"default_ip": "10.0.0.5"
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"abcdef": {
+"ip": "abcdef",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"abcdef": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV 198.51.100.10",
+"output": "Nmap scan report for 198.51.100.10\n445/tcp open microsoft-ds\nService Info: OS: Windows; CPE: cpe:/o:microsoft:windows\nOS details: Microsoft Windows Server 2016\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"198.51.100.10": {
+"ip": "198.51.100.10",
+"hostname": null,
+"os_info": "Microsoft Windows Server 2016",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"198.51.100.10": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "microsoft-ds",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV 198.51.100.11",
+"output": "Nmap scan report for 198.51.100.11\n445/tcp open microsoft-ds\nOS details: Microsoft Windows 10\nService Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"198.51.100.11": {
+"ip": "198.51.100.11",
+"hostname": null,
+"os_info": "Microsoft Windows 10",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"198.51.100.11": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "microsoft-ds",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV 198.51.100.12",
+"output": "Nmap scan report for 198.51.100.12\n22/tcp open ssh\nservice info: host: web01; os: Linux ; cpe: x\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"198.51.100.12": {
+"ip": "198.51.100.12",
+"hostname": null,
+"os_info": "Linux ",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"198.51.100.12": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV 198.51.100.13",
+"output": "Nmap scan report for 198.51.100.13\n22/tcp open ssh\nService Info: OS: Windows ; CPE: cpe:/o:microsoft:windows\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"198.51.100.13": {
+"ip": "198.51.100.13",
+"hostname": null,
+"os_info": "Windows ",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"198.51.100.13": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -O 198.51.100.14",
+"output": "Nmap scan report for 198.51.100.14\nOS details: Linux 4.15 - 5.6\nOS details: Linux 5.4\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"198.51.100.14": {
+"ip": "198.51.100.14",
+"hostname": null,
+"os_info": "Linux 5.4",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nmap --script default 192.0.2.20-21",
+"output": "Nmap scan report for 192.0.2.20\nHost is up.\n| orphan-script: before any port\n|_orphan-end\nPORT    STATE SERVICE\n21/tcp  open  ftp     vsftpd 3.0.3\n| ftp-anon: Anonymous FTP login allowed (FTP code 230)\n| -rw-r--r--    1 0        0               0 Dec 08 10:00 test.txt\n|_Can't get directory listing: TIMEOUT\n| ftp-syst:\n|   STAT:\n| FTP server status:\n|_End of status\n22/tcp  open  ssh\n| : nameless value\n| continues here\n|_ends here\n80/tcp  open  http\n| http-methods:\n|_  Supported Methods: GET HEAD POST OPTIONS\n| http-title: Site doesn't have a title.\n|_\n443/tcp open  https\n| ssl-cert: Subject: commonName=web.corp.local\n| Not valid before: 2026-01-01T00:00:00\n|_Not valid after:  2027-01-01T00:00:00\n| ssl-date: 2026-12-08T10:00:00+00:00\n8080/tcp open http-proxy\n| lone-line-without-colon\n|_http-open-proxy: Proxy might be open\nNmap scan report for 192.0.2.21\n25/tcp open smtp Postfix smtpd\n| smtp-commands: mail.corp.local, PIPELINING, SIZE 10240000\n|_ 8BITMIME\n| trailing-script: unflushed at end of output\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.20": {
+"ip": "192.0.2.20",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"192.0.2.21": {
+"ip": "192.0.2.21",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.20": [
+{
+"port": 21,
+"protocol": "tcp",
+"state": "open",
+"name": "ftp",
+"product": null,
+"version": "vsftpd 3.0.3",
+"extra_info": null,
+"script_output": {
+"ftp-anon": "Anonymous FTP login allowed (FTP code 230)",
+"-rw-r--r--    1 0        0               0 Dec 08 10": "00 test.txt\nCan't get directory listing: TIMEOUT",
+"FTP server status": "End of status"
+}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"http-methods": "Supported Methods: GET HEAD POST OPTIONS",
+"http-title": "Site doesn't have a title."
+}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"ssl-cert": "Subject: commonName=web.corp.local",
+"Not valid before": "2026-01-01T00:00:00\nNot valid after:  2027-01-01T00:00:00",
+"ssl-date": "2026-12-08T10:00:00+00:00"
+}
+},
+{
+"port": 8080,
+"protocol": "tcp",
+"state": "open",
+"name": "http-proxy",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"192.0.2.21": [
+{
+"port": 25,
+"protocol": "tcp",
+"state": "open",
+"name": "smtp",
+"product": null,
+"version": "Postfix smtpd",
+"extra_info": null,
+"script_output": {
+"smtp-commands": "mail.corp.local, PIPELINING, SIZE 10240000\n8BITMIME",
+"trailing-script": "unflushed at end of output"
+}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap --script http-title 192.0.2.22",
+"output": "Nmap scan report for 192.0.2.22\n80/tcp open http\n| http-title: first\n| http-title: second\n|_http-server-header: nginx\n8080/tcp open http\n| http-title: other port\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.22": {
+"ip": "192.0.2.22",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.22": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"http-title": "second\nhttp-server-header: nginx"
+}
+},
+{
+"port": 8080,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {
+"http-title": "other port"
+}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.30",
+"output": "\u001b[32mNmap scan report for \u001b[1mcolor.corp.local (192.0.2.30)\u001b[0m\n\u001b[0;33m22/tcp open ssh OpenSSH 8.9\u001b[0m\n\u001b]0;title\u0007443/tcp open https\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.30": {
+"ip": "192.0.2.30",
+"hostname": "color.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.30": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.31",
+"output": "Nmap scan report for 192.0.2.31\r\nPORT   STATE SERVICE\r\n22/tcp open  ssh\r\n80/tcp open  http\r\nService Info: OS: Linux\r\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.31": {
+"ip": "192.0.2.31",
+"hostname": null,
+"os_info": "Linux",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.31": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.32",
+"output": "Nmap scan report for 192.0.2.32\f22/tcp open ssh\u001c80/tcp open http\u0085443/tcp open https\u20288080/tcp open http-alt\u2029OS details: Linux 5.15\u000b",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.32": {
+"ip": "192.0.2.32",
+"hostname": null,
+"os_info": "Linux 5.15",
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.32": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 8080,
+"protocol": "tcp",
+"state": "open",
+"name": "http-alt",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.33",
+"output": "  Nmap scan report for 192.0.2.33  \n\t22/tcp   open   ssh   OpenSSH 8.9  \n\u001f80/tcp open http\u001f\n\u3000443/tcp\u3000open\u3000https\u3000nginx\u3000\nprefix 8080/tcp open nope\n22/sctp open ssh\n-1/tcp open x\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.33": {
+"ip": "192.0.2.33",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.33": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": "nginx",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.34",
+"output": "Nmap scan report for 192.0.2.34\n22/tcp open ssh OpenSSH 7.4\n22/tcp open ssh OpenSSH 8.9\n80/tcp open tcpwrapped\n80/tcp open http nginx\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.34": {
+"ip": "192.0.2.34",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.34": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 7.4",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "tcpwrapped",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap -sV 192.0.2.35",
+"output": "Nmap scan report for 192.0.2.35\n80/tcp open http Apache httpd 2.4.41 ((Ubuntu))\n8443/tcp open ssl/http-alt\n2222/tcp   open     ssh      OpenSSH   8.9   (protocol 2.0)\n5432/tcp open postgresql PostgreSQL DB 9.6.0 or later\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.35": {
+"ip": "192.0.2.35",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.35": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "Apache httpd 2.4.41 ((Ubuntu))",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 8443,
+"protocol": "tcp",
+"state": "open",
+"name": "ssl/http-alt",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 2222,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH   8.9   (protocol 2.0)",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 5432,
+"protocol": "tcp",
+"state": "open",
+"name": "postgresql",
+"product": null,
+"version": "PostgreSQL DB 9.6.0 or later",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.36",
+"output": "Nmap scan report for HOST_a.Corp.Local (192.0.2.36)\n22/tcp open ssh\nNmap scan report for 192.0.2.36\n80/tcp open http\nNmap scan report for new-name.corp.local (192.0.2.36)\n443/tcp open https\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.36": {
+"ip": "192.0.2.36",
+"hostname": "new-name.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.36": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "https",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.37",
+"output": "22/tcp open ssh\nOS details: Linux 5.15\nNmap scan report for 192.0.2.37\n80/tcp open http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.37": {
+"ip": "192.0.2.37",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.37": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.37",
+"output": "22/tcp open ssh\nOS details: Linux 5.15\nNmap scan report for 192.0.2.37\n80/tcp open http\n",
+"default_ip": "10.0.0.9"
+},
+"output": {
+"hosts": {
+"10.0.0.9": {
+"ip": "10.0.0.9",
+"hostname": null,
+"os_info": "Linux 5.15",
+"domain": null,
+"extra_data": {}
+},
+"192.0.2.37": {
+"ip": "192.0.2.37",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.9": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"192.0.2.37": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap",
+"output": "Nmap scan report for\n22/tcp open ssh\n",
+"default_ip": "10.0.0.9"
+},
+"output": {
+"hosts": {
+"10.0.0.9": {
+"ip": "10.0.0.9",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.9": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.38",
+"output": "Nmap scan report for (192.0.2.38)\n22/tcp open ssh\n",
+"default_ip": "10.0.0.9"
+},
+"output": {
+"hosts": {
+"10.0.0.9": {
+"ip": "10.0.0.9",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.9": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.39",
+"output": "Nmap scan report for 192.0.2.39 [host down]\n22/tcp open ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.39": {
+"ip": "192.0.2.39",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.39": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.40",
+"output": "Nmap scan report for 192.0.2.40)\n22/tcp open ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.41",
+"output": "",
+"default_ip": "192.0.2.41"
+},
+"output": {
+"hosts": {
+"192.0.2.41": {
+"ip": "192.0.2.41",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.41",
+"output": "",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.41",
+"output": "",
+"default_ip": ""
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nmap 192.0.2.41",
+"output": "no report here\n22/tcp open ssh\n",
+"default_ip": "192.0.2.41"
+},
+"output": {
+"hosts": {
+"192.0.2.41": {
+"ip": "192.0.2.41",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.41": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "./scan.sh 192.0.2.50",
+"output": "Starting Nmap 7.94\nNmap scan report for 192.0.2.51\nHost is up (0.001s latency).\n22/tcp   open  ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.51": {
+"ip": "192.0.2.51",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.51": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "./scan.sh 192.0.2.52",
+"output": "Starting Nmap 7.94\nNmap scan report for 192.0.2.52\nHost is up (0.001s latency).\nPORT STATE SERVICE\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.52": {
+"ip": "192.0.2.52",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {}
+}
+},
+{
+"input": {
+"command": "./scan.sh 192.0.2.50",
+"output": "Nmap scan report for 192.0.2.50\n22/tcp open ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "./scan.sh 192.0.2.53",
+"output": "Nmap scan report for 192.0.2.53\nHost is up (0.001s latency).\nAll 1000 scanned ports are closed\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "",
+"output": "Starting Nmap 7.94\nNmap scan report for 192.0.2.51\nHost is up (0.001s latency).\n22/tcp   open  ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.51": {
+"ip": "192.0.2.51",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.51": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "echo nmap",
+"output": "Starting Nmap 7.94\nNmap scan report for 192.0.2.51\nHost is up (0.001s latency).\n22/tcp   open  ssh\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.51": {
+"ip": "192.0.2.51",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.51": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "echo nmap",
+"output": "",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "cat nmap_hosts.txt",
+"output": "SMB 10.0.0.5 445 DC01 [*] Windows Server 2019 (name:DC01) (domain:corp.local)\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "smbmap -H 10.0.0.5",
+"output": "[+] IP: 10.0.0.5:445\tName: dc01.corp.local\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "sudo nmap -sV 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "sudo -n nmap -sV 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "proxychains4 -q nmap 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "FOO=1 /usr/bin/nmap 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "cd /tmp && nmap 192.0.2.4 | tee o.txt",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "bash -c 'nmap 192.0.2.4'",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "timeout 30 nmap 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nohup nmap 192.0.2.4 > out.txt 2>&1",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "sudo -u root nmap 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "NMAP 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "/opt/Nmap/bin/NMAP 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "echo hi; nmap 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap 'unbalanced 192.0.2.4",
+"output": "Nmap scan report for 192.0.2.4\n22/tcp open ssh\n23/tcp closed telnet\n80/tcp filtered http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "closed",
+"name": "telnet",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "filtered",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 192.0.2.60,198.51.100.61 --greppable",
+"output": "192.0.2.60 -> [22,80,443]\n198.51.100.61 -> [8080]\n10.0.0.62 -> [21, 22]\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.60": {
+"ip": "192.0.2.60",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"198.51.100.61": {
+"ip": "198.51.100.61",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.60": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"198.51.100.61": [
+{
+"port": 8080,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 192.0.2.63",
+"output": "192.0.2.63 ->[22,,80,]\n192.0.2.64->[3389]\n192.0.2.65 -> []\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.63": {
+"ip": "192.0.2.63",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"192.0.2.64": {
+"ip": "192.0.2.64",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.63": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"192.0.2.64": [
+{
+"port": 3389,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 192.0.2.66",
+"output": "Open 192.0.2.66:22\nOpen 192.0.2.66:80\nOpen 192.0.2.67:443\n  Open 192.0.2.68:8080\nopen 192.0.2.69:81\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.66": {
+"ip": "192.0.2.66",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"192.0.2.67": {
+"ip": "192.0.2.67",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.66": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"192.0.2.67": [
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 192.168.1.1 -- -sV",
+"output": "Open 192.168.1.1:22\nOpen 192.168.1.1:80\nNmap scan report for 192.168.1.1\nHost is up.\nPORT   STATE SERVICE\n22/tcp open  ssh\n80/tcp open  http\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.168.1.1": {
+"ip": "192.168.1.1",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.168.1.1": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 192.168.1.1 -- -sV",
+"output": "Open 192.168.1.1:22\nOpen 192.168.1.1:80\nNmap scan report for 192.168.1.1\nHost is up.\nPORT   STATE SERVICE\n22/tcp open  ssh\n80/tcp open  http\n",
+"default_ip": "192.168.1.1"
+},
+"output": {
+"hosts": {
+"192.168.1.1": {
+"ip": "192.168.1.1",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.168.1.1": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 10.0.0.70 -- -sV -sC",
+"output": "\u001b[1;32mOpen 10.0.0.70:22\u001b[0m\n10.0.0.70 -> [22,80]\nStarting Nmap 7.94 ( https://nmap.org ) at 2026-12-08 10:00 UTC\nNmap scan report for web.corp.local (10.0.0.70)\nHost is up (0.0010s latency).\n\nPORT   STATE SERVICE VERSION\n22/tcp open  ssh     OpenSSH 8.9p1\n80/tcp open  http    nginx 1.18.0\n|_http-title: Welcome\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.70": {
+"ip": "10.0.0.70",
+"hostname": "web.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.70": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9p1",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx 1.18.0",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 10.0.0.70",
+"output": "\u001b[1;32mOpen 10.0.0.70:22\u001b[0m\n10.0.0.70 -> [22,80]\nStarting Nmap 7.94 ( https://nmap.org ) at 2026-12-08 10:00 UTC\nNmap scan report for web.corp.local (10.0.0.70)\nHost is up (0.0010s latency).\n\nPORT   STATE SERVICE VERSION\n22/tcp open  ssh     OpenSSH 8.9p1\n80/tcp open  http    nginx 1.18.0\n|_http-title: Welcome\n",
+"default_ip": "10.0.0.70"
+},
+"output": {
+"hosts": {
+"10.0.0.70": {
+"ip": "10.0.0.70",
+"hostname": "web.corp.local",
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.70": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": "OpenSSH 8.9p1",
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "http",
+"product": null,
+"version": "nginx 1.18.0",
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "rustscan -a 10.0.0.70",
+"output": "",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "sudo rustscan -a 10.0.0.70",
+"output": "Open 10.0.0.70:22\r\nOpen 10.0.0.70:23\r\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.70": {
+"ip": "10.0.0.70",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.70": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 23,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "masscan -p1-65535 192.0.2.80 --rate 1000",
+"output": "Discovered open port 80/tcp on 192.0.2.80\nDiscovered open port 53/udp on 192.0.2.80\nDiscovered open port 443/tcp on 198.51.100.81\nDiscovered open port 22/tcp on 10.0.0.82\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.80": {
+"ip": "192.0.2.80",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"198.51.100.81": {
+"ip": "198.51.100.81",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.82": {
+"ip": "10.0.0.82",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.80": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 53,
+"protocol": "udp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"198.51.100.81": [
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.82": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "masscan -p80 192.0.2.83 -oG out.gnmap",
+"output": "# Masscan 1.3.2 scan initiated Tue Dec  8 10:00:00 2026\n# Ports scanned: TCP(1;1-1) UDP(0;) SCTP(0;) PROTOCOLS(0;)\nHost: 192.0.2.83 ()\tPorts: 80/open/tcp//http//\nHost: 192.0.2.83 ()\tPorts: 443/open/tcp//https//\nHost: 192.0.2.84 ()   Ports: 53/open/udp//domain//\nHost: 192.0.2.85 (host.corp.local)\tPorts: 22/open/tcp//ssh//, 80/open/tcp//http//\nHost: 192.0.2.86 ()\tPorts: 22/closed/tcp//ssh//\nHost:198.51.100.87 ()Ports:8080/open/tcp//\n# Masscan done at Tue Dec  8 10:00:05 2026\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.83": {
+"ip": "192.0.2.83",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"192.0.2.84": {
+"ip": "192.0.2.84",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"192.0.2.85": {
+"ip": "192.0.2.85",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"198.51.100.87": {
+"ip": "198.51.100.87",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.83": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"192.0.2.84": [
+{
+"port": 53,
+"protocol": "udp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"192.0.2.85": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"198.51.100.87": [
+{
+"port": 8080,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "sudo masscan -p80 192.0.2.88",
+"output": "\u001b[0mDiscovered open port 80/tcp on 192.0.2.88\u001b[0m\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.88": {
+"ip": "192.0.2.88",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.88": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "masscan -p80 192.0.2.89",
+"output": "Discovered open port 80/sctp on 192.0.2.89\nDiscovered open port x/tcp on 192.0.2.90\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "masscan -p80 192.0.2.80",
+"output": "Discovered open port 80/tcp on 192.0.2.80\nDiscovered open port 53/udp on 192.0.2.80\nDiscovered open port 443/tcp on 198.51.100.81\nDiscovered open port 22/tcp on 10.0.0.82\n",
+"default_ip": "10.0.0.1"
+},
+"output": {
+"hosts": {
+"192.0.2.80": {
+"ip": "192.0.2.80",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"198.51.100.81": {
+"ip": "198.51.100.81",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.82": {
+"ip": "10.0.0.82",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.80": [
+{
+"port": 80,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 53,
+"protocol": "udp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"198.51.100.81": [
+{
+"port": 443,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.82": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "unknown",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "masscan -p80 192.0.2.80",
+"output": "",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.0.0.5 -u admin -p x --shares",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.0.0.5-9",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.6   445    FS01             [*] Windows Server 2016 Standard 14393 x64 (name:FS01) (domain:corp.local) (signing:False) (SMBv1:True)\nSMB         10.0.0.7   445    SRV1             [*] Windows Server 2022 (name:SRV1)\nSMB         10.0.0.8   445    LNX01            [*] Unix - Samba (name:LNX01) (domain:corp.local) (signing:FALSE)\nSMB         10.0.0.9   445    NOSIG            [*] Windows 10 (name:NOSIG) (domain:corp.local) (SIGNING:True)\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+},
+"10.0.0.6": {
+"ip": "10.0.0.6",
+"hostname": "FS01",
+"os_info": "Windows Server 2016 Standard 14393 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": false
+}
+},
+"10.0.0.7": {
+"ip": "10.0.0.7",
+"hostname": "SRV1",
+"os_info": "Windows Server 2022",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.8": {
+"ip": "10.0.0.8",
+"hostname": "LNX01",
+"os_info": "Unix - Samba",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": false
+}
+},
+"10.0.0.9": {
+"ip": "10.0.0.9",
+"hostname": "NOSIG",
+"os_info": "Windows 10",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.6": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.7": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.8": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.9": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc smb nmap_hosts.txt",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "netexec winrm 10.0.0.5",
+"output": "WINRM       10.0.0.5   5985   DC01             [*] Windows Server 2019 Build 17763 (name:DC01) (domain:corp.local)\nLDAP        10.0.0.5   389    DC01             [*] Windows Server 2019 Build 17763 (name:DC01) (domain:corp.local) (signing:None) (channel binding:No TLS cert)\nSSH         10.0.0.9   22     10.0.0.9         [*] SSH-2.0-OpenSSH_8.9p1 Ubuntu-3\nRDP         10.0.0.6   3389   FS01             [*] Windows 10 or Windows Server 2016 Build 14393 (name:FS01) (domain:corp.local) (nla:True)\nMSSQL       10.0.0.10  1433   SQL01            [*] Windows Server 2019 Build 17763 (name:SQL01) (domain:corp.local)\nFTP         10.0.0.11  21     10.0.0.11        [*] Banner: vsFTPd 3.0.3\nSMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nWINRM       10.0.0.5   5985   DC01             [+] corp.local\\admin:Passw0rd! (Pwn3d!)\nVNC         10.0.0.12  5900   10.0.0.12        [*] RFB 003.008\nWMI         10.0.0.5   135    DC01             [*] Windows Server 2019 Build 17763 (name:DC01) (domain:corp.local)\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+},
+"10.0.0.9": {
+"ip": "10.0.0.9",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.6": {
+"ip": "10.0.0.6",
+"hostname": "FS01",
+"os_info": "Windows 10 or Windows Server 2016 Build 14393",
+"domain": "corp.local",
+"extra_data": {}
+},
+"10.0.0.10": {
+"ip": "10.0.0.10",
+"hostname": "SQL01",
+"os_info": "Windows Server 2019 Build 17763",
+"domain": "corp.local",
+"extra_data": {}
+},
+"10.0.0.11": {
+"ip": "10.0.0.11",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.12": {
+"ip": "10.0.0.12",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 5985,
+"protocol": "tcp",
+"state": "open",
+"name": "winrm",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 389,
+"protocol": "tcp",
+"state": "open",
+"name": "ldap",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 135,
+"protocol": "tcp",
+"state": "open",
+"name": "wmi",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.9": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.6": [
+{
+"port": 3389,
+"protocol": "tcp",
+"state": "open",
+"name": "rdp",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.10": [
+{
+"port": 1433,
+"protocol": "tcp",
+"state": "open",
+"name": "mssql",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.11": [
+{
+"port": 21,
+"protocol": "tcp",
+"state": "open",
+"name": "ftp",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.12": [
+{
+"port": 5900,
+"protocol": "tcp",
+"state": "open",
+"name": "vnc",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "crackmapexec smb 10.0.0.5",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "cme smb 192.0.2.4",
+"output": "SMB  192.0.2.4  445  HOST  [*] Windows 10 (name:HOST) (domain:corp)",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"192.0.2.4": {
+"ip": "192.0.2.4",
+"hostname": "HOST",
+"os_info": "Windows 10",
+"domain": "corp",
+"extra_data": {}
+}
+},
+"services": {
+"192.0.2.4": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.0.0.5",
+"output": "\u001b[1m\u001b[34mSMB\u001b[0m         10.0.0.5   445    DC01             \u001b[1m\u001b[34m[*]\u001b[0m Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\n\u001b[1m\u001b[32mSMB\u001b[0m         10.0.0.5   445    DC01             \u001b[1m\u001b[32m[+]\u001b[0m corp.local\\admin:x\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.0.0.20-31",
+"output": "SMB 10.0.0.20 445 H1 [*] (name:H1) (domain:corp.local)\nSMB 10.0.0.21 445 H2 [*] Windows (name:H2)\r\nSMB 10.0.0.22 445 H3 [*]Windows (name:H3)\nSMB 10.0.0.23 445 H4 [-] Windows (name:H4)\nSMB 10.0.0.24 445 [*] Windows (name:H5)\nSMB 10.0.0.25 abc H6 [*] Windows (name:H6)\nSMB 10.0.0.26 445 H7 [*] Windows (name:)\n  SMB    10.0.0.27   445   H8   [*]   Windows Server (name:H8) (domain:)  \nSMB 10.0.0.28 445 H9 [*] Windows (name:H9) (domain:a) (domain:b)\nSMB\t10.0.0.29\t445\tH10\t[*]\tWindows (name:H10)\nX-Y 10.0.0.30 445 H11 [*] Windows (name:H11)\nSMB 10.0.0.31 99999 H12 [*] Windows (name:H12)\nSMB 10.0.0.5 445 DC01 [*] Windows (name:FIRST) (signing:True)\nSMB 10.0.0.5 445 DC01 [*] Linux (name:SECOND)\nSMB 10.0.0.5 445 DC01 [*] Enumerated shares (signing:False)\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.20": {
+"ip": "10.0.0.20",
+"hostname": "H1",
+"os_info": "(name:H1) (domain:corp.local)",
+"domain": "corp.local",
+"extra_data": {}
+},
+"10.0.0.21": {
+"ip": "10.0.0.21",
+"hostname": "H2",
+"os_info": "Windows",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.26": {
+"ip": "10.0.0.26",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.27": {
+"ip": "10.0.0.27",
+"hostname": "H8",
+"os_info": "Windows Server",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.28": {
+"ip": "10.0.0.28",
+"hostname": "H9",
+"os_info": "Windows",
+"domain": "a",
+"extra_data": {}
+},
+"10.0.0.29": {
+"ip": "10.0.0.29",
+"hostname": "H10",
+"os_info": "Windows",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.31": {
+"ip": "10.0.0.31",
+"hostname": "H12",
+"os_info": "Windows",
+"domain": null,
+"extra_data": {}
+},
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "SECOND",
+"os_info": "Linux",
+"domain": null,
+"extra_data": {
+"smb_signing": false
+}
+}
+},
+"services": {
+"10.0.0.20": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.21": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.26": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.27": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.28": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.29": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.31": [
+{
+"port": 99999,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+],
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.10.10.3",
+"output": "SMB  10.10.10.3  445  METASPLOITABLE  [*] Unix (name:METASPLOITABLE) (domain:metasploitable)",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.10.10.3": {
+"ip": "10.10.10.3",
+"hostname": "METASPLOITABLE",
+"os_info": "Unix",
+"domain": "metasploitable",
+"extra_data": {}
+}
+},
+"services": {
+"10.10.10.3": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc ssh 10.0.0.9",
+"output": "SSH         10.0.0.9   22     10.0.0.9         [*] SSH-2.0-OpenSSH_8.9p1 Ubuntu-3\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.9": {
+"ip": "10.0.0.9",
+"hostname": null,
+"os_info": null,
+"domain": null,
+"extra_data": {}
+}
+},
+"services": {
+"10.0.0.9": [
+{
+"port": 22,
+"protocol": "tcp",
+"state": "open",
+"name": "ssh",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "proxychains nxc smb 10.0.0.5",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.0.0.5 | tee out.txt",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\n",
+"default_ip": null
+},
+"output": {
+"hosts": {
+"10.0.0.5": {
+"ip": "10.0.0.5",
+"hostname": "DC01",
+"os_info": "Windows Server 2019 Build 17763 x64",
+"domain": "corp.local",
+"extra_data": {
+"smb_signing": true
+}
+}
+},
+"services": {
+"10.0.0.5": [
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+},
+{
+"port": 445,
+"protocol": "tcp",
+"state": "open",
+"name": "smb",
+"product": null,
+"version": null,
+"extra_info": null,
+"script_output": {}
+}
+]
+}
+}
+},
+{
+"input": {
+"command": "nmap && nxc smb 10.0.0.5",
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\n",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+},
+{
+"input": {
+"command": "nxc smb 10.0.0.5",
+"output": "",
+"default_ip": null
+},
+"output": {
+"hosts": {},
+"services": {}
+}
+}
+]
