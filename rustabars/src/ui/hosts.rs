@@ -15,17 +15,16 @@ use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use rusqlite::Connection;
 use rustabars::db::Paths;
-use rustabars::events::{Bus, Event};
+use rustabars::events::Event;
 use rustabars::files;
 use rustabars::hosts::{self, HostFilter, HostRow};
-use rustabars::model::{Execution, ip_sort_key};
+use rustabars::model::{ExecStatus, Execution, ip_sort_key};
 use rustabars::{projects, script_scanner};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
-use tokio::sync::broadcast::error::TryRecvError as BusTryRecvError;
 
 const SUCCESS: Color32 = Color32::from_rgb(16, 185, 129);
 const DANGER: Color32 = Color32::from_rgb(239, 68, 68);
@@ -78,44 +77,6 @@ impl<T: Send + 'static> Bg<T> {
     }
 }
 
-/// Our own bus subscription: `generation` is bumped by every output line, far too often
-/// to reload a host or a file tree on.
-#[derive(Default)]
-struct Watch {
-    rx: Option<tokio::sync::broadcast::Receiver<Event>>,
-    last_frame: u64,
-}
-
-impl Watch {
-    /// Events since the last call, and whether everything must be reloaded (first
-    /// frame, the screen was away, or events were missed).
-    fn poll(&mut self, bus: &Bus, ctx: &egui::Context) -> (Vec<Event>, bool) {
-        let frame = ctx.cumulative_frame_nr();
-        let away = frame > self.last_frame + 1;
-        self.last_frame = frame;
-        if self.rx.is_none() || away {
-            self.rx = Some(bus.subscribe());
-            return (vec![], true);
-        }
-        let mut events = vec![];
-        let mut fresh = false;
-        if let Some(rx) = self.rx.as_mut() {
-            loop {
-                match rx.try_recv() {
-                    Ok(e) => events.push(e),
-                    Err(BusTryRecvError::Empty) => break,
-                    Err(BusTryRecvError::Lagged(_)) => fresh = true,
-                    Err(BusTryRecvError::Closed) => {
-                        self.rx = None;
-                        break;
-                    }
-                }
-            }
-        }
-        (events, fresh)
-    }
-}
-
 fn chip(ui: &mut egui::Ui, text: &str, color: Color32) {
     egui::Frame::new()
         .fill(color.gamma_multiply(0.18))
@@ -130,6 +91,7 @@ fn dot(ui: &mut egui::Ui, color: Color32) {
     ui.painter().circle_filled(rect.center(), 5.0, color);
 }
 
+/// Errors: red toast. Successes go through `cx.info`.
 fn toast(cx: &mut AppCtx, msg: impl Into<String>) {
     cx.toasts.push(msg.into());
 }
@@ -328,17 +290,6 @@ fn save_view_mode(dir: &Path, mode: ViewMode) {
     let _ = std::fs::write(view_mode_file(dir), if mode == ViewMode::List { "list" } else { "grid" });
 }
 
-/// Does `ev` change what the Assets tab of `project_id` shows?
-fn touches_project(ev: &Event, project_id: i64) -> bool {
-    match ev {
-        Event::HostCreated { project_id: p, .. } | Event::HostUpdated { project_id: p, .. } | Event::SharesDiscovered { project_id: p, .. } => {
-            *p == project_id
-        }
-        Event::ExecutionStatus { project_id: p, .. } => *p == Some(project_id),
-        _ => false,
-    }
-}
-
 /// State of the project's Assets tab.
 #[derive(Default)]
 pub struct AssetsState {
@@ -346,7 +297,7 @@ pub struct AssetsState {
     project: Option<i64>,
     view: ViewMode,
     view_loaded: bool,
-    watch: Watch,
+    generation: u64,
     loader: Bg<AssetsData>,
     requested: Option<String>,
     dirty: bool,
@@ -369,8 +320,8 @@ pub fn show_assets(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, pro
         st.view = load_view_mode(&cx.paths.data);
     }
 
-    let (events, fresh) = st.watch.poll(&cx.bus, &ctx);
-    if fresh || events.iter().any(|e| touches_project(e, project_id)) {
+    if st.generation != cx.generation {
+        st.generation = cx.generation;
         st.dirty = true;
     }
     let mut f = std::mem::take(st.by_project.entry(project_id).or_default());
@@ -439,7 +390,7 @@ fn assets_header(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, f: &m
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("Export Services").on_hover_text("Export service lists to project folder").clicked() {
                 match projects::export_services(&cx.conn, project_id) {
-                    Ok(msg) => toast(cx, if msg.is_empty() { "Services exported successfully".to_string() } else { msg }),
+                    Ok(msg) => cx.info(if msg.is_empty() { "Services exported successfully".to_string() } else { msg }),
                     Err(e) => toast(cx, format!("Failed to export services: {e:#}")),
                 }
             }
@@ -568,14 +519,14 @@ fn assets_selection_bar(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui
             st.save_picker = Some((FilePicker::save(home_dir(), &name), ips));
         }
         Some("save") => match projects::export_ips(&cx.conn, project_id, Some(&exportable_ids)) {
-            Ok(msg) => toast(cx, msg),
+            Ok(msg) => cx.info(msg),
             Err(e) => toast(cx, format!("Failed to export IPs: {e:#}")),
         },
         Some(a @ ("exclude" | "include")) => {
             let excluded = a == "exclude";
             match hosts::set_excluded(&cx.conn, &all_ids, excluded) {
                 Ok(n) => {
-                    toast(cx, format!("{} {} scope", plural(n, "host", "hosts"), if excluded { "excluded from" } else { "returned to" }));
+                    cx.info(format!("{} {} scope", plural(n, "host", "hosts"), if excluded { "excluded from" } else { "returned to" }));
                     for host_id in &all_ids {
                         let _ = cx.bus.send(Event::HostUpdated { project_id, host_id: *host_id });
                     }
@@ -850,7 +801,7 @@ fn assets_modals(st: &mut AssetsState, cx: &mut AppCtx, ctx: &egui::Context, pro
             if !ip.is_empty() {
                 match hosts::create(&cx.conn, project_id, &json!({"ip_address": ip, "os_info": "Unknown"})) {
                     Ok(host_id) => {
-                        toast(cx, "Host added");
+                        cx.info("Host added");
                         let _ = cx.bus.send(Event::HostCreated { project_id, host_id });
                         st.dirty = true;
                     }
@@ -869,7 +820,7 @@ fn assets_modals(st: &mut AssetsState, cx: &mut AppCtx, ctx: &egui::Context, pro
                 st.delete_host = None;
                 match hosts::delete(&cx.conn, id) {
                     Ok(()) => {
-                        toast(cx, "Host deleted");
+                        cx.info("Host deleted");
                         st.selected.remove(&id);
                         let _ = cx.bus.send(Event::HostUpdated { project_id, host_id: id });
                         st.dirty = true;
@@ -888,7 +839,7 @@ fn assets_modals(st: &mut AssetsState, cx: &mut AppCtx, ctx: &egui::Context, pro
             Some(PickResult::Chosen(path)) => {
                 let text: String = ips.iter().map(|ip| format!("{ip}\n")).collect();
                 match std::fs::write(&path, text) {
-                    Ok(()) => toast(cx, format!("Downloaded {} to {}", plural(ips.len(), "IP", "IPs"), path.display())),
+                    Ok(()) => cx.info(format!("Downloaded {} to {}", plural(ips.len(), "IP", "IPs"), path.display())),
                     Err(e) => toast(cx, format!("Failed to write {}: {e}", path.display())),
                 }
                 st.save_picker = None;
@@ -947,7 +898,9 @@ struct ExecView {
     id: i64,
     command: String,
     stdout: Vec<String>,
-    stderr: String,
+    stderr: Vec<String>,
+    /// Still pending or running: the only state that can change under us.
+    live: bool,
 }
 
 fn load_execution(c: &Connection, id: i64) -> anyhow::Result<ExecView> {
@@ -956,7 +909,8 @@ fn load_execution(c: &Connection, id: i64) -> anyhow::Result<ExecView> {
         id: e.id,
         command: e.command,
         stdout: e.stdout.as_deref().filter(|s| !s.is_empty()).map(|s| s.split('\n').map(String::from).collect()).unwrap_or_default(),
-        stderr: e.stderr.unwrap_or_default(),
+        stderr: e.stderr.as_deref().filter(|s| !s.is_empty()).map(|s| s.split('\n').map(String::from).collect()).unwrap_or_default(),
+        live: matches!(e.status, ExecStatus::Pending | ExecStatus::Running),
     })
 }
 
@@ -1097,7 +1051,7 @@ struct TreeData {
 #[derive(Default)]
 pub struct State {
     host_id: Option<i64>,
-    watch: Watch,
+    generation: u64,
     host: Option<HostRow>,
     tab: Tab,
     timeline: Vec<TimelineItem>,
@@ -1111,7 +1065,8 @@ pub struct State {
     selected_share: Option<String>,
     file_search: String,
     open: HashMap<String, bool>,
-    downloads: Vec<(i64, Bg<i64>)>,
+    /// (file id, host id, job). Survive a host switch so no result is lost.
+    downloads: Vec<(i64, i64, Bg<i64>)>,
     uploads: Vec<Bg<String>>,
     upload_picker: Option<(FilePicker, String, String)>,
     viewer: Option<Viewer>,
@@ -1121,8 +1076,8 @@ pub struct State {
 
 impl State {
     fn reset(&mut self, id: i64) {
-        let watch = std::mem::take(&mut self.watch);
-        *self = State { host_id: Some(id), watch, ..Default::default() };
+        let (downloads, uploads) = (std::mem::take(&mut self.downloads), std::mem::take(&mut self.uploads));
+        *self = State { host_id: Some(id), generation: self.generation, downloads, uploads, ..Default::default() };
     }
 
     fn load_host(&mut self, cx: &mut AppCtx, id: i64) {
@@ -1150,7 +1105,7 @@ impl State {
                     .collect()
             })
             .unwrap_or_default();
-        if let Some(sel) = self.selected_exec.as_ref().map(|e| e.id) {
+        if let Some(sel) = self.selected_exec.as_ref().filter(|e| e.live).map(|e| e.id) {
             self.select_execution(cx, sel);
         }
     }
@@ -1170,34 +1125,16 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Host(id) = cx.nav else { return };
     let ctx = ui.ctx().clone();
 
-    let (events, fresh) = st.watch.poll(&cx.bus, &ctx);
     let new_host = st.host_id != Some(id);
     if new_host {
         st.reset(id);
     }
-    if new_host || fresh {
+    // Reload on a new host or whenever the bus saw anything (cx.generation).
+    if new_host || st.generation != cx.generation {
+        st.generation = cx.generation;
         st.load_host(cx, id);
         st.load_timeline(cx, id);
         st.start_tree(cx, &ctx, id);
-    } else {
-        let (mut host, mut timeline, mut tree) = (false, false, false);
-        for e in &events {
-            match e {
-                Event::HostUpdated { host_id, .. } | Event::HostCreated { host_id, .. } if *host_id == id => host = true,
-                Event::SharesDiscovered { host_id, .. } if *host_id == id => tree = true,
-                Event::ExecutionStatus { .. } => timeline = true,
-                _ => {}
-            }
-        }
-        if host {
-            st.load_host(cx, id);
-        }
-        if timeline {
-            st.load_timeline(cx, id);
-        }
-        if tree {
-            st.start_tree(cx, &ctx, id);
-        }
     }
     poll_jobs(st, cx, &ctx, id);
 
@@ -1238,7 +1175,7 @@ fn poll_jobs(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, id: i64) {
                 st.tree = d.tree;
                 st.shares = parse_shares(&d.shares);
                 if user {
-                    toast(cx, "Shares refreshed");
+                    cx.info("Shares refreshed");
                 }
             }
             Err(e) if user => toast(cx, format!("Failed to refresh shares: {e:#}")),
@@ -1246,32 +1183,35 @@ fn poll_jobs(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, id: i64) {
         }
     }
     let mut reload = false;
-    let mut msgs = vec![];
-    st.downloads.retain_mut(|(_, bg)| match bg.poll() {
+    let mut msgs: Vec<Result<String, String>> = vec![];
+    st.downloads.retain_mut(|(_, host, bg)| match bg.poll() {
         Some(Ok(_)) => {
-            msgs.push("File downloaded to project directory".to_string());
-            reload = true;
+            msgs.push(Ok("File downloaded to project directory".to_string()));
+            reload |= *host == id;
             false
         }
         Some(Err(e)) => {
-            msgs.push(format!("{e:#}"));
+            msgs.push(Err(format!("{e:#}")));
             false
         }
         None => bg.busy(),
     });
     st.uploads.retain_mut(|bg| match bg.poll() {
         Some(Ok(m)) => {
-            msgs.push(m);
+            msgs.push(Ok(m));
             false
         }
         Some(Err(e)) => {
-            msgs.push(format!("{e:#}"));
+            msgs.push(Err(format!("{e:#}")));
             false
         }
         None => bg.busy(),
     });
     for m in msgs {
-        toast(cx, m);
+        match m {
+            Ok(m) => cx.info(m),
+            Err(e) => toast(cx, e),
+        }
     }
     if reload {
         st.start_tree(cx, ctx, id);
@@ -1313,6 +1253,7 @@ fn dashboard_header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, id: i64)
     let project_id = h.project_id;
     if back {
         cx.nav = Nav::Project(project_id);
+        cx.open_tab = Some("assets");
     }
     if run_scan {
         // The engine is not available to screens yet, so this creates the host's
@@ -1322,7 +1263,7 @@ fn dashboard_header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, id: i64)
             Ok(res) => {
                 let skipped =
                     if res.skipped_services.is_empty() { String::new() } else { format!(" ({} skipped)", plural(res.skipped_services.len(), "service", "services")) };
-                toast(cx, format!("Created {} Service Scan items{skipped}", res.item_ids.len()));
+                cx.info(format!("Created {} Service Scan items{skipped}", res.item_ids.len()));
                 for item_id in res.item_ids {
                     let _ = cx.bus.send(Event::ItemUpdated { item_id });
                 }
@@ -1447,8 +1388,7 @@ fn timeline_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 output_lines(ui, "host_exec_out", &e.stdout, 260.0);
                 if !e.stderr.is_empty() {
                     ui.colored_label(DANGER, "Errors:");
-                    let lines: Vec<String> = e.stderr.split('\n').map(String::from).collect();
-                    output_lines(ui, "host_exec_err", &lines, 120.0);
+                    output_lines(ui, "host_exec_err", &e.stderr, 120.0);
                 }
             }
         }
@@ -1484,6 +1424,10 @@ fn files_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Con
         }
         if busy {
             ui.spinner();
+        }
+        if !st.uploads.is_empty() {
+            ui.spinner();
+            ui.label(format!("Uploading ({})...", st.uploads.len()));
         }
     });
     if st.shares.is_empty() {
@@ -1563,7 +1507,7 @@ fn files_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Con
         });
         return;
     }
-    let downloading: HashSet<i64> = st.downloads.iter().map(|(id, _)| *id).collect();
+    let downloading: HashSet<i64> = st.downloads.iter().map(|(id, _, _)| *id).collect();
     let mut actions: Vec<TreeAction> = vec![];
     let h = ui.text_style_height(&egui::TextStyle::Body) + 6.0;
     egui::ScrollArea::vertical().id_salt("host_tree").auto_shrink([false, false]).show_rows(ui, h, rows.len(), |ui, range| {
@@ -1596,7 +1540,7 @@ fn files_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Con
             TreeAction::Download(file_id) => {
                 let mut bg = Bg::default();
                 bg.start(cx, ctx, move |c, paths| download_file(c, paths, file_id));
-                st.downloads.push((file_id, bg));
+                st.downloads.push((file_id, id, bg));
             }
             TreeAction::Upload { share, remote_dir } => {
                 st.upload_picker = Some((FilePicker::open(home_dir()), share, remote_dir));
@@ -1750,8 +1694,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                 output_lines(ui, "host_modal_out", &e.stdout, (h - 80.0 - err_h).max(100.0));
                 if !e.stderr.is_empty() {
                     ui.colored_label(DANGER, "Errors:");
-                    let lines: Vec<String> = e.stderr.split('\n').map(String::from).collect();
-                    output_lines(ui, "host_modal_err", &lines, 120.0);
+                    output_lines(ui, "host_modal_err", &e.stderr, 120.0);
                 }
             });
             if close || modal_closed(ctx, &r) {
@@ -1861,7 +1804,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
             let creds = json!({"username": c.username, "password": c.password, "domain": c.domain});
             st.creds = None;
             match projects::update(&cx.conn, project_id, &json!({"extra_data": {"smb_credentials": creds}})) {
-                Ok(()) => toast(cx, "Credentials saved"),
+                Ok(()) => cx.info("Credentials saved"),
                 Err(e) => toast(cx, format!("Failed to save credentials: {e:#}")),
             }
         } else if close || modal_closed(ctx, &r) {
@@ -2148,7 +2091,8 @@ mod tests {
         )
         .unwrap();
         let e = load_execution(&c, c.last_insert_rowid()).unwrap();
-        assert_eq!((e.command.as_str(), e.stdout.len(), e.stderr.as_str()), ("echo hi", 2, "oops"));
+        assert_eq!((e.command.as_str(), e.stdout.len(), e.stderr.as_slice()), ("echo hi", 2, ["oops".to_string()].as_slice()));
+        assert!(!e.live);
         let t = hosts::timeline(&c, host, 50).unwrap();
         assert_eq!(t.as_array().unwrap().len(), 1);
     }
