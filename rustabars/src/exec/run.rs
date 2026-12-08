@@ -36,7 +36,7 @@ use tokio::task::JoinHandle;
 const MAX_CONCURRENT: usize = 10;
 const DEFAULT_TIMEOUT_SECS: i64 = 3600;
 const EXTRACTOR_TIMEOUT: Duration = Duration::from_secs(60);
-const NOW: &str = "strftime('%Y-%m-%d %H:%M:%f','now')";
+pub(crate) const NOW: &str = "strftime('%Y-%m-%d %H:%M:%f','now')";
 const CANCELLED_MSG: &str = "[Cancelled] Execution cancelled by user.";
 
 #[derive(Debug, Clone)]
@@ -59,6 +59,18 @@ impl ExecRequest {
         self.command_override.as_deref().filter(|s| !s.is_empty()).unwrap_or(&item.command_template)
     }
 }
+
+/// The checklist item of a run does not exist.
+#[derive(Debug)]
+pub struct NotFound(pub i64);
+
+impl std::fmt::Display for NotFound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Checklist item {} not found", self.0)
+    }
+}
+
+impl std::error::Error for NotFound {}
 
 /// Another run of the same item and host is pending or running.
 #[derive(Debug)]
@@ -121,19 +133,20 @@ impl Engine {
 
     /// Creates the pending row and runs it in the background. Returns the execution id.
     pub fn start(self: &Arc<Self>, req: ExecRequest) -> Result<i64> {
-        Ok(self.launch(req)?.0)
+        Ok(self.launch(req, None)?.0)
     }
 
     /// Creates the row, runs it and returns once it is terminal.
     pub async fn execute(self: &Arc<Self>, req: ExecRequest) -> Result<i64> {
-        let (id, task) = self.launch(req)?;
+        let (id, task) = self.launch(req, None)?;
         task.await.map_err(|e| anyhow!("run task failed: {e}"))?;
         Ok(id)
     }
 
-    fn launch(self: &Arc<Self>, req: ExecRequest) -> Result<(i64, JoinHandle<()>)> {
+    /// `exclude` is the batch parent when launching one of its children.
+    pub(crate) fn launch(self: &Arc<Self>, req: ExecRequest, exclude: Option<i64>) -> Result<(i64, JoinHandle<()>)> {
         let c = self.conn()?;
-        let id = create_record(&c, &req, None)?;
+        let id = create_record(&c, &req, exclude)?;
         let ev = status_event(&c, id, ExecStatus::Pending)?;
         let (tx, rx) = watch::channel(false);
         self.running.lock().expect("registry").insert(id, tx);
@@ -141,6 +154,22 @@ impl Engine {
         let engine = Arc::clone(self);
         let task = self.handle.spawn(async move { engine.run_task(id, req, rx).await });
         Ok((id, task))
+    }
+
+    /// The cancel flag of a live run, to watch it from outside the run task.
+    pub(crate) fn cancel_receiver(&self, id: i64) -> Option<watch::Receiver<bool>> {
+        self.running.lock().expect("registry").get(&id).map(|tx| tx.subscribe())
+    }
+
+    /// Sets the cancel flag of a live run. False when nobody is running it.
+    pub(crate) fn flag_live(&self, id: i64) -> bool {
+        match self.running.lock().expect("registry").get(&id) {
+            Some(tx) => {
+                tx.send_replace(true);
+                true
+            }
+            None => false,
+        }
     }
 
     /// Asks a live run to stop (SIGTERM, then SIGKILL; the run finalizes as cancelled).
@@ -316,7 +345,7 @@ impl Drop for RunGuard {
     }
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     tokio::task::spawn_blocking(f).await.map_err(|e| anyhow!("worker failed: {e}"))?
 }
 
@@ -346,7 +375,7 @@ fn cleanup_tmp(dir: &Path, id: i64) {
 
 // ---------------------------------------------------------------------- rows and events
 
-fn status_event(c: &Connection, id: i64, status: ExecStatus) -> Result<Event> {
+pub(crate) fn status_event(c: &Connection, id: i64, status: ExecStatus) -> Result<Event> {
     let (item_id, project_id) = c.query_row(
         "SELECT e.item_id, g.project_id FROM executions e
          JOIN checklist_items i ON i.id = e.item_id JOIN checklist_groups g ON g.id = i.group_id
@@ -362,7 +391,7 @@ fn status_event(c: &Connection, id: i64, status: ExecStatus) -> Result<Event> {
 pub(crate) fn create_record(c: &Connection, req: &ExecRequest, exclude: Option<i64>) -> Result<i64> {
     let exists: bool = c.query_row("SELECT EXISTS (SELECT 1 FROM checklist_items WHERE id = ?1)", [req.item_id], |r| r.get(0))?;
     if !exists {
-        bail!("Checklist item {} not found", req.item_id);
+        return Err(NotFound(req.item_id).into());
     }
     c.execute_batch("BEGIN IMMEDIATE")?;
     let made = (|| -> Result<i64> {
