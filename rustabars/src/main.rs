@@ -43,6 +43,8 @@ fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&paths.data)?;
     let conn = db::open(&paths.db_file())?;
     exec::run::startup_sweep(&conn)?;
+    // A crash can leave an SMB password file behind.
+    rustabars::files::sweep_stale_authfiles(&paths.tmp_dir());
 
     let rt = tokio::runtime::Runtime::new()?;
     // Engine::new picks up this runtime instead of building its own.

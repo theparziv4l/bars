@@ -97,30 +97,29 @@ pub fn smb_arg(value: &str) -> Result<String> {
 /// `remote` is the backslash-joined remote path. Validates both script arguments, so call
 /// it before running or creating anything.
 pub fn smb_command(authfile: &Path, host: &str, share: &str, remote: &str, local: &Path) -> Result<Vec<String>> {
-    let script = format!("get {} {}", smb_arg(remote)?, smb_arg(&local.to_string_lossy())?);
-    Ok(smb_argv(authfile, host, share, script))
+    let script = format!("get {} {}", smb_arg(remote)?, smb_arg(utf8(local)?)?);
+    smb_argv(authfile, host, share, script)
 }
 
-fn smb_argv(authfile: &Path, host: &str, share: &str, script: String) -> Vec<String> {
-    vec![
-        "smbclient".into(),
-        format!("//{host}/{share}"),
-        "-A".into(),
-        authfile.to_string_lossy().into_owned(),
-        "-c".into(),
-        script,
-    ]
+/// The path as text for a command line. A lossy conversion would point smbclient at another
+/// file than the one chosen, so a path that is not UTF-8 is refused.
+fn utf8(path: &Path) -> Result<&str> {
+    path.to_str().with_context(|| format!("Path is not valid UTF-8: {}", path.display()))
+}
+
+fn smb_argv(authfile: &Path, host: &str, share: &str, script: String) -> Result<Vec<String>> {
+    Ok(vec!["smbclient".into(), format!("//{host}/{share}"), "-A".into(), utf8(authfile)?.to_owned(), "-c".into(), script])
 }
 
 /// smbclient argv for an upload: `put "<local>" "<file name>"`, after `cd "<remote_dir>"` when
 /// `remote_dir` is not empty (`/` becomes `\`). Every value goes through [`smb_arg`].
 pub fn upload_command(authfile: &Path, host: &str, share: &str, remote_dir: &str, local: &Path) -> Result<Vec<String>> {
-    let name = local.file_name().context("Local file has no name")?.to_string_lossy();
-    let mut script = format!("put {} {}", smb_arg(&local.to_string_lossy())?, smb_arg(&name)?);
+    let name = utf8(Path::new(local.file_name().context("Local file has no name")?))?;
+    let mut script = format!("put {} {}", smb_arg(utf8(local)?)?, smb_arg(name)?);
     if !remote_dir.is_empty() {
         script = format!("cd {}; {script}", smb_arg(&remote_dir.replace('/', "\\"))?);
     }
-    Ok(smb_argv(authfile, host, share, script))
+    smb_argv(authfile, host, share, script)
 }
 
 /// Python's `os.path.realpath`: resolves symlinks of the existing part of the path and
@@ -248,6 +247,11 @@ fn check_creds(user: &str, password: &str, domain: Option<&str>) -> Result<()> {
             bail!("SMB credentials contain characters not allowed in an authentication file");
         }
     }
+    // smbclient trims the values of its authentication file: the password it would use is not
+    // the one that was typed.
+    if password != password.trim() {
+        bail!("The SMB password starts or ends with whitespace, which smbclient's authentication file cannot hold");
+    }
     Ok(())
 }
 
@@ -310,6 +314,34 @@ pub fn fetch_with(program: &Path, c: &Connection, paths: &Paths, f: &Fetch) -> R
     Ok(local_file)
 }
 
+/// Kills the child's whole process group, reaps the child and joins its pipe readers, so nothing
+/// outlives the call.
+pub fn kill_and_reap(child: &mut std::process::Child, readers: Vec<std::thread::JoinHandle<Vec<u8>>>) {
+    // SAFETY: plain kill(2) on the child's own process group (pgid == pid).
+    unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
+    let _ = child.kill();
+    let _ = child.wait();
+    for r in readers {
+        let _ = r.join();
+    }
+}
+
+/// Removes authfiles (`smb-<pid>-...auth`) that a crashed run left in `dir`: those of other
+/// processes that are gone. Call once at startup.
+pub fn sweep_stale_authfiles(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let pid = name.strip_prefix("smb-").filter(|_| name.ends_with(".auth")).and_then(|r| r.split('-').next()?.parse::<u32>().ok());
+        if let Some(pid) = pid
+            && pid != std::process::id()
+            && !Path::new(&format!("/proc/{pid}")).exists()
+        {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
 /// Runs `program` with a deadline, capturing stdout and stderr. The child gets its own
 /// process group; on timeout the whole group is killed and reaped, and an error is returned.
 fn run_bounded(program: &Path, args: &[String], timeout: Duration) -> Result<Output> {
@@ -337,8 +369,13 @@ fn run_bounded(program: &Path, args: &[String], timeout: Duration) -> Result<Out
     let err_t = drain(child.stderr.take().map(|p| Box::new(p) as _));
     let deadline = Instant::now() + timeout;
     let status = loop {
-        if let Some(st) = child.try_wait()? {
-            break Some(st);
+        match child.try_wait() {
+            Ok(Some(st)) => break Some(st),
+            Ok(None) => {}
+            Err(e) => {
+                kill_and_reap(&mut child, vec![out_t, err_t]);
+                return Err(anyhow::Error::from(e).context("Failed to wait for smbclient"));
+            }
         }
         if Instant::now() >= deadline {
             break None;
@@ -346,11 +383,7 @@ fn run_bounded(program: &Path, args: &[String], timeout: Duration) -> Result<Out
         std::thread::sleep(Duration::from_millis(20));
     };
     let Some(status) = status else {
-        // SAFETY: plain kill(2) on the child's own process group (pgid == pid).
-        unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
-        let _ = child.kill();
-        let _ = child.wait();
-        let _ = (out_t.join(), err_t.join());
+        kill_and_reap(&mut child, vec![out_t, err_t]);
         bail!("Download timed out after {}s", timeout.as_secs());
     };
     Ok(Output { status, stdout: out_t.join().unwrap_or_default(), stderr: err_t.join().unwrap_or_default() })

@@ -683,6 +683,71 @@ fn upload<'a>(e: &Env, share: &'a str, remote: &'a str, local: &'a Path) -> Uplo
     }
 }
 
+/// B5: smbclient trims authfile values, so a password with edge whitespace would silently change.
+#[test]
+fn password_with_edge_whitespace_is_refused_with_a_reason() {
+    let _g = STUB_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    let e = env();
+    let (prog, log) = recording_stub(&e);
+    for password in [" pw", "pw ", "\tpw"] {
+        let mut f = fetch(&e, "S", "d", "a.txt");
+        f.password = password;
+        let err = files::fetch_with(&prog, &e.c, &e.paths, &f).unwrap_err().to_string();
+        assert!(err.contains("whitespace"), "{password:?}: {err}");
+    }
+    // Inner spaces are fine.
+    let mut f = fetch(&e, "S", "d", "a.txt");
+    f.password = "my pass word";
+    files::fetch_with(&prog, &e.c, &e.paths, &f).unwrap();
+    assert!(log.join("argv").exists());
+}
+
+/// B6: a lossy conversion would run smbclient against a different file than the one chosen.
+#[test]
+fn non_utf8_local_paths_are_refused() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let bad = Path::new(OsStr::from_bytes(b"/l/a\xff.txt"));
+    assert!(files::smb_command(Path::new("/t/a"), "h", "S", "a", bad).is_err());
+    assert!(files::upload_command(Path::new("/t/a"), "h", "S", "d", bad).is_err());
+    assert!(files::smb_command(Path::new("/t/a"), "h", "S", "a", Path::new("/l/a.txt")).is_ok());
+}
+
+/// B3: an authfile left by a crashed run is removed at startup; a live process's is kept.
+#[test]
+fn stale_authfiles_are_swept_at_startup() {
+    let dir = tmp("sweep");
+    let write = |name: &str| {
+        let p = dir.join(name);
+        std::fs::write(&p, "password = x").unwrap();
+        p
+    };
+    let dead = write("smb-4000000000-1-1.auth");
+    let own = write(&format!("smb-{}-1-1.auth", std::process::id()));
+    let alive = write("smb-1-1-1.auth"); // pid 1 always exists
+    let other = write("notes.txt");
+    let odd = write("smb-pending.auth");
+    files::sweep_stale_authfiles(&dir);
+    assert!(!dead.exists());
+    assert!(own.exists() && alive.exists() && other.exists());
+    assert!(odd.exists(), "names without a pid are left alone");
+    files::sweep_stale_authfiles(&dir.join("missing")); // no directory: nothing to do
+}
+
+/// B4: killing a child that cannot be waited for any more also reaps it and joins its readers.
+#[test]
+fn kill_and_reap_ends_the_child_and_its_readers() {
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let mut child = Command::new("sleep").arg("30").stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn().unwrap();
+    let pid = child.id() as i32;
+    let started = Instant::now();
+    files::kill_and_reap(&mut child, vec![]);
+    assert!(started.elapsed() < Duration::from_secs(5));
+    // Reaped: signalling the pid now fails (no zombie, no live process).
+    assert_ne!(unsafe { libc::kill(pid, 0) }, 0);
+}
+
 #[test]
 fn upload_command_and_guards() {
     let argv = files::upload_command(
