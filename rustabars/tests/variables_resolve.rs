@@ -252,6 +252,59 @@ fn no_item_id_alias() {
 }
 
 #[test]
+fn newer_empty_output_unsets_older_value() {
+    // Python: the newest output for a key wins even when empty, so {key} ends up unset.
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let item = named_item(&c, p, "Scan", &json!({}));
+    let old = seed_exec(&c, item, None);
+    let new = seed_exec(&c, item, None);
+    seed_out(&c, old, "k", "old", "string");
+    seed_out(&c, old, "other", "kept", "string");
+    seed_out(&c, new, "k", "", "string");
+    seed_out(&c, old, "prj", "old", "string");
+    seed_out(&c, new, "prj", "", "string");
+    upsert(&c, p, "prj", &json!("project"), "string", None, None).unwrap();
+    let x = ctx(&c, p, None, None, json!({}));
+    assert!(!x.vars.contains_key("k"));
+    assert_eq!(r(&x, "{k}").1, ["{k}"]);
+    assert_eq!(x.vars["other"], json!("kept"));
+    // a project value (or caller value) is never touched by outputs
+    assert_eq!(x.vars["prj"], json!("project"));
+    let x = ctx(&c, p, None, None, json!({"k": "caller"}));
+    assert_eq!(x.vars["k"], json!("caller"));
+}
+
+#[test]
+fn non_string_host_domain_is_ignored() {
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let h = common::seed_host(&c, p, "10.0.0.1");
+    let d = seed_domain(&c, p, "123");
+    upsert(&c, p, "dc", &json!("dc1"), "string", None, Some(d)).unwrap();
+    upsert(&c, p, "g", &json!("global"), "string", None, None).unwrap();
+    for extra in [json!({"domain": 123}), json!({"domain": ["x"]}), json!({"domain": null}), json!({"domain": {"a": 1}})] {
+        c.execute("UPDATE hosts SET extra_data = ?1 WHERE id = ?2", params![extra.to_string(), h]).unwrap();
+        let x = ctx(&c, p, Some(h), None, json!({}));
+        assert!(!x.vars.contains_key("dc"), "{extra}");
+        assert_eq!(x.vars["g"], json!("global"));
+    }
+}
+
+#[test]
+fn inject_rejects_project_mismatch() {
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let q = common::seed_project(&c, "Q");
+    let item = named_item(&c, p, "I", &json!({"variable_mapping": {"a": "k"}}));
+    let it = get_item(&c, item).unwrap().item;
+    let e = [ex("a", json!("1"), "string")];
+    assert!(inject_outputs(&c, q, None, &it, &e).is_err());
+    assert!(list(&c, q).unwrap().is_empty() && list(&c, p).unwrap().is_empty());
+    assert_eq!(inject_outputs(&c, p, None, &it, &e).unwrap(), ["k"]);
+}
+
+#[test]
 fn latest_item_ref() {
     let c = common::db();
     let p = common::seed_project(&c, "P");
