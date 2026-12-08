@@ -8,6 +8,10 @@ hand-written (RFC 5737 / RFC 1918 addresses, corp.local-style names), never real
 engagement data. `parse.json` replays the pure routing half of
 `Orchestrator._process_discovered_files` (substring routing); only commands where
 that matches the Rust executable-name routing (F17) are listed.
+
+Inputs that hit the Python bugs fixed in Rust (F31 smbmap single-tab columns, F32
+showmount whitespace across a newline, F33 smbmap share rows after a `./` listing)
+are not replayed here: tests/parse_share.rs holds hand-written expectations.
 """
 import dataclasses
 import enum
@@ -324,8 +328,6 @@ write("detect_tool", [({"output": o}, share_parser.detect_tool(o)) for o in DETE
 
 SHARE_INPUTS = [
     # (output, tool, host_ip)
-    (SMBMAP_BASIC, None, ""),
-    (SMBMAP_BASIC, "smbmap", "192.0.2.10"),
     (SMBMAP_SPACED, None, "192.168.1.1"),
     (SMBMAP_MULTI, None, ""),
     (SMBMAP_MULTI, "smbmap", "10.0.0.1"),
@@ -354,7 +356,6 @@ SHARE_INPUTS = [
     (ENUM4LINUX, "enum4linux", ""),
     (SHOWMOUNT, None, ""),
     (SHOWMOUNT, "showmount", "192.0.2.99"),
-    (SHOWMOUNT_NEXT_LINE, "showmount", ""),
     ("/exports/one   *\n/exports/two\n", "showmount", ""),
     ("Export list for 192.0.2.30:\n/home\t*(rw,sync)  \n", "showmount", ""),
     (SHOWMOUNT.replace("\n", "\r\n"), "showmount", ""),
@@ -363,7 +364,6 @@ SHARE_INPUTS = [
     (NXC_FULL, "nonsense", "192.0.2.1"),
     (NXC_FULL, "", ""),
     ("", None, "192.0.2.1"),
-    (NXC_FULL + SMBMAP_BASIC, "smbmap", ""),
     ("\x1b[32m[+] IP: 192.0.2.10:445\tName: dc01\x1b[0m\n\x1b[1m\tDisk  Permissions  Comment\x1b[0m\n\ttest  READ, WRITE\n", None, ""),
 ]
 write(
@@ -490,7 +490,6 @@ def replay_parse(command, output):
 
 
 PARSE_INPUTS = [
-    ("smbmap -H 192.0.2.10 -u guest", SMBMAP_BASIC),
     ("smbmap -H 198.51.100.7 -u guest -R", SMBMAP_RECURSIVE),
     ("smbmap -H 198.51.100.7 -r test", SMBMAP_RECURSIVE),
     ("smbmap -H 198.51.100.7 --depth 3", SMBMAP_RECURSIVE),

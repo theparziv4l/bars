@@ -153,3 +153,101 @@ fn serialized_shape_matches_python_dict() {
         }])
     );
 }
+
+// ---------------------------------------------------------------- F31-F33
+// Hand-written expectations: the Python parser output is the bug, so these are
+// not replayed from it.
+
+fn share_rows(shares: &[ShareInfo]) -> Vec<(String, String, String)> {
+    shares.iter().map(|s| (s.share_name.clone(), s.access_level.as_str().to_string(), s.comment.clone())).collect()
+}
+
+fn row(n: &str, a: &str, c: &str) -> (String, String, String) {
+    (n.to_string(), a.to_string(), c.to_string())
+}
+
+/// smbmap's real share row format: `'\t{}\t{}\t{}'.format(share.ljust(50), privs, comment)`.
+fn smbmap_row(name: &str, privs: &str, comment: &str) -> String {
+    format!("\t{name:<50}\t{privs}\t{comment}\n")
+}
+
+const SMBMAP_HEAD: &str = "[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n\tDisk                                                  \tPermissions\tComment\n\t----                                                  \t-----------\t-------\n";
+
+#[test]
+fn f31_smbmap_single_tab_columns() {
+    // Python gave access unknown and comment "NO ACCESS\tRemote Admin" for every row with a comment.
+    let long = "x".repeat(55);
+    let out = format!(
+        "{SMBMAP_HEAD}{}{}{}{}\t{long}\tREAD ONLY\tlong name\n",
+        smbmap_row("ADMIN$", "NO ACCESS", "Remote Admin"),
+        smbmap_row("Public Docs", "READ, WRITE", ""),
+        smbmap_row("IPC$", "READ ONLY", "Remote IPC"),
+        smbmap_row("docs", "WRITE ONLY", "Docs"),
+    );
+    let shares = parse_shares(&out, Some("smbmap"), "");
+    assert_eq!(
+        share_rows(&shares),
+        [
+            row("ADMIN$", "no_access", "Remote Admin"),
+            row("Public Docs", "read_write", ""),
+            row("IPC$", "read", "Remote IPC"),
+            row("docs", "read_write", "Docs"),
+            row(&long, "read", "long name"),
+        ]
+    );
+    // A name of exactly 50 characters has no padding, only the tab.
+    let fifty = "y".repeat(50);
+    let shares = parse_shares(&format!("{SMBMAP_HEAD}{}", smbmap_row(&fifty, "NO ACCESS", "c")), Some("smbmap"), "");
+    assert_eq!(share_rows(&shares), [row(&fifty, "no_access", "c")]);
+}
+
+#[test]
+fn f32_showmount_separator_does_not_cross_newline() {
+    // Python gave one share, /a with allowed_hosts "/b".
+    let shares = parse_shares("/a\n/b\n", Some("showmount"), "");
+    let got: Vec<_> = shares.iter().map(|s| (s.share_name.as_str(), s.allowed_hosts.as_str())).collect();
+    assert_eq!(got, [("/a", ""), ("/b", "")]);
+
+    let out = "Export list for 10.0.0.9:\n/data\n/more   *\nnoise line\n/tail\r\n/crlf  10.0.0.0/24\r\n";
+    let shares = parse_shares(out, Some("showmount"), "");
+    let got: Vec<_> = shares.iter().map(|s| (s.share_name.as_str(), s.allowed_hosts.as_str())).collect();
+    assert_eq!(got, [("/data", ""), ("/more", "*"), ("/tail", ""), ("/crlf", "10.0.0.0/24")]);
+}
+
+#[test]
+fn f33_smbmap_shares_after_listings_golden() {
+    // Real `smbmap -r` order: each share row is followed by its `./Share` listing.
+    // Python stopped at the first `./` line and kept only ADMIN$ and data.
+    let fixture = common::fixture("parse_share/smbmap_interleaved.json");
+    let case = &fixture.as_array().unwrap()[0];
+    let got = parse(case["input"]["command"].as_str().unwrap(), case["input"]["output"].as_str().unwrap());
+    assert_eq!(serde_json::to_value(&got.shares).unwrap(), case["shares"]);
+    // The listings still parse, and none of their rows turned into shares.
+    let keys: Vec<_> = got.files_by_share.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(keys, ["data", "Public Docs"]);
+    assert_eq!(got.files_by_share[0].1.len(), 1); // "." is skipped
+    assert_eq!(got.files_by_share[1].1[0].name, "notes.txt");
+    assert_eq!(got.files_by_share[1].1[0].extra_data["share_path"], json!("/a"));
+}
+
+#[test]
+fn f17_tool_name_variants() {
+    let nxc = "SMB  10.0.0.1 445  H1  [*] Enumerated shares\nSMB  10.0.0.1 445  H1  Share  Permissions  Remark\nSMB  10.0.0.1 445  H1  data   READ\n";
+    let e4l = "enum4linux -a 192.0.2.20\n\tSharename       Type      Comment\n\tdocs            Disk      Docs\n";
+    let smbmap = format!(
+        "{SMBMAP_HEAD}{}\t./docs\n\tfr--r--r--  5 Sun Feb  8 00:28:11 2026\ta.txt\n",
+        smbmap_row("docs", "READ ONLY", "Docs")
+    );
+    let names = |p: &ShareParse| p.shares.iter().map(|s| s.share_name.clone()).collect::<Vec<_>>();
+
+    assert_eq!(names(&parse("cme smb 10.0.0.1 --shares", nxc)), ["data"]);
+    assert_eq!(names(&parse("enum4linux-ng -A 192.0.2.20", e4l)), ["docs"]);
+    for cmd in ["smbmap.py -H 198.51.100.7 -r docs", "/opt/impacket/smbmap.py -H 198.51.100.7 -r docs"] {
+        let p = parse(cmd, &smbmap);
+        assert_eq!(names(&p), ["docs"], "{cmd}");
+        assert_eq!(p.files_by_share.len(), 1, "{cmd}");
+    }
+    let sc = "\tSharename       Type      Comment\n\tdocs            Disk      Docs\n";
+    assert_eq!(names(&parse("./smbclient.py -L //192.0.2.50 -N", sc)), ["docs"]);
+    assert!(parse("echo cme smb", nxc).shares.is_empty());
+}

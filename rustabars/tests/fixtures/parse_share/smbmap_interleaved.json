@@ -1,0 +1,66 @@
+[
+ {
+  "_note": "F33 golden: expected values written by hand (Python drops every share after the first ./ line)",
+  "input": {
+   "command": "smbmap -H 198.51.100.7 -u guest -r",
+   "output": "[*] Detected 1 hosts serving SMB\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n\tDisk                                                  \tPermissions\tComment\n\t----                                                  \t-----------\t-------\n\tADMIN$                                            \tNO ACCESS\tRemote Admin\n\tdata                                              \tREAD ONLY\t\n\t./data\n\tdr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n\tfr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n\tPublic Docs                                       \tREAD, WRITE\tShared docs\n\t./Public Docs//a\n\tfw--w--w--               12 Sun Feb  8 00:28:11 2026\tnotes.txt\n\txxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\tREAD ONLY\tlong name\n\tlast                                              \tNO ACCESS\t\n[*] Closed 1 connections\n"
+  },
+  "shares": [
+   {
+    "share_name": "ADMIN$",
+    "share_type": "smb",
+    "access_level": "no_access",
+    "comment": "Remote Admin",
+    "host_ip": "198.51.100.7",
+    "allowed_hosts": "",
+    "extra_data": {
+     "hostname": "fs01.corp.local"
+    }
+   },
+   {
+    "share_name": "data",
+    "share_type": "smb",
+    "access_level": "read",
+    "comment": "",
+    "host_ip": "198.51.100.7",
+    "allowed_hosts": "",
+    "extra_data": {
+     "hostname": "fs01.corp.local"
+    }
+   },
+   {
+    "share_name": "Public Docs",
+    "share_type": "smb",
+    "access_level": "read_write",
+    "comment": "Shared docs",
+    "host_ip": "198.51.100.7",
+    "allowed_hosts": "",
+    "extra_data": {
+     "hostname": "fs01.corp.local"
+    }
+   },
+   {
+    "share_name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "share_type": "smb",
+    "access_level": "read",
+    "comment": "long name",
+    "host_ip": "198.51.100.7",
+    "allowed_hosts": "",
+    "extra_data": {
+     "hostname": "fs01.corp.local"
+    }
+   },
+   {
+    "share_name": "last",
+    "share_type": "smb",
+    "access_level": "no_access",
+    "comment": "",
+    "host_ip": "198.51.100.7",
+    "allowed_hosts": "",
+    "extra_data": {
+     "hostname": "fs01.corp.local"
+    }
+   }
+  ]
+ }
+]
