@@ -306,7 +306,7 @@ pub struct State {
     loaded_generation: u64,
     /// egui frame the screen was last drawn in; a gap means the user left and came back.
     last_frame: u64,
-    /// Part of the snarl widget id: a new value drops the old pan/zoom and node selection.
+    /// Part of the snarl widget id; bumped on every reload so the old selection and view are dropped.
     epoch: u64,
 }
 
@@ -324,14 +324,14 @@ fn reload_decision(loaded: Option<i64>, wanted: i64, reentered: bool, generation
 }
 
 impl State {
-    /// Loads the flow from the database. `fit` re-frames the view and starts a fresh snarl state
-    /// (so reused node ids keep no stale selection); a reload after Save keeps the view.
+    /// Loads the flow from the database. Node ids are renumbered, and egui-snarl offers no way to
+    /// clear its stored selection, so every reload starts a fresh snarl state (new epoch): no stale
+    /// selection can point at another step, at the cost of pan/zoom (snarl frames the nodes itself).
+    /// `fit` additionally asks for our own fit-to-view on the first frame.
     fn reload(&mut self, cx: &mut AppCtx, id: i64, fit: bool) {
         self.flow_id = Some(id);
         self.loaded_generation = cx.generation;
-        if fit {
-            self.epoch += 1;
-        }
+        self.epoch += 1;
         self.selected_edge = None;
         self.dirty = false;
         self.snarl = Snarl::new();
