@@ -50,24 +50,36 @@ fn upsert_unchecked(
     ad_domain_id: Option<i64>,
 ) -> Result<i64> {
     let text = json_text(value);
-    let existing: Option<i64> = c
-        .query_row(
+    let find = || -> Result<Option<i64>> {
+        Ok(c.query_row(
             "SELECT id FROM project_variables
              WHERE project_id = ?1 AND \"key\" = ?2 AND host_id IS ?3 AND ad_domain_id IS ?4",
             params![project_id, key, host_id, ad_domain_id],
             |r| r.get(0),
         )
-        .optional()?;
-    if let Some(id) = existing {
+        .optional()?)
+    };
+    let update = |id: i64| -> Result<i64> {
         c.execute("UPDATE project_variables SET value = ?1, var_type = ?2 WHERE id = ?3", params![text, var_type, id])?;
-        return Ok(id);
+        Ok(id)
+    };
+    if let Some(id) = find()? {
+        return update(id);
     }
-    c.execute(
+    // Another connection may insert the same scope between the lookup and the insert; the
+    // unique index then turns this insert into a no-op and the row it made is updated instead.
+    let inserted = c.execute(
         "INSERT INTO project_variables (project_id, \"key\", value, var_type, host_id, ad_domain_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT DO NOTHING",
         params![project_id, key, text, var_type, host_id, ad_domain_id],
     )?;
-    Ok(c.last_insert_rowid())
+    if inserted > 0 {
+        return Ok(c.last_insert_rowid());
+    }
+    match find()? {
+        Some(id) => update(id),
+        None => bail!("variable {key} could not be stored"),
+    }
 }
 
 /// All variables of the project in every scope (F25), ordered by key then id.
