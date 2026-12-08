@@ -43,7 +43,12 @@ impl eframe::App for App {
             egui::Panel::bottom("toasts").show(ui, |ui| {
                 let mut dismiss = false;
                 for t in &self.cx.toasts {
-                    ui.colored_label(egui::Color32::LIGHT_RED, t);
+                    let color = if t.starts_with(ui::INFO_PREFIX) {
+                        egui::Color32::LIGHT_GREEN
+                    } else {
+                        egui::Color32::LIGHT_RED
+                    };
+                    ui.colored_label(color, t);
                 }
                 if ui.button("Dismiss").clicked() {
                     dismiss = true;
