@@ -263,6 +263,15 @@ fn finish_message(prev: Option<FlowStatus>, run: &FlowExecution) -> Option<(bool
     }
 }
 
+/// Where Back goes: a project flow returns to the Flows tab of its project, a template to the
+/// library.
+fn back_target(project: Option<i64>) -> (Nav, Option<&'static str>) {
+    match project {
+        Some(p) => (Nav::Project(p), Some("flows")),
+        None => (Nav::Library, None),
+    }
+}
+
 /// The execution a node opens: its own row in this run, else the item's newest one.
 fn panel_target(own: Option<i64>, newest: Option<i64>) -> Option<i64> {
     own.or(newest)
@@ -513,7 +522,7 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, run: &FlowExecutio
     let busy = st.pending.iter().any(|(r, _)| *r == run.id);
     ui.horizontal(|ui| {
         if ui.button("\u{2190} Back").clicked() {
-            cx.nav = project.map_or(Nav::Library, Nav::Project);
+            (cx.nav, cx.open_tab) = back_target(project);
         }
         ui.vertical(|ui| {
             ui.heading(flow_name);
@@ -937,6 +946,12 @@ mod tests {
         for s in [FlowStatus::Pending, FlowStatus::Completed, FlowStatus::Failed, FlowStatus::Cancelled] {
             assert_eq!(controls(s), Controls::Execute);
         }
+    }
+
+    #[test]
+    fn back_returns_to_the_flows_tab() {
+        assert_eq!(back_target(Some(3)), (Nav::Project(3), Some("flows")));
+        assert_eq!(back_target(None), (Nav::Library, None));
     }
 
     #[test]

@@ -91,10 +91,23 @@ pub struct Screens {
     pub search: search::State,
     pub reports: reports::State,
     pub output: output::State,
+    /// Where the router saw the navigation last frame, and where it was before that: the
+    /// standalone execution screen goes back to the latter.
+    nav_seen: Option<Nav>,
+    nav_before: Option<Nav>,
+}
+
+/// Records a navigation change: `seen` is the screen shown last frame, `before` the one
+/// shown before it.
+fn track_nav(seen: &mut Option<Nav>, before: &mut Option<Nav>, now: &Nav) {
+    if seen.as_ref() != Some(now) {
+        *before = seen.replace(now.clone());
+    }
 }
 
 /// Routes the central panel to the screen for `cx.nav`.
 pub fn show(s: &mut Screens, cx: &mut AppCtx, ui: &mut egui::Ui) {
+    track_nav(&mut s.nav_seen, &mut s.nav_before, &cx.nav);
     match cx.nav.clone() {
         Nav::Dashboard => dashboard::show(&mut s.dashboard, cx, ui),
         Nav::Project(_) => project::show(&mut s.project, cx, ui),
@@ -106,6 +119,30 @@ pub fn show(s: &mut Screens, cx: &mut AppCtx, ui: &mut egui::Ui) {
         Nav::Group(_) => checklists::show(&mut s.checklists, cx, ui),
         Nav::Search => search::show(&mut s.search, cx, ui),
         Nav::Reports => reports::show(&mut s.reports, cx, ui),
-        Nav::Execution(id) => output::show(&mut s.output, cx, ui, id),
+        Nav::Execution(id) => {
+            if ui.button("\u{2190} Back").clicked() {
+                cx.nav = s.nav_before.clone().unwrap_or(Nav::Dashboard);
+            }
+            output::show(&mut s.output, cx, ui, id);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nav_tracking_remembers_the_previous_screen() {
+        let (mut seen, mut before) = (None, None);
+        track_nav(&mut seen, &mut before, &Nav::Dashboard);
+        assert_eq!((seen.clone(), before.clone()), (Some(Nav::Dashboard), None));
+        // Staying on a screen changes nothing.
+        track_nav(&mut seen, &mut before, &Nav::Dashboard);
+        track_nav(&mut seen, &mut before, &Nav::Search);
+        assert_eq!(before, Some(Nav::Dashboard));
+        track_nav(&mut seen, &mut before, &Nav::Search);
+        track_nav(&mut seen, &mut before, &Nav::Execution(4));
+        assert_eq!((seen, before), (Some(Nav::Execution(4)), Some(Nav::Search)));
     }
 }
