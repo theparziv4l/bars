@@ -1,0 +1,10509 @@
+[
+ {
+  "name": "nasty0-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p P@ss$w0rd!",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"P@ss\\$w0rd!\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"P@ss$w0rd!\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'P@ss$w0rd!'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty0-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "P@ss$w0rd!"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/P@ss$w0rd!@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'a'\"'\"'b\"c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p a'b\"c",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'a'\\''b\"c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'a'b\"c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"a'b\\\"c\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"a'b\"c\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'a'\"'\"'b\"c'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty1-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "a'b\"c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/a'b\"c@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'x;id`whoami`$(id)'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p x;id`whoami`$(id)",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'x;id`whoami`$(id)'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'x;id`whoami`$(id)'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"x;id\\`whoami\\`\\$(id)\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"x;id`whoami`$(id)\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'x;id`whoami`$(id)'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty2-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "x;id`whoami`$(id)"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/x;id`whoami`$(id)@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'back\\slash'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p back\\slash",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'back\\slash'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'back\\slash'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"back\\\\slash\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"back\\slash\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'back\\slash'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty3-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "back\\slash"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/back\\slash@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p with space",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p with space",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'with space'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'with space'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"with space\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"with space\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/with space@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty4-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "with space"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/with space@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "*"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '*'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "*"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p *",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "*"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '*'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "*"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '*'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "*"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"*\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "*"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"*\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "*"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'*'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty5-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "*"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/*@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/''@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty6-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p tab here",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p tab\there",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'tab\there'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'tab\there'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"tab\there\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"tab\there\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/tab here@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty7-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "tab\there"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/tab\there@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p line1 line2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p line1\nline2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'line1\nline2'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'line1\nline2'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"line1\nline2\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"line1\nline2\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/line1 line2@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty8-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "line1\nline2"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/line1\nline2@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'café' 'ü'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p café ü",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'café ü'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'café ü'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"café ü\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"café ü\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'café' 'ü'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty9-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "café ü"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/café ü@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p -rf",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p -rf",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '-rf'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '-rf'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"-rf\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"-rf\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/-rf@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty10-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "-rf"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/-rf@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p a=b",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p a=b",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'a=b'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p 'a=b'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"a=b\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"a=b\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/a=b@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty11-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "a=b"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/a=b@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '~/x'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ~/x",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '~/x'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '~/x'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"~/x\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"~/x\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'~/x'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty12-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "~/x"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/~/x@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '#c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p #c",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '#c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '#c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"#c\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"#c\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'#c'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty13-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "#c"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/#c@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '{x}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p {x}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '{x}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '{x}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"{x}\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"{x}\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'{x}'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty14-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "{x}"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/{x}@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p %s",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p %s",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '%s'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '%s'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"%s\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"%s\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/%s@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty15-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "%s"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/%s@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "''"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''\"'\"''\"'\"''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "''"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "''"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''\\'''\\'''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "''"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ''''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "''"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"''\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "''"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"''\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "''"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/''\"'\"''\"'\"''@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty16-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "''"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/''@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-bare-shellTrue",
+  "template": "-p {p}",
+  "variables": {
+   "p": "​"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '​'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-bare-shellFalse",
+  "template": "-p {p}",
+  "variables": {
+   "p": "​"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p ​",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-single-shellTrue",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "​"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '​'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-single-shellFalse",
+  "template": "-p '{p}'",
+  "variables": {
+   "p": "​"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p '​'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-double-shellTrue",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "​"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"​\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-double-shellFalse",
+  "template": "-p \"{p}\"",
+  "variables": {
+   "p": "​"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "-p \"​\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-embedded-shellTrue",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "​"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/'​'@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "nasty17-embedded-shellFalse",
+  "template": "a/{p}@h",
+  "variables": {
+   "p": "​"
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "a/​@h",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type0-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 0
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type0-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 0
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='0'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type0-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 0
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"0\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type0-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 0
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type0-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 0
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='0'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type0-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 0
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"0\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type1-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 1
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type1-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type1-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type1-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 1
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type1-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type1-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type2-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 1.5
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1.5",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type2-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1.5
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1.5'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type2-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1.5
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1.5\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type2-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 1.5
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1.5",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type2-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1.5
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1.5'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type2-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1.5
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1.5\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type3-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": true
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=true",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type3-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": true
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='true'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type3-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": true
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"true\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type3-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": true
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=true",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type3-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": true
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='true'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type3-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": true
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"true\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type4-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": false
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=false",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type4-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": false
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='false'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type4-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": false
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"false\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type4-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": false
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=false",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type4-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": false
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='false'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type4-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": false
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"false\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type5-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": null
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v={v}",
+  "expected_unresolved": [
+   "{v}"
+  ]
+ },
+ {
+  "name": "type5-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": null
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{v}'",
+  "expected_unresolved": [
+   "{v}"
+  ]
+ },
+ {
+  "name": "type5-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": null
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"{v}\"",
+  "expected_unresolved": [
+   "{v}"
+  ]
+ },
+ {
+  "name": "type5-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": null
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v={v}",
+  "expected_unresolved": [
+   "{v}"
+  ]
+ },
+ {
+  "name": "type5-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": null
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{v}'",
+  "expected_unresolved": [
+   "{v}"
+  ]
+ },
+ {
+  "name": "type5-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": null
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"{v}\"",
+  "expected_unresolved": [
+   "{v}"
+  ]
+ },
+ {
+  "name": "type6-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": []
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type6-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": []
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type6-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": []
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type6-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": []
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type6-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": []
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type6-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": []
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type7-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    1,
+    2
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1 2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type7-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    1,
+    2
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1 2'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type7-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    1,
+    2
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1 2\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type7-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    1,
+    2
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1 2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type7-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    1,
+    2
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1 2'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type7-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    1,
+    2
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1 2\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type8-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    "a b",
+    "c"
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='a b' c",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type8-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    "a b",
+    "c"
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='a b c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type8-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    "a b",
+    "c"
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"a b c\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type8-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    "a b",
+    "c"
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=a b c",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type8-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    "a b",
+    "c"
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='a b c'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type8-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    "a b",
+    "c"
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"a b c\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type9-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    "x'y"
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='x'\"'\"'y'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type9-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    "x'y"
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='x'\\''y'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type9-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    "x'y"
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"x'y\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type9-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    "x'y"
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=x'y",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type9-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    "x'y"
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='x'y'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type9-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    "x'y"
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"x'y\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type10-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": {
+    "a": 1
+   }
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{\"a\": 1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type10-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": {
+    "a": 1
+   }
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{\"a\": 1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type10-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": {
+    "a": 1
+   }
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"{\\\"a\\\": 1}\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type10-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": {
+    "a": 1
+   }
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v={\"a\": 1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type10-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": {
+    "a": 1
+   }
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{\"a\": 1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type10-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": {
+    "a": 1
+   }
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"{\"a\": 1}\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type11-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": {
+    "a": [
+     1,
+     true,
+     null
+    ]
+   }
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{\"a\": [1, true, null]}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type11-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": {
+    "a": [
+     1,
+     true,
+     null
+    ]
+   }
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{\"a\": [1, true, null]}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type11-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": {
+    "a": [
+     1,
+     true,
+     null
+    ]
+   }
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"{\\\"a\\\": [1, true, null]}\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type11-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": {
+    "a": [
+     1,
+     true,
+     null
+    ]
+   }
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v={\"a\": [1, true, null]}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type11-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": {
+    "a": [
+     1,
+     true,
+     null
+    ]
+   }
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='{\"a\": [1, true, null]}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type11-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": {
+    "a": [
+     1,
+     true,
+     null
+    ]
+   }
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"{\"a\": [1, true, null]}\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type12-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type12-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type12-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type12-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type12-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type12-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type13-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": " "
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=' '",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type13-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": " "
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=' '",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type13-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": " "
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\" \"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type13-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": " "
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v= ",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type13-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": " "
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=' '",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type13-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": " "
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\" \"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type14-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": "  a   b  "
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=a b",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type14-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": "  a   b  "
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='  a   b  '",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type14-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": "  a   b  "
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"  a   b  \"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type14-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": "  a   b  "
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=  a   b  ",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type14-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": "  a   b  "
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='  a   b  '",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type14-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": "  a   b  "
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"  a   b  \"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type15-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1 2' 3",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type15-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='[1, 2] [3]'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type15-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"[1, 2] [3]\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type15-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=[1, 2] [3]",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type15-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='[1, 2] [3]'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type15-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"[1, 2] [3]\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type16-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    null,
+    true,
+    2.0
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=None true 2.0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type16-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    null,
+    true,
+    2.0
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='None True 2.0'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type16-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    null,
+    true,
+    2.0
+   ]
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"None True 2.0\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type16-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": [
+    null,
+    true,
+    2.0
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=None True 2.0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type16-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": [
+    null,
+    true,
+    2.0
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='None True 2.0'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type16-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": [
+    null,
+    true,
+    2.0
+   ]
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"None True 2.0\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type17-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 100000000000000000000
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=100000000000000000000",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type17-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 100000000000000000000
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='100000000000000000000'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type17-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 100000000000000000000
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"100000000000000000000\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type17-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 100000000000000000000
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=100000000000000000000",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type17-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 100000000000000000000
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='100000000000000000000'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type17-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 100000000000000000000
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"100000000000000000000\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type18-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 1e+20
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1e+20",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type18-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1e+20
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1e+20'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type18-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1e+20
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1e+20\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type18-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 1e+20
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1e+20",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type18-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1e+20
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1e+20'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type18-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1e+20
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1e+20\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type19-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 1e-07
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1e-07",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type19-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1e-07
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1e-07'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type19-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1e-07
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1e-07\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type19-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 1e-07
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=1e-07",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type19-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 1e-07
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='1e-07'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type19-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 1e-07
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"1e-07\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type20-v={v}-True",
+  "template": "v={v}",
+  "variables": {
+   "v": 2.5
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=2.5",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type20-v='{v}'-True",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 2.5
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='2.5'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type20-v=\"{v}\"-True",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 2.5
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"2.5\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type20-v={v}-False",
+  "template": "v={v}",
+  "variables": {
+   "v": 2.5
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=2.5",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type20-v='{v}'-False",
+  "template": "v='{v}'",
+  "variables": {
+   "v": 2.5
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v='2.5'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "type20-v=\"{v}\"-False",
+  "template": "v=\"{v}\"",
+  "variables": {
+   "v": 2.5
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "v=\"2.5\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a}'-True",
+  "template": "{a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a}'-False",
+  "template": "{a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a} {a} {b}'-True",
+  "template": "{a} {a} {b}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1 A1 B2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a} {a} {b}'-False",
+  "template": "{a} {a} {b}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1 A1 B2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ a }'-True",
+  "template": "{ a }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ a }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ a }'-False",
+  "template": "{ a }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ a }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1a}'-True",
+  "template": "{1a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{1a}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1a}'-False",
+  "template": "{1a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{1a}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a-b}'-True",
+  "template": "{a-b}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a-b}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a-b}'-False",
+  "template": "{a-b}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a-b}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a.b}'-True",
+  "template": "{a.b}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a.b}",
+  "expected_unresolved": [
+   "{a.b}"
+  ]
+ },
+ {
+  "name": "edge-'{a.b}'-False",
+  "template": "{a.b}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a.b}",
+  "expected_unresolved": [
+   "{a.b}"
+  ]
+ },
+ {
+  "name": "edge-'{a.b.c}'-True",
+  "template": "{a.b.c}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a.b.c}",
+  "expected_unresolved": [
+   "{a.b.c}"
+  ]
+ },
+ {
+  "name": "edge-'{a.b.c}'-False",
+  "template": "{a.b.c}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a.b.c}",
+  "expected_unresolved": [
+   "{a.b.c}"
+  ]
+ },
+ {
+  "name": "edge-'{{a}}'-True",
+  "template": "{{a}}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{A1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{{a}}'-False",
+  "template": "{{a}}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{A1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a}}'-True",
+  "template": "{a}}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a}}'-False",
+  "template": "{a}}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{{a}'-True",
+  "template": "{{a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{{a}'-False",
+  "template": "{{a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'${a}'-True",
+  "template": "${a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "$A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'${a}'-False",
+  "template": "${a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "$A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'$a {a}'-True",
+  "template": "$a {a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "$a A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'$a {a}'-False",
+  "template": "$a {a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "$a A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{A}'-True",
+  "template": "{A}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "UP",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{A}'-False",
+  "template": "{A}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "UP",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a_1}'-True",
+  "template": "{a_1}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "u1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a_1}'-False",
+  "template": "{a_1}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "u1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{_a}'-True",
+  "template": "{_a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "us",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{_a}'-False",
+  "template": "{_a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "us",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a.}'-True",
+  "template": "{a.}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a.}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a.}'-False",
+  "template": "{a.}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a.}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{.a}'-True",
+  "template": "{.a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{.a}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{.a}'-False",
+  "template": "{.a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{.a}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ a.b }'-True",
+  "template": "{ a.b }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ a.b }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ a.b }'-False",
+  "template": "{ a.b }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ a.b }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x}'-True",
+  "template": "{1.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x}'-False",
+  "template": "{1.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x[0]}'-True",
+  "template": "{1.x[0]}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x[0]}'-False",
+  "template": "{1.x[0]}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x[*]}'-True",
+  "template": "{1.x[*]}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x[*]}'-False",
+  "template": "{1.x[*]}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.x[9]}'-True",
+  "template": "{1.x[9]}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{1.x[9]}",
+  "expected_unresolved": [
+   "{1.x[9]}"
+  ]
+ },
+ {
+  "name": "edge-'{1.x[9]}'-False",
+  "template": "{1.x[9]}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{1.x[9]}",
+  "expected_unresolved": [
+   "{1.x[9]}"
+  ]
+ },
+ {
+  "name": "edge-'{1.x.y}'-True",
+  "template": "{1.x.y}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{1.x.y}",
+  "expected_unresolved": [
+   "{1.x.y}"
+  ]
+ },
+ {
+  "name": "edge-'{1.x.y}'-False",
+  "template": "{1.x.y}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{1.x.y}",
+  "expected_unresolved": [
+   "{1.x.y}"
+  ]
+ },
+ {
+  "name": "edge-'{1.y.z[1].w}'-True",
+  "template": "{1.y.z[1].w}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "deep2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{1.y.z[1].w}'-False",
+  "template": "{1.y.z[1].w}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "deep2",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:Scan.x}'-True",
+  "template": "{latest:Scan.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "two",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:Scan.x}'-False",
+  "template": "{latest:Scan.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "two",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:1.x}'-True",
+  "template": "{latest:1.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:1.x}'-False",
+  "template": "{latest:1.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{Scan.x}'-True",
+  "template": "{Scan.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{Scan.x}'-False",
+  "template": "{Scan.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{Nmap Scan.x}'-True",
+  "template": "{Nmap Scan.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{Nmap Scan.x}'-False",
+  "template": "{Nmap Scan.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "10 20 30",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{my-item.x}'-True",
+  "template": "{my-item.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "two",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{my-item.x}'-False",
+  "template": "{my-item.x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "two",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{Item (A).x}'-True",
+  "template": "{Item (A).x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{Item (A).x}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{Item (A).x}'-False",
+  "template": "{Item (A).x}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{Item (A).x}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:}'-True",
+  "template": "{latest:}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{latest:}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:}'-False",
+  "template": "{latest:}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{latest:}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:a}'-True",
+  "template": "{latest:a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{latest:a}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest:a}'-False",
+  "template": "{latest:a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{latest:a}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{latest}'-True",
+  "template": "{latest}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{latest}",
+  "expected_unresolved": [
+   "{latest}"
+  ]
+ },
+ {
+  "name": "edge-'{latest}'-False",
+  "template": "{latest}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{latest}",
+  "expected_unresolved": [
+   "{latest}"
+  ]
+ },
+ {
+  "name": "edge-'{é}'-True",
+  "template": "{é}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{é}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{é}'-False",
+  "template": "{é}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{é}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a\\n}'-True",
+  "template": "{a\n}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a\n}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a\\n}'-False",
+  "template": "{a\n}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{a\n}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-\"awk '{print}'\"-True",
+  "template": "awk '{print}'",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "awk '{print}'",
+  "expected_unresolved": [
+   "{print}"
+  ]
+ },
+ {
+  "name": "edge-\"awk '{print}'\"-False",
+  "template": "awk '{print}'",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "awk '{print}'",
+  "expected_unresolved": [
+   "{print}"
+  ]
+ },
+ {
+  "name": "edge-\"awk '{print $1}'\"-True",
+  "template": "awk '{print $1}'",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "awk '{print $1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-\"awk '{print $1}'\"-False",
+  "template": "awk '{print $1}'",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "awk '{print $1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ echo a.b; }'-True",
+  "template": "{ echo a.b; }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ echo a.b; }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ echo a.b; }'-False",
+  "template": "{ echo a.b; }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ echo a.b; }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ for d in $(cat {a}); do echo $d; done; }'-True",
+  "template": "{ for d in $(cat {a}); do echo $d; done; }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ for d in $(cat A1); do echo $d; done; }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{ for d in $(cat {a}); do echo $d; done; }'-False",
+  "template": "{ for d in $(cat {a}); do echo $d; done; }",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "{ for d in $(cat A1); do echo $d; done; }",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'a{a}b{b}c'-True",
+  "template": "a{a}b{b}c",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "aA1bB2c",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'a{a}b{b}c'-False",
+  "template": "a{a}b{b}c",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "aA1bB2c",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a}{a}'-True",
+  "template": "{a}{a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": true,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "edge-'{a}{a}'-False",
+  "template": "{a}{a}",
+  "variables": {
+   "a": "A1",
+   "b": "B2",
+   "A": "UP",
+   "a_1": "u1",
+   "_a": "us",
+   "a-b": "dash"
+  },
+  "shell": false,
+  "execution_outputs": {
+   "1": {
+    "x": [
+     10,
+     20,
+     30
+    ],
+    "y": {
+     "z": [
+      {
+       "w": "deep"
+      },
+      {
+       "w": "deep2"
+      }
+     ]
+    },
+    "p": {
+     "value": 80,
+     "data_type": "int"
+    }
+   },
+   "2": {
+    "x": "two"
+   }
+  },
+  "item_name_to_execution": {
+   "Scan": 1,
+   "Nmap Scan": 1,
+   "my-item": 2
+  },
+  "latest_item_name_to_execution": {
+   "Scan": 2,
+   "Nmap Scan": 2
+  },
+  "expected": "A1A1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.ports}-True",
+  "template": "{5.ports}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "22 80",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.ports}-False",
+  "template": "{5.ports}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "22 80",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.ports[0]}-True",
+  "template": "{5.ports[0]}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[0]}",
+  "expected_unresolved": [
+   "{5.ports[0]}"
+  ]
+ },
+ {
+  "name": "out-{5.ports[0]}-False",
+  "template": "{5.ports[0]}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[0]}",
+  "expected_unresolved": [
+   "{5.ports[0]}"
+  ]
+ },
+ {
+  "name": "out-{5.ports[*]}-True",
+  "template": "{5.ports[*]}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[*]}",
+  "expected_unresolved": [
+   "{5.ports[*]}"
+  ]
+ },
+ {
+  "name": "out-{5.ports[*]}-False",
+  "template": "{5.ports[*]}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[*]}",
+  "expected_unresolved": [
+   "{5.ports[*]}"
+  ]
+ },
+ {
+  "name": "out-{5.ports[2]}-True",
+  "template": "{5.ports[2]}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[2]}",
+  "expected_unresolved": [
+   "{5.ports[2]}"
+  ]
+ },
+ {
+  "name": "out-{5.ports[2]}-False",
+  "template": "{5.ports[2]}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[2]}",
+  "expected_unresolved": [
+   "{5.ports[2]}"
+  ]
+ },
+ {
+  "name": "out-{5.emp}-True",
+  "template": "{5.emp}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.emp}-False",
+  "template": "{5.emp}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.nov}-True",
+  "template": "{5.nov}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "None",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.nov}-False",
+  "template": "{5.nov}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "None",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.flag}-True",
+  "template": "{5.flag}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "true",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.flag}-False",
+  "template": "{5.flag}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "true",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.d}-True",
+  "template": "{5.d}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "'{\"value\": 1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.d}-False",
+  "template": "{5.d}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{\"value\": 1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.z}-True",
+  "template": "{5.z}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.z}-False",
+  "template": "{5.z}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.f}-True",
+  "template": "{5.f}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "false",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.f}-False",
+  "template": "{5.f}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "false",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.e}-True",
+  "template": "{5.e}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.e}-False",
+  "template": "{5.e}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.n}-True",
+  "template": "{5.n}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.n}",
+  "expected_unresolved": [
+   "{5.n}"
+  ]
+ },
+ {
+  "name": "out-{5.n}-False",
+  "template": "{5.n}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.n}",
+  "expected_unresolved": [
+   "{5.n}"
+  ]
+ },
+ {
+  "name": "out-{5.l}-True",
+  "template": "{5.l}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.l}-False",
+  "template": "{5.l}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.arr}-True",
+  "template": "{5.arr}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "a '{\"k\": 1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.arr}-False",
+  "template": "{5.arr}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "a {'k': 1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.arr[1].k}-True",
+  "template": "{5.arr[1].k}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.arr[1].k}-False",
+  "template": "{5.arr[1].k}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "1",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.arr[1]}-True",
+  "template": "{5.arr[1]}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "'{\"k\": 1}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.arr[1]}-False",
+  "template": "{5.arr[1]}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{\"k\": 1}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.missing}-True",
+  "template": "{5.missing}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.missing}",
+  "expected_unresolved": [
+   "{5.missing}"
+  ]
+ },
+ {
+  "name": "out-{5.missing}-False",
+  "template": "{5.missing}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.missing}",
+  "expected_unresolved": [
+   "{5.missing}"
+  ]
+ },
+ {
+  "name": "out-{9.ports}-True",
+  "template": "{9.ports}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{9.ports}",
+  "expected_unresolved": [
+   "{9.ports}"
+  ]
+ },
+ {
+  "name": "out-{9.ports}-False",
+  "template": "{9.ports}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{9.ports}",
+  "expected_unresolved": [
+   "{9.ports}"
+  ]
+ },
+ {
+  "name": "out-{5.ports.value}-True",
+  "template": "{5.ports.value}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "22 80",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.ports.value}-False",
+  "template": "{5.ports.value}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "22 80",
+  "expected_unresolved": []
+ },
+ {
+  "name": "out-{5.ports[0][0]}-True",
+  "template": "{5.ports[0][0]}",
+  "variables": {},
+  "shell": true,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[0][0]}",
+  "expected_unresolved": [
+   "{5.ports[0][0]}"
+  ]
+ },
+ {
+  "name": "out-{5.ports[0][0]}-False",
+  "template": "{5.ports[0][0]}",
+  "variables": {},
+  "shell": false,
+  "execution_outputs": {
+   "5": {
+    "ports": {
+     "value": [
+      22,
+      80
+     ],
+     "data_type": "list",
+     "match_count": 2
+    },
+    "emp": {
+     "value": "",
+     "data_type": "string"
+    },
+    "nov": {
+     "value": null,
+     "data_type": "string"
+    },
+    "flag": {
+     "value": true,
+     "data_type": "bool"
+    },
+    "d": {
+     "value": 1
+    },
+    "z": 0,
+    "f": false,
+    "e": "",
+    "n": null,
+    "l": [],
+    "arr": [
+     "a",
+     {
+      "k": 1
+     }
+    ]
+   }
+  },
+  "item_name_to_execution": {},
+  "latest_item_name_to_execution": {},
+  "expected": "{5.ports[0][0]}",
+  "expected_unresolved": [
+   "{5.ports[0][0]}"
+  ]
+ },
+ {
+  "name": "falsy0",
+  "template": "x={a}",
+  "variables": {
+   "a": 0
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy0-sh",
+  "template": "x={a}",
+  "variables": {
+   "a": 0
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=0",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy1",
+  "template": "x={a}",
+  "variables": {
+   "a": false
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=false",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy1-sh",
+  "template": "x={a}",
+  "variables": {
+   "a": false
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=false",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy2",
+  "template": "x={a}",
+  "variables": {
+   "a": ""
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy2-sh",
+  "template": "x={a}",
+  "variables": {
+   "a": ""
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy3",
+  "template": "x={a}",
+  "variables": {
+   "a": null
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x={a}",
+  "expected_unresolved": [
+   "{a}"
+  ]
+ },
+ {
+  "name": "falsy3-sh",
+  "template": "x={a}",
+  "variables": {
+   "a": null
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x={a}",
+  "expected_unresolved": [
+   "{a}"
+  ]
+ },
+ {
+  "name": "falsy4",
+  "template": "x={a}",
+  "variables": {
+   "a": []
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy4-sh",
+  "template": "x={a}",
+  "variables": {
+   "a": []
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x=",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy5",
+  "template": "x={a}",
+  "variables": {
+   "a": {}
+  },
+  "shell": false,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x={}",
+  "expected_unresolved": []
+ },
+ {
+  "name": "falsy5-sh",
+  "template": "x={a}",
+  "variables": {
+   "a": {}
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "x='{}'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\'{a}\\' \"{a}\" {a}'-'P@ss$w0rd!'",
+  "template": "echo '{a}' \"{a}\" {a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'P@ss$w0rd!' \"P@ss\\$w0rd!\" 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\'{a}\\' \"{a}\" {a}'-'a\\'b\"c\\\\d`e'",
+  "template": "echo '{a}' \"{a}\" {a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'a'\\''b\"c\\d`e' \"a'b\\\"c\\\\d\\`e\" 'a'\"'\"'b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\'{a}\\' \"{a}\" {a}'-'sp ace'",
+  "template": "echo '{a}' \"{a}\" {a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'sp ace' \"sp ace\" sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo 'it\\\\'s {a}'\"-'P@ss$w0rd!'",
+  "template": "echo 'it\\'s {a}'",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'it\\'s 'P@ss$w0rd!''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo 'it\\\\'s {a}'\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo 'it\\'s {a}'",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'it\\'s 'a'\"'\"'b\"c\\d`e''",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo 'it\\\\'s {a}'\"-'sp ace'",
+  "template": "echo 'it\\'s {a}'",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'it\\'s sp ace'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"esc \\\\\" {a}\"'-'P@ss$w0rd!'",
+  "template": "echo \"esc \\\" {a}\"",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"esc \\\" P@ss\\$w0rd!\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"esc \\\\\" {a}\"'-'a\\'b\"c\\\\d`e'",
+  "template": "echo \"esc \\\" {a}\"",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"esc \\\" a'b\\\"c\\\\d\\`e\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"esc \\\\\" {a}\"'-'sp ace'",
+  "template": "echo \"esc \\\" {a}\"",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"esc \\\" sp ace\"",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo \\\\'{a}\"-'P@ss$w0rd!'",
+  "template": "echo \\'{a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \\''P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo \\\\'{a}\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo \\'{a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \\''a'\"'\"'b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo \\\\'{a}\"-'sp ace'",
+  "template": "echo \\'{a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \\'sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\\\\" \\'{a}\\''-'P@ss$w0rd!'",
+  "template": "echo \\\" '{a}'",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \\\" 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\\\\" \\'{a}\\''-'a\\'b\"c\\\\d`e'",
+  "template": "echo \\\" '{a}'",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \\\" 'a'\\''b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\\\\" \\'{a}\\''-'sp ace'",
+  "template": "echo \\\" '{a}'",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \\\" 'sp ace'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo '' {a}\"-'P@ss$w0rd!'",
+  "template": "echo '' {a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo '' 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo '' {a}\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo '' {a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo '' 'a'\"'\"'b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo '' {a}\"-'sp ace'",
+  "template": "echo '' {a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo '' sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"\\'\" {a}'-'P@ss$w0rd!'",
+  "template": "echo \"'\" {a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"'\" 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"\\'\" {a}'-'a\\'b\"c\\\\d`e'",
+  "template": "echo \"'\" {a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"'\" 'a'\"'\"'b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"\\'\" {a}'-'sp ace'",
+  "template": "echo \"'\" {a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"'\" sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\'\"\\' {a}'-'P@ss$w0rd!'",
+  "template": "echo '\"' {a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo '\"' 'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\'\"\\' {a}'-'a\\'b\"c\\\\d`e'",
+  "template": "echo '\"' {a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo '\"' 'a'\"'\"'b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \\'\"\\' {a}'-'sp ace'",
+  "template": "echo '\"' {a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo '\"' sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"a\"\\'{a}\\''-'P@ss$w0rd!'",
+  "template": "echo \"a\"'{a}'",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"a\"'P@ss$w0rd!'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"a\"\\'{a}\\''-'a\\'b\"c\\\\d`e'",
+  "template": "echo \"a\"'{a}'",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"a\"'a'\\''b\"c\\d`e'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"a\"\\'{a}\\''-'sp ace'",
+  "template": "echo \"a\"'{a}'",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"a\"'sp ace'",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo # it's {a}\"-'P@ss$w0rd!'",
+  "template": "echo # it's {a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo # it's P@ss$w0rd!",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo # it's {a}\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo # it's {a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo # it's a'\\''b\"c\\d`e",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo # it's {a}\"-'sp ace'",
+  "template": "echo # it's {a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo # it's sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"cat <<'EOF'\\nit's {a}\\nEOF\"-'P@ss$w0rd!'",
+  "template": "cat <<'EOF'\nit's {a}\nEOF",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "cat <<'EOF'\nit's P@ss$w0rd!\nEOF",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"cat <<'EOF'\\nit's {a}\\nEOF\"-'a\\'b\"c\\\\d`e'",
+  "template": "cat <<'EOF'\nit's {a}\nEOF",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "cat <<'EOF'\nit's a'\\''b\"c\\d`e\nEOF",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"cat <<'EOF'\\nit's {a}\\nEOF\"-'sp ace'",
+  "template": "cat <<'EOF'\nit's {a}\nEOF",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "cat <<'EOF'\nit's sp ace\nEOF",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo $(echo '{a}')\"-'P@ss$w0rd!'",
+  "template": "echo $(echo '{a}')",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo $(echo 'P@ss$w0rd!')",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo $(echo '{a}')\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo $(echo '{a}')",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo $(echo 'a'\\''b\"c\\d`e')",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo $(echo '{a}')\"-'sp ace'",
+  "template": "echo $(echo '{a}')",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo $(echo 'sp ace')",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo `x` '{a}\"-'P@ss$w0rd!'",
+  "template": "echo `x` '{a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo `x` 'P@ss$w0rd!",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo `x` '{a}\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo `x` '{a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo `x` 'a'\\''b\"c\\d`e",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo `x` '{a}\"-'sp ace'",
+  "template": "echo `x` '{a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo `x` 'sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"{a}'-'P@ss$w0rd!'",
+  "template": "echo \"{a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"P@ss\\$w0rd!",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"{a}'-'a\\'b\"c\\\\d`e'",
+  "template": "echo \"{a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"a'b\\\"c\\\\d\\`e",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-'echo \"{a}'-'sp ace'",
+  "template": "echo \"{a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo \"sp ace",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo '{a}\"-'P@ss$w0rd!'",
+  "template": "echo '{a}",
+  "variables": {
+   "a": "P@ss$w0rd!"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'P@ss$w0rd!",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo '{a}\"-'a\\'b\"c\\\\d`e'",
+  "template": "echo '{a}",
+  "variables": {
+   "a": "a'b\"c\\d`e"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'a'\\''b\"c\\d`e",
+  "expected_unresolved": []
+ },
+ {
+  "name": "qs-\"echo '{a}\"-'sp ace'",
+  "template": "echo '{a}",
+  "variables": {
+   "a": "sp ace"
+  },
+  "shell": true,
+  "execution_outputs": null,
+  "item_name_to_execution": null,
+  "latest_item_name_to_execution": null,
+  "expected": "echo 'sp ace",
+  "expected_unresolved": []
+ }
+]
