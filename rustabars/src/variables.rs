@@ -271,9 +271,13 @@ fn effective_domain(
     }
     let Some(host_id) = host_id else { return Ok(None) };
     let name: Option<String> = c
-        .query_row("SELECT json_extract(extra_data, '$.domain') FROM hosts WHERE id = ?1", params![host_id], |r| {
-            r.get(0)
-        })
+        .query_row(
+            // a non-text domain (number, object, ...) never matches a domain name
+            "SELECT CASE json_type(extra_data, '$.domain') WHEN 'text' THEN json_extract(extra_data, '$.domain') END
+             FROM hosts WHERE id = ?1",
+            params![host_id],
+            |r| r.get(0),
+        )
         .optional()?
         .flatten();
     let Some(name) = name.filter(|n| !n.is_empty()) else { return Ok(None) };
@@ -329,7 +333,9 @@ pub fn build_ctx(
     for row in rows {
         let (exec_id, item_name, key, value, data_type) = row?;
         let typed = typed_output(&value, &data_type);
-        if !is_unset(&typed) && (!vars.contains_key(&key) || from_outputs.contains(&key)) {
+        // Python rule: a newer output (even an empty one) replaces an older output; it never
+        // replaces a caller or project value. Empty results are dropped after the loop.
+        if !vars.contains_key(&key) || from_outputs.contains(&key) {
             vars.insert(key.clone(), typed.clone());
             from_outputs.insert(key.clone());
         }
@@ -340,6 +346,7 @@ pub fn build_ctx(
     for (name, exec_id) in newest_by_item {
         ctx.outputs_by_item.insert(name, ctx.outputs_by_execution[&exec_id].clone());
     }
+    vars.retain(|_, v| !is_unset(v));
     ctx.vars = vars;
     Ok(ctx)
 }
@@ -363,8 +370,12 @@ pub fn inject_outputs(
     };
     let group_project: Option<i64> =
         c.query_row("SELECT project_id FROM checklist_groups WHERE id = ?1", params![item.group_id], |r| r.get(0))?;
-    if mapping.is_empty() || group_project.is_none() {
+    let Some(group_project) = group_project else { return Ok(Vec::new()) };
+    if mapping.is_empty() {
         return Ok(Vec::new());
+    }
+    if group_project != project_id {
+        bail!("Item {} belongs to project {group_project}, not project {project_id}", item.id);
     }
     let mut written = Vec::new();
     for e in ex {
