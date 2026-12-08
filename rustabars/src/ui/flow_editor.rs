@@ -302,11 +302,36 @@ pub struct State {
     fit: bool,
     palette: Vec<(ChecklistGroup, Vec<ItemView>)>,
     palette_generation: Option<u64>,
+    /// `cx.generation` the canvas was loaded at.
+    loaded_generation: u64,
+    /// egui frame the screen was last drawn in; a gap means the user left and came back.
+    last_frame: u64,
+    /// Part of the snarl widget id: a new value drops the old pan/zoom and node selection.
+    epoch: u64,
+}
+
+/// Whether the canvas must be reloaded, and if so whether to re-fit the view. A different flow, or
+/// coming back to the screen, reloads and fits (unsaved edits are dropped, as on opening in
+/// React). A generation change reloads only when nothing is unsaved, keeping the view.
+fn reload_decision(loaded: Option<i64>, wanted: i64, reentered: bool, generation_changed: bool, dirty: bool) -> Option<bool> {
+    if loaded != Some(wanted) || reentered {
+        Some(true)
+    } else if generation_changed && !dirty {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 impl State {
-    fn reload(&mut self, cx: &mut AppCtx, id: i64) {
+    /// Loads the flow from the database. `fit` re-frames the view and starts a fresh snarl state
+    /// (so reused node ids keep no stale selection); a reload after Save keeps the view.
+    fn reload(&mut self, cx: &mut AppCtx, id: i64, fit: bool) {
         self.flow_id = Some(id);
+        self.loaded_generation = cx.generation;
+        if fit {
+            self.epoch += 1;
+        }
         self.selected_edge = None;
         self.dirty = false;
         self.snarl = Snarl::new();
@@ -325,7 +350,7 @@ impl State {
         }
         self.mappings = loaded.mappings.into_iter().map(|((a, b), v)| ((ids[a].0, ids[b].0), v)).collect();
         self.flow = Some(full.flow);
-        self.fit = true;
+        self.fit = fit;
     }
 
     /// Wires as (source, target) node ids, in a stable order.
@@ -362,8 +387,8 @@ impl State {
         if cx.report(saved).is_none() {
             return false;
         }
-        cx.toasts.push("Flow saved".into());
-        self.reload(cx, id);
+        cx.info("Flow saved");
+        self.reload(cx, id, false);
         true
     }
 
@@ -388,10 +413,9 @@ impl State {
             preserved: Map::new(),
         };
         self.snarl.insert_node(egui::pos2(AUTO_X, bottom + AUTO_STEP_Y), node);
-        if self.save(cx) {
-            // `save` reloaded the canvas, which resets the view: keep the user's framing.
-            self.fit = false;
-        }
+        // Unsaved until `save` succeeds, so a failed save leaves the dot on.
+        self.dirty = true;
+        self.save(cx);
     }
 
     /// Removes nodes with their wires and mappings; returns (nodes, connections) removed.
@@ -527,9 +551,14 @@ impl SnarlViewer<StepNode> for Viewer<'_> {
 
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::FlowEdit(id) = cx.nav else { return };
-    if st.flow_id != Some(id) {
-        st.reload(cx, id);
-        st.palette_generation = None;
+    let frame = ui.ctx().cumulative_frame_nr();
+    let reentered = frame > st.last_frame + 1;
+    st.last_frame = frame;
+    if let Some(fit) = reload_decision(st.flow_id, id, reentered, st.loaded_generation != cx.generation, st.dirty) {
+        st.reload(cx, id, fit);
+        if fit {
+            st.palette_generation = None;
+        }
     }
     if st.palette_generation != Some(cx.generation) {
         if let Some(groups) = cx.report(checklists::list_groups(&cx.conn, None)) {
@@ -548,7 +577,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 cx.nav = Nav::Library;
             }
             if ui.button("Retry").clicked() {
-                st.reload(cx, id);
+                st.reload(cx, id, true);
             }
         });
         ui.label("The flow could not be loaded.");
@@ -563,7 +592,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         return;
     }
 
-    let snarl_id = egui::Id::unique(SNARL_ID);
+    let snarl_id = egui::Id::unique((SNARL_ID, st.epoch));
     let selected = get_selected_nodes(snarl_id, ui.ctx());
     let cycle = cycle_nodes(st.snarl.nodes().count(), &st_edges_by_index(st));
 
@@ -585,7 +614,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
             do_save = ui.add_enabled(cycle.is_empty(), egui::Button::new("Save Flow")).clicked();
             if !selected.is_empty() && ui.button(format!("Delete ({})", selected.len())).on_hover_text("Delete selected steps").clicked() {
                 let (nodes, wires) = st.delete_nodes(&selected);
-                cx.toasts.push(format!("Deleted {nodes} steps and {wires} connections"));
+                cx.info(format!("Deleted {nodes} steps and {wires} connections"));
             }
             if ui.button("Fit").on_hover_text("Fit all steps in view").clicked() {
                 st.fit = true;
@@ -600,13 +629,13 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         st.save(cx);
     }
     if do_refresh {
-        st.reload(cx, id);
+        st.reload(cx, id, true);
     }
 
     let delete_key = ui.ctx().input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) && !ui.ctx().egui_wants_keyboard_input();
     if delete_key && !selected.is_empty() {
         let (nodes, wires) = st.delete_nodes(&selected);
-        cx.toasts.push(format!("Deleted {nodes} steps and {wires} connections"));
+        cx.info(format!("Deleted {nodes} steps and {wires} connections"));
     }
 
     let before: Vec<(usize, egui::Pos2)> = st.snarl.nodes_pos_ids().map(|(i, p, _)| (i.0, p)).collect();
@@ -778,7 +807,7 @@ fn edge_editor(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, key: (usize, 
         for o in &s.outputs {
             if ui.add(egui::Button::new(egui::RichText::new(o).color(egui::Color32::LIGHT_GREEN)).small()).clicked() {
                 ui.ctx().copy_text(o.clone());
-                cx.toasts.push(format!("Copied: {o}"));
+                cx.info(format!("Copied: {o}"));
             }
         }
     });
@@ -903,6 +932,19 @@ mod tests {
 
     fn mapping(t: &str, s: &str, p: Option<&str>) -> Mapping {
         Mapping { target_var: t.into(), source_var: s.into(), parser: p.map(String::from) }
+    }
+
+    #[test]
+    fn reload_decision_rules() {
+        // Same flow, nothing new: keep the canvas.
+        assert_eq!(reload_decision(Some(1), 1, false, false, true), None);
+        // First open, another flow, or coming back to the screen: reload and fit, even when dirty.
+        assert_eq!(reload_decision(None, 1, false, false, false), Some(true));
+        assert_eq!(reload_decision(Some(2), 1, false, false, false), Some(true));
+        assert_eq!(reload_decision(Some(1), 1, true, false, true), Some(true));
+        // Data changed elsewhere: reload without re-fitting, only when nothing is unsaved.
+        assert_eq!(reload_decision(Some(1), 1, false, true, false), Some(false));
+        assert_eq!(reload_decision(Some(1), 1, false, true, true), None);
     }
 
     #[test]
