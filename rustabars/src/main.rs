@@ -24,6 +24,12 @@ impl eframe::App for App {
                 buf.push('\n');
                 continue;
             }
+            // A finished run is read from the DB from now on; free its live buffer.
+            if let events::Event::ExecutionStatus { execution_id, status, .. } = &ev
+                && status.is_terminal()
+            {
+                self.cx.live.remove(execution_id);
+            }
             self.cx.generation += 1;
         }
     }
