@@ -1839,7 +1839,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
         if save {
             let creds = json!({"username": c.username, "password": c.password, "domain": c.domain});
             st.creds = None;
-            match projects::update(&cx.conn, project_id, &json!({"extra_data": {"smb_credentials": creds}})) {
+            match projects::set_smb_credentials(&cx.conn, project_id, &creds) {
                 Ok(()) => cx.info("Credentials saved"),
                 Err(e) => toast(cx, format!("Failed to save credentials: {e:#}")),
             }
@@ -2129,7 +2129,10 @@ mod tests {
         let p = project(&c);
         let id = hosts::create(&c, p, &json!({"ip_address": "10.0.0.1"})).unwrap();
         let creds = json!({"username": "u", "password": "pw", "domain": "D"});
-        projects::update(&c, p, &json!({"extra_data": {"smb_credentials": creds}})).unwrap();
+        projects::update(&c, p, &json!({"extra_data": {"project_path": "/work"}})).unwrap();
+        projects::set_smb_credentials(&c, p, &creds).unwrap();
+        // The other extra_data keys survive the save.
+        assert_eq!(projects::get(&c, p).unwrap().extra_data["project_path"], "/work");
         let got = files::resolve_smb_credentials(&c, id).unwrap();
         assert_eq!((got.username.as_str(), got.password.as_str(), got.domain.as_str(), got.source.as_str()), ("u", "pw", "D", "project"));
     }
