@@ -42,6 +42,8 @@ pub enum Nav {
     Group(i64),
     Search,
     Reports,
+    /// Standalone output viewer for one execution.
+    Execution(i64),
 }
 
 pub struct AppCtx {
@@ -86,6 +88,7 @@ pub struct Screens {
     pub checklists: checklists::State,
     pub search: search::State,
     pub reports: reports::State,
+    pub output: output::State,
 }
 
 /// Routes the central panel to the screen for `cx.nav`.
@@ -101,5 +104,6 @@ pub fn show(s: &mut Screens, cx: &mut AppCtx, ui: &mut egui::Ui) {
         Nav::Group(_) => checklists::show(&mut s.checklists, cx, ui),
         Nav::Search => search::show(&mut s.search, cx, ui),
         Nav::Reports => reports::show(&mut s.reports, cx, ui),
+        Nav::Execution(id) => output::show(&mut s.output, cx, ui, id),
     }
 }
