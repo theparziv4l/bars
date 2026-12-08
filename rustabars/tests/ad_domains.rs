@@ -141,6 +141,23 @@ fn update_validates() {
 }
 
 #[test]
+fn update_keeps_deleted_parent() {
+    let c = common::db();
+    let p = common::seed_project(&c, "p");
+    let parent = ad_domains::create(&c, p, &json!({"name": "corp.local"})).unwrap();
+    let child = ad_domains::create(&c, p, &json!({"name": "eu", "parent_domain_id": parent})).unwrap();
+    ad_domains::delete(&c, parent).unwrap();
+    // The edit form resends the unchanged (now deleted) parent: accepted.
+    ad_domains::update(&c, child, &json!({"name": "x", "parent_domain_id": parent})).unwrap();
+    let d = ad_domains::get(&c, child).unwrap();
+    assert_eq!((d.name.as_str(), d.parent_domain_id), ("x", Some(parent)));
+    // Changing to a different deleted parent is still rejected.
+    let other = ad_domains::create(&c, p, &json!({"name": "o"})).unwrap();
+    ad_domains::delete(&c, other).unwrap();
+    assert!(ad_domains::update(&c, child, &json!({"parent_domain_id": other})).is_err());
+}
+
+#[test]
 fn parent_child_tree() {
     let c = common::db();
     let p = common::seed_project(&c, "p");

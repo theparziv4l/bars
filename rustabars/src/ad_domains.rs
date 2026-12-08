@@ -64,7 +64,13 @@ pub fn update(c: &Connection, id: i64, patch: &Value) -> Result<()> {
     if cols.is_empty() {
         return Ok(());
     }
-    check_parent(c, domain.project_id, Some(id), &cols)?;
+    // The edit form resends the current parent; it may have been deleted since, and that must not
+    // block editing the child. Only a changed parent is validated.
+    let changed = |(k, v): &&(&str, Sql)| {
+        *k != "parent_domain_id" || *v != domain.parent_domain_id.map_or(Sql::Null, Sql::Integer)
+    };
+    let to_check: Vec<_> = cols.iter().filter(changed).cloned().collect();
+    check_parent(c, domain.project_id, Some(id), &to_check)?;
     let sets: Vec<String> = cols.iter().map(|(k, _)| format!("{k} = ?")).collect();
     let sql = format!("UPDATE ad_domains SET {} WHERE id = ?", sets.join(", "));
     let args = cols.into_iter().map(|(_, v)| v).chain(std::iter::once(Sql::Integer(id)));
