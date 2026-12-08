@@ -402,6 +402,24 @@ fn inject_skips_error_type() {
 }
 
 #[test]
+fn build_ctx_skips_stored_error_outputs() {
+    // F15: an error-typed extraction stored by an older run never reaches vars or the output maps.
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let item = named_item(&c, p, "Scan", &json!({}));
+    let run = seed_exec(&c, item, None);
+    seed_out(&c, run, "good", "80", "string");
+    seed_out(&c, run, "bad", "Extraction Failed: boom", "error");
+    let x = ctx(&c, p, None, None, json!({}));
+    assert_eq!(x.vars["good"], json!("80"));
+    assert!(!x.vars.contains_key("bad"));
+    assert!(!x.outputs_by_execution[&run].contains_key("bad"));
+    assert!(!x.outputs_by_item["Scan"].contains_key("bad"));
+    assert_eq!(r(&x, "{Scan.bad}").1, ["{Scan.bad}"]);
+    assert_eq!(r(&x, "{bad}").1, ["{bad}"]);
+}
+
+#[test]
 fn inject_rules() {
     let c = common::db();
     let p = common::seed_project(&c, "P");

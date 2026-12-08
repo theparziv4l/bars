@@ -136,10 +136,54 @@ fn progress(done: i64, total: i64) -> f64 {
     format!("{:.1}", done as f64 / total as f64 * 100.0).parse().unwrap_or(0.0)
 }
 
+/// Filters of [`list_filtered`]; an empty `search` counts as no filter, like Python's truthiness check.
+#[derive(Debug, Clone, Default)]
+pub struct ProjectFilter {
+    pub status: Option<ProjectStatus>,
+    /// Case-insensitive substring of the name; `%`, `_` and `\` match literally.
+    pub search: Option<String>,
+}
+
 /// Live projects only, newest first, no cap (F27); id breaks created_at ties (F25).
 pub fn list(c: &Connection) -> Result<Vec<ProjectSummary>> {
-    let mut stmt = c.prepare(&format!("{SUMMARY_SQL} ORDER BY p.created_at DESC, p.id DESC"))?;
-    Ok(stmt.query_map([], summary_from_row)?.collect::<rusqlite::Result<_>>()?)
+    list_filtered(c, &ProjectFilter::default())
+}
+
+/// [`list`] narrowed by status and by a name search (Python `list_projects`).
+pub fn list_filtered(c: &Connection, f: &ProjectFilter) -> Result<Vec<ProjectSummary>> {
+    let mut sql = SUMMARY_SQL.to_string();
+    let mut args: Vec<Sql> = vec![];
+    if let Some(status) = f.status {
+        args.push(Sql::Text(status.as_str().into()));
+        sql.push_str(&format!(" AND p.status = ?{}", args.len()));
+    }
+    if let Some(search) = f.search.as_deref().filter(|s| !s.is_empty()) {
+        let escaped = search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+        args.push(Sql::Text(format!("%{escaped}%")));
+        sql.push_str(&format!(" AND p.name LIKE ?{} ESCAPE '\\'", args.len()));
+    }
+    sql.push_str(" ORDER BY p.created_at DESC, p.id DESC");
+    let mut stmt = c.prepare(&sql)?;
+    Ok(stmt.query_map(rusqlite::params_from_iter(args), summary_from_row)?.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Stored SMB credentials as `{username, password, domain}`; missing keys read as "" (Python
+/// `get_smb_credentials`, which also resolves a soft-deleted project).
+pub fn smb_credentials(c: &Connection, id: i64) -> Result<Value> {
+    let project = load(c, id, true)?;
+    let stored = project.extra_data.get("smb_credentials");
+    let field = |k: &str| stored.and_then(|s| s.get(k)).cloned().unwrap_or_else(|| json!(""));
+    Ok(json!({"username": field("username"), "password": field("password"), "domain": field("domain")}))
+}
+
+/// Replaces `extra_data.smb_credentials` with the three fields of `creds` (missing ones become ""),
+/// keeping the other extra_data keys (Python `save_smb_credentials`).
+pub fn set_smb_credentials(c: &Connection, id: i64, creds: &Value) -> Result<()> {
+    let mut extra = load(c, id, true)?.extra_data.as_object().cloned().unwrap_or_default();
+    let field = |k: &str| creds.get(k).cloned().unwrap_or_else(|| json!(""));
+    extra.insert("smb_credentials".into(), json!({"username": field("username"), "password": field("password"), "domain": field("domain")}));
+    c.execute("UPDATE projects SET extra_data = ?1 WHERE id = ?2", params![Value::Object(extra).to_string(), id])?;
+    Ok(())
 }
 
 /// One live project with its counts.
