@@ -246,6 +246,13 @@ pub struct FilePicker {
     filter: Vec<String>,
     /// Last navigation or validation error, shown in red.
     error: Option<String>,
+    /// Save mode: an existing file waiting for the user's "Overwrite?" answer.
+    confirm_overwrite: Option<PathBuf>,
+}
+
+/// Save mode asks before returning a path that already exists.
+fn needs_overwrite_confirm(mode: Mode, exists: bool) -> bool {
+    mode == Mode::Save && exists
 }
 
 fn home_dir() -> Option<PathBuf> {
@@ -266,6 +273,7 @@ impl FilePicker {
             selected: None,
             filter: Vec::new(),
             error: None,
+            confirm_overwrite: None,
         };
         // Fall back to the nearest existing ancestor, then to "/".
         let start = start.ancestors().find(|a| a.is_dir()).unwrap_or(Path::new("/")).to_path_buf();
@@ -398,11 +406,31 @@ impl FilePicker {
                 });
             }
             ui.separator();
+            if let Some(target) = self.confirm_overwrite.clone() {
+                let name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                ui.label(format!("Overwrite {name}?"));
+                ui.horizontal(|ui| {
+                    if ui.button("Yes").clicked() {
+                        self.confirm_overwrite = None;
+                        result = Some(PickResult::Chosen(target));
+                    }
+                    if ui.button("No").clicked() {
+                        self.confirm_overwrite = None;
+                    }
+                });
+                return;
+            }
             ui.horizontal(|ui| {
                 let label = if self.mode == Mode::Folder { "Select this folder" } else { "Choose" };
                 let choice = self.choice();
-                if ui.add_enabled(choice.is_some(), egui::Button::new(label)).clicked() {
-                    result = choice.map(PickResult::Chosen);
+                if ui.add_enabled(choice.is_some(), egui::Button::new(label)).clicked()
+                    && let Some(path) = choice
+                {
+                    if needs_overwrite_confirm(self.mode, path.exists()) {
+                        self.confirm_overwrite = Some(path);
+                    } else {
+                        result = Some(PickResult::Chosen(path));
+                    }
                 }
                 if ui.button("Cancel").clicked() {
                     result = Some(PickResult::Cancelled);
@@ -413,7 +441,10 @@ impl FilePicker {
             self.navigate(&d);
         }
         if result.is_none() && modal_escape(ctx, &r) {
-            result = Some(PickResult::Cancelled);
+            // Escape first backs out of the overwrite question, then cancels the picker.
+            if self.confirm_overwrite.take().is_none() {
+                result = Some(PickResult::Cancelled);
+            }
         }
         result
     }
@@ -425,6 +456,14 @@ mod tests {
 
     fn p(s: &str) -> PathBuf {
         PathBuf::from(s)
+    }
+
+    #[test]
+    fn overwrite_confirm_only_for_existing_in_save_mode() {
+        assert!(needs_overwrite_confirm(Mode::Save, true));
+        assert!(!needs_overwrite_confirm(Mode::Save, false));
+        assert!(!needs_overwrite_confirm(Mode::Open, true));
+        assert!(!needs_overwrite_confirm(Mode::Folder, true));
     }
 
     #[test]
