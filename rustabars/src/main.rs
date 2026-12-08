@@ -87,6 +87,8 @@ fn main() -> anyhow::Result<()> {
     let _guard = rt.enter();
     let bus = events::bus();
     let engine = exec::run::Engine::new(paths.clone(), bus.clone());
+    // Advances flow runs on execution status events (as Python's flow manager listener).
+    let _flow_listener = rustabars::flows::engine::spawn_listener(engine.clone());
     let (tx, rx) = mpsc::channel();
     let handle = rt.handle().clone();
 
