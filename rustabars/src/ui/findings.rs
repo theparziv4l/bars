@@ -19,8 +19,14 @@ const ROW_HEIGHT: f32 = 26.0;
 
 #[derive(Default)]
 pub struct State {
-    /// (project id, generation) the cached data was loaded at.
-    loaded: Option<(i64, u64)>,
+    /// Project this state belongs to; a different project resets everything.
+    project: Option<i64>,
+    /// Generation the cached data was loaded at.
+    loaded: Option<u64>,
+    /// Set by our own edits: reload next frame without resetting the view.
+    dirty: bool,
+    /// Evidence file copy running off the UI thread.
+    attach_rx: Option<std::sync::mpsc::Receiver<anyhow::Result<i64>>>,
     findings: Vec<Finding>,
     summary: findings::Summary,
     sev_filter: Option<Severity>,
@@ -62,13 +68,11 @@ enum DetailAct {
 
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Findings(pid) = cx.nav else { return };
-    if st.loaded.map(|l| l.0) != Some(pid) {
-        *st = State::default();
-    }
-    if needs_reload(st.loaded, pid, cx.generation) {
+    if begin_frame(st, pid, cx.generation) {
         reload(st, cx, pid);
     }
     let ctx = ui.ctx().clone();
+    poll_attach(st, &ctx);
 
     header(st, cx, ui, pid);
     ui.add_space(6.0);
@@ -110,9 +114,36 @@ fn visible_indices(all: &[Finding], sev: Option<Severity>, status: Option<Findin
         .collect()
 }
 
-/// True when the cached list was loaded for another project or an older generation.
-fn needs_reload(loaded: Option<(i64, u64)>, project_id: i64, generation: u64) -> bool {
-    loaded != Some((project_id, generation))
+/// What a frame must do about the cached data.
+#[derive(Debug, PartialEq)]
+enum Refresh {
+    /// Another project: drop the whole view state, then load.
+    Reset,
+    /// Same project, but stale or edited: load, keep filters, expanded panel and modals.
+    Reload,
+    Keep,
+}
+
+fn refresh_action(project: Option<i64>, loaded: Option<u64>, dirty: bool, pid: i64, generation: u64) -> Refresh {
+    if project != Some(pid) {
+        Refresh::Reset
+    } else if dirty || loaded != Some(generation) {
+        Refresh::Reload
+    } else {
+        Refresh::Keep
+    }
+}
+
+/// Applies `refresh_action`; true when the caller must reload the data now.
+fn begin_frame(st: &mut State, pid: i64, generation: u64) -> bool {
+    match refresh_action(st.project, st.loaded, st.dirty, pid, generation) {
+        Refresh::Reset => {
+            *st = State { project: Some(pid), ..State::default() };
+            true
+        }
+        Refresh::Reload => true,
+        Refresh::Keep => false,
+    }
 }
 
 /// Fields of the New Finding modal.
@@ -239,7 +270,8 @@ fn open_with_desktop(path: &Path) -> anyhow::Result<()> {
 // ------------------------------------------------------------------ data
 
 fn reload(st: &mut State, cx: &mut AppCtx, pid: i64) {
-    st.loaded = Some((pid, cx.generation));
+    st.loaded = Some(cx.generation);
+    st.dirty = false;
     if let Some(list) = cx.report(findings::list(&cx.conn, pid)) {
         st.findings = list;
     }
@@ -261,7 +293,7 @@ fn reload(st: &mut State, cx: &mut AppCtx, pid: i64) {
 
 /// Reloads on the next frame (after our own change).
 fn invalidate(st: &mut State) {
-    st.loaded = None;
+    st.dirty = true;
 }
 
 fn apply(st: &mut State, cx: &mut AppCtx, act: Act) {
@@ -573,12 +605,40 @@ fn modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64) {
 
 fn attach_picked_file(st: &mut State, cx: &mut AppCtx, path: &Path) {
     let Some(id) = st.detail.as_ref().map(|d| d.id) else { return };
-    let Some(f) = st.findings.iter().find(|f| f.id == id) else { return };
-    let ok = cx.report(attach_file_evidence(&cx.conn, &cx.paths, f, path)).is_some();
+    let (paths, path) = (cx.paths.clone(), path.to_path_buf());
+    let (tx, rx) = std::sync::mpsc::channel();
+    // The copy can be up to 25 MiB: do it on a blocking thread with its own connection.
+    cx.rt.spawn_blocking(move || {
+        let r = rustabars::db::open(&paths.db_file()).and_then(|c| {
+            let f = findings::get(&c, id)?;
+            attach_file_evidence(&c, &paths, &f, &path)
+        });
+        let _ = tx.send(r);
+    });
+    st.attach_rx = Some(rx);
     if let Some(d) = st.detail.as_mut() {
-        d.status = ok.then(|| "Evidence added".to_string());
+        d.status = Some("Attaching file…".to_string());
     }
-    invalidate(st);
+}
+
+/// Collects the result of a background file attach.
+fn poll_attach(st: &mut State, ctx: &egui::Context) {
+    let Some(rx) = st.attach_rx.as_ref() else { return };
+    match rx.try_recv() {
+        Ok(r) => {
+            st.attach_rx = None;
+            let msg = match r {
+                Ok(_) => "Evidence added".to_string(),
+                Err(e) => format!("Attach failed: {e:#}"),
+            };
+            if let Some(d) = st.detail.as_mut() {
+                d.status = Some(msg);
+            }
+            invalidate(st);
+        }
+        Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint(),
+        Err(std::sync::mpsc::TryRecvError::Disconnected) => st.attach_rx = None,
+    }
 }
 
 fn text_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
@@ -819,10 +879,39 @@ mod tests {
 
     #[test]
     fn refresh_on_finding_created() {
-        assert!(needs_reload(None, 1, 0));
-        assert!(!needs_reload(Some((1, 5)), 1, 5));
+        assert_eq!(refresh_action(None, None, false, 1, 0), Refresh::Reset);
+        assert_eq!(refresh_action(Some(1), Some(5), false, 1, 5), Refresh::Keep);
         // Any bus event (e.g. FindingCreated) bumps the generation.
-        assert!(needs_reload(Some((1, 5)), 1, 6));
-        assert!(needs_reload(Some((1, 5)), 2, 5));
+        assert_eq!(refresh_action(Some(1), Some(5), false, 1, 6), Refresh::Reload);
+        assert_eq!(refresh_action(Some(1), Some(5), true, 1, 5), Refresh::Reload);
+        assert_eq!(refresh_action(Some(1), Some(5), false, 2, 5), Refresh::Reset);
+    }
+
+    #[test]
+    fn own_edit_keeps_view_state_but_project_switch_resets() {
+        let mut st = State::default();
+        assert!(begin_frame(&mut st, 1, 0));
+        st.loaded = Some(0);
+        st.sev_filter = Some(Severity::High);
+        st.status_filter = Some(FindingStatus::Open);
+        st.detail = Some(Detail { id: 7, notes: "n".into(), evidence: vec![], status: Some("Notes saved".into()) });
+        st.text_modal = Some("typed".into());
+        assert!(!begin_frame(&mut st, 1, 0));
+
+        // An edit (or a bus event) reloads but keeps filters, panel, feedback and modals.
+        invalidate(&mut st);
+        assert!(begin_frame(&mut st, 1, 0));
+        assert_eq!(st.sev_filter, Some(Severity::High));
+        assert_eq!(st.status_filter, Some(FindingStatus::Open));
+        assert_eq!(st.detail.as_ref().map(|d| (d.id, d.status.clone())), Some((7, Some("Notes saved".to_string()))));
+        assert_eq!(st.text_modal.as_deref(), Some("typed"));
+        st.dirty = false; // what `reload` does
+        st.loaded = Some(1);
+        assert!(begin_frame(&mut st, 1, 2));
+        assert_eq!(st.sev_filter, Some(Severity::High));
+
+        // Another project starts from scratch.
+        assert!(begin_frame(&mut st, 2, 2));
+        assert_eq!((st.project, st.sev_filter, st.detail.is_none(), st.text_modal), (Some(2), None, true, None));
     }
 }
