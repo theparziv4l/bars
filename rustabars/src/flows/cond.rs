@@ -26,7 +26,7 @@ pub fn eval(expr: &str) -> bool {
 /// Like [`eval`] but exposes the error, for logging.
 pub fn try_eval(expr: &str) -> R<bool> {
     let toks = lex(py_strip(expr))?;
-    let mut p = Parser { toks, pos: 0 };
+    let mut p = Parser { toks, pos: 0, depth: 0 };
     let node = p.expr()?;
     if p.peek() != &Tok::End {
         return Err("unexpected trailing tokens".into());
@@ -453,9 +453,15 @@ const KEYWORDS: &[&str] = &[
     "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
 ];
 
+/// Maximum nesting of expressions, `not` and unary chains (a bracket level costs 3). Python gives up at about
+/// 200 nested brackets with a SyntaxError; an error here fails open the same way and
+/// keeps the recursive descent (and `ev`, `Drop`) far from the stack limit.
+const MAX_DEPTH: usize = 300;
+
 struct Parser {
     toks: Vec<Tok>,
     pos: usize,
+    depth: usize,
 }
 
 impl Parser {
@@ -491,8 +497,23 @@ impl Parser {
         if self.eat_op(s) { Ok(()) } else { Err(format!("expected {s:?}")) }
     }
 
-    /// `or_test ['if' or_test 'else' expr]`
+    /// Run `f` one nesting level deeper, failing past `MAX_DEPTH`.
+    fn nested(&mut self, f: fn(&mut Self) -> R<Node>) -> R<Node> {
+        if self.depth >= MAX_DEPTH {
+            return Err("expression nested too deeply".into());
+        }
+        self.depth += 1;
+        let r = f(self);
+        self.depth -= 1;
+        r
+    }
+
     fn expr(&mut self) -> R<Node> {
+        self.nested(Self::expr_inner)
+    }
+
+    /// `or_test ['if' or_test 'else' expr]`
+    fn expr_inner(&mut self) -> R<Node> {
         let n = self.or_test()?;
         if self.eat_kw("if") {
             self.or_test()?;
@@ -522,6 +543,10 @@ impl Parser {
     }
 
     fn not_test(&mut self) -> R<Node> {
+        self.nested(Self::not_test_inner)
+    }
+
+    fn not_test_inner(&mut self) -> R<Node> {
         if self.eat_kw("not") {
             return Ok(Node::Not(Box::new(self.not_test()?)));
         }
@@ -582,6 +607,10 @@ impl Parser {
     }
 
     fn unary(&mut self) -> R<Node> {
+        self.nested(Self::unary_inner)
+    }
+
+    fn unary_inner(&mut self) -> R<Node> {
         if self.eat_op("-") || self.eat_op("+") || self.eat_op("~") {
             self.unary()?;
             return Ok(Node::Unsupported);

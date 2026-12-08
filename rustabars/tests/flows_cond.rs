@@ -39,3 +39,23 @@ fn cond_error_fails_open() {
         assert!(eval(expr), "{expr:?}");
     }
 }
+
+// Unbounded recursion would overflow the 2 MB test-thread stack and abort the
+// process; Python raises SyntaxError/RecursionError, which fails open.
+#[test]
+fn cond_deep_nesting_fails_open() {
+    let brackets = "[".repeat(1000) + "1" + &"]".repeat(1000);
+    let parens = "(".repeat(1000) + "1" + &")".repeat(1000);
+    assert!(eval(&brackets), "nested brackets");
+    assert!(eval(&parens), "nested parens");
+    assert!(eval(&format!("{}1", "not ".repeat(100_000))), "not chain");
+    assert!(eval(&format!("{}1", "-".repeat(100_000))), "minus chain");
+    assert!(eval(&format!("1{}", " ** 1".repeat(100_000))), "power chain");
+    assert!(eval(&format!("{}1", "1 if 1 else ".repeat(100_000))), "ternary chain");
+    // Moderate nesting still evaluates normally.
+    assert!(!eval(&format!("{}0{}", "(".repeat(20), ")".repeat(20))));
+    assert!(!eval(&format!("{}0", "not not ".repeat(20))));
+    assert!(eval(&format!("{}1{}", "(".repeat(90), ")".repeat(90))), "90 levels still parse");
+    // Mixed worst case near the limit must not overflow either.
+    assert!(eval(&format!("{}1", "(not -".repeat(99))));
+}
