@@ -443,6 +443,7 @@ mod tests {
             bus,
             nav: Nav::Dashboard,
             generation: 0,
+            open_tab: None,
             live: Default::default(),
             toasts: vec![],
         }

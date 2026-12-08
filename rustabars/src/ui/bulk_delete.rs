@@ -431,6 +431,7 @@ mod tests {
             bus,
             nav: super::super::Nav::Dashboard,
             generation: 0,
+            open_tab: None,
             live: Default::default(),
             toasts: vec![],
         }
