@@ -5,6 +5,7 @@
 //! connection and report back over a channel; single-row edits use the UI connection.
 
 use super::widgets::{self, FilePicker, PickResult};
+use super::bulk_delete::{BulkDelete, BulkKind};
 use super::{AppCtx, Nav};
 use anyhow::{Context, Result, anyhow};
 use eframe::egui::{self, Color32, RichText};
@@ -12,7 +13,6 @@ use rusqlite::Connection;
 use rustabars::model::{ChecklistGroup, Flow, LibraryVariable};
 use rustabars::{checklists, db, flows, library, variables};
 use serde_json::{Value, json};
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 
@@ -29,37 +29,6 @@ pub fn value_text(v: &Value) -> String {
         Value::Null => String::new(),
         other => other.to_string(),
     }
-}
-
-/// `{variables: [{key, value, var_type, description}]}` ordered by key.
-pub fn variables_export(c: &Connection) -> Result<Value> {
-    let list: Vec<Value> = variables::library_list(c)?
-        .into_iter()
-        .map(|v| json!({"key": v.key, "value": v.value, "var_type": v.var_type, "description": v.description}))
-        .collect();
-    Ok(json!({ "variables": list }))
-}
-
-/// Upserts every entry of a `{variables: [...]}` file by key in one transaction; entries
-/// without a key are skipped. Returns how many were processed.
-pub fn import_variables(c: &mut Connection, data: &Value) -> Result<usize> {
-    let list = data
-        .get("variables")
-        .and_then(Value::as_array)
-        .ok_or_else(|| anyhow!("Invalid export file format. Expected a \"variables\" key."))?;
-    let tx = c.transaction()?;
-    let mut n = 0;
-    for entry in list {
-        let obj = entry.as_object().ok_or_else(|| anyhow!("Invalid variable entry: expected an object"))?;
-        let Some(key) = obj.get("key").and_then(Value::as_str).filter(|k| !k.is_empty()) else { continue };
-        let value = obj.get("value").cloned().unwrap_or_else(|| json!(""));
-        let var_type = obj.get("var_type").and_then(Value::as_str).unwrap_or("string");
-        let description = obj.get("description").and_then(Value::as_str).unwrap_or("");
-        variables::library_upsert(&tx, key, &value, var_type, Some(description), false)?;
-        n += 1;
-    }
-    tx.commit()?;
-    Ok(n)
 }
 
 /// Text fields of the add / edit variable row.
@@ -101,21 +70,16 @@ impl Default for VarForm {
     }
 }
 
-/// "Select all" checkbox: everything selected clears the selection, anything else selects all.
-pub fn toggle_all(sel: &mut HashSet<i64>, ids: &[i64]) {
-    if !ids.is_empty() && ids.iter().all(|i| sel.contains(i)) {
-        sel.clear();
-    } else {
-        sel.extend(ids.iter().copied());
-    }
-}
-
 /// Default file names of the exports (UTC date, like the React app).
 pub struct ExportNames {
     date: String,
 }
 
 impl ExportNames {
+    pub fn today() -> Self {
+        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        Self { date: civil_date(secs) }
+    }
     pub fn library(&self) -> String {
         format!("full_library_export_{}.json", self.date)
     }
@@ -130,8 +94,18 @@ impl ExportNames {
     }
 }
 
-pub fn export_names(c: &Connection) -> Result<ExportNames> {
-    Ok(ExportNames { date: c.query_row("SELECT strftime('%Y-%m-%d', 'now')", [], |r| r.get(0))? })
+/// `YYYY-MM-DD` (UTC) of a Unix timestamp (days-to-civil algorithm).
+fn civil_date(unix_secs: u64) -> String {
+    let z = (unix_secs / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
 }
 
 // ------------------------------------------------------------------ background jobs
@@ -187,16 +161,6 @@ enum Tab {
     Variables,
 }
 
-impl Tab {
-    fn noun(self) -> &'static str {
-        match self {
-            Tab::Checklists => "checklists",
-            Tab::Flows => "flows",
-            Tab::Variables => "variables",
-        }
-    }
-}
-
 /// What a file picker was opened for.
 #[derive(Clone, Copy)]
 enum Pick {
@@ -235,14 +199,6 @@ struct Prompt {
     focused: bool,
 }
 
-/// Bulk delete modal: tick rows, then confirm.
-struct Bulk {
-    tab: Tab,
-    rows: Vec<(i64, String)>,
-    sel: HashSet<i64>,
-    confirming: bool,
-}
-
 struct GroupRow {
     group: ChecklistGroup,
     /// All items, trashed ones included.
@@ -265,10 +221,11 @@ pub struct State {
     groups: Vec<GroupRow>,
     flows: Vec<FlowRow>,
     vars: Vec<LibraryVariable>,
-    notice: Option<Outcome>,
+    /// Warnings of the last import (the success text goes through `cx.info`).
+    warnings: Vec<String>,
     prompt: Option<Prompt>,
     confirm: Option<Delete>,
-    bulk: Option<Bulk>,
+    bulk: Option<BulkDelete>,
     picker: Option<(FilePicker, Pick)>,
     job: Option<mpsc::Receiver<std::result::Result<Outcome, String>>>,
     new_var: Option<VarForm>,
@@ -313,23 +270,20 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
 
     let mut act = None;
     header(st, ui, &mut act);
-    if let Some(n) = &st.notice {
+    if !st.warnings.is_empty() {
         let mut dismiss = false;
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.colored_label(OK, &n.text);
-                dismiss = ui.small_button("Dismiss").clicked();
-            });
-            for w in n.warnings.iter().take(50) {
+            dismiss = ui.small_button("Dismiss warnings").clicked();
+            for w in st.warnings.iter().take(50) {
                 ui.colored_label(Color32::YELLOW, w);
             }
-            if n.warnings.len() > 50 {
-                ui.weak(format!("... and {} more warnings", n.warnings.len() - 50));
+            if st.warnings.len() > 50 {
+                ui.weak(format!("... and {} more warnings", st.warnings.len() - 50));
             }
         });
         if dismiss {
-            st.notice = None;
+            st.warnings.clear();
         }
     }
     ui.horizontal(|ui| {
@@ -356,7 +310,8 @@ fn poll_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     match rx.try_recv() {
         Ok(Ok(done)) => {
             st.job = None;
-            st.notice = Some(done);
+            cx.info(done.text);
+            st.warnings = done.warnings;
             st.dirty = true;
         }
         Ok(Err(e)) => {
@@ -723,16 +678,11 @@ fn modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             None => {}
         }
     }
-    if let Some(b) = st.bulk.as_mut() {
-        match bulk_modal(ctx, b) {
-            Some(Some(ids)) => {
-                if let Some(b) = st.bulk.take() {
-                    bulk_delete(st, cx, b.tab, &ids);
-                }
-            }
-            Some(None) => st.bulk = None,
-            None => {}
-        }
+    if let Some(b) = st.bulk.as_mut()
+        && let Some(deleted) = b.show(cx, ctx)
+    {
+        st.bulk = None;
+        st.dirty |= deleted;
     }
 }
 
@@ -768,60 +718,6 @@ fn prompt_modal(ctx: &egui::Context, p: &mut Prompt) -> Option<bool> {
     answer
 }
 
-/// `Some(Some(ids))` delete these, `Some(None)` cancelled, `None` still open.
-fn bulk_modal(ctx: &egui::Context, b: &mut Bulk) -> Option<Option<Vec<i64>>> {
-    if b.confirming {
-        let text = format!("Delete {} selected?", b.sel.len());
-        return match widgets::confirm(ctx, "library_bulk_confirm", &text) {
-            Some(true) => Some(Some(b.rows.iter().map(|(id, _)| *id).filter(|id| b.sel.contains(id)).collect())),
-            Some(false) => {
-                b.confirming = false;
-                None
-            }
-            None => None,
-        };
-    }
-    let mut answer = None;
-    let ids: Vec<i64> = b.rows.iter().map(|(id, _)| *id).collect();
-    let r = egui::Modal::new(egui::Id::unique("library_bulk")).show(ctx, |ui| {
-        ui.set_width(440.0);
-        ui.heading(format!("Delete Library {}", b.tab.noun()));
-        let mut all = !ids.is_empty() && ids.iter().all(|i| b.sel.contains(i));
-        if ui.checkbox(&mut all, "Select all").clicked() {
-            toggle_all(&mut b.sel, &ids);
-        }
-        egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
-            if b.rows.is_empty() {
-                ui.weak("Nothing to delete");
-            }
-            for (id, label) in &b.rows {
-                let mut on = b.sel.contains(id);
-                if ui.checkbox(&mut on, label).changed() {
-                    if on {
-                        b.sel.insert(*id);
-                    } else {
-                        b.sel.remove(id);
-                    }
-                }
-            }
-        });
-        ui.separator();
-        ui.horizontal(|ui| {
-            let n = b.sel.len();
-            if ui.add_enabled(n > 0, egui::Button::new(format!("Delete Selected ({n})"))).clicked() {
-                b.confirming = true;
-            }
-            if ui.button("Cancel").clicked() {
-                answer = Some(None);
-            }
-        });
-    });
-    if answer.is_none() && r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx) {
-        answer = Some(None);
-    }
-    answer
-}
-
 // ------------------------------------------------------------------ actions
 
 fn start_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, what: Pick, path: PathBuf) {
@@ -842,7 +738,7 @@ fn start_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, what: Pick, p
             Ok(Outcome { text: format!("Imported {} templates", r.count), warnings: r.warnings })
         }),
         Pick::ImportVariables => Box::new(move |c| {
-            let n = import_variables(c, &read_json(&path)?)?;
+            let n = variables::library_import(c, &read_json(&path)?)?;
             Ok(Outcome::text(format!("Imported {n} variables")))
         }),
         Pick::ExportLibrary => Box::new(move |c| {
@@ -862,7 +758,7 @@ fn start_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, what: Pick, p
             Ok(Outcome::text(format!("Template exported to {}", path.display())))
         }),
         Pick::ExportVariables => Box::new(move |c| {
-            write_json(&path, &variables_export(c)?)?;
+            write_json(&path, &variables::library_export(c)?)?;
             Ok(Outcome::text(format!("Variables exported to {}", path.display())))
         }),
     };
@@ -870,7 +766,7 @@ fn start_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, what: Pick, p
 }
 
 fn default_file_name(c: &Connection, what: Pick) -> Result<String> {
-    let names = export_names(c)?;
+    let names = ExportNames::today();
     Ok(match what {
         Pick::ExportLibrary => names.library(),
         Pick::ExportChecklists(_) => checklists::export_filename(c)?,
@@ -905,10 +801,10 @@ fn create(st: &mut State, cx: &mut AppCtx, p: Prompt) {
         ),
     };
     if cx.report(r).is_some() {
-        st.notice = Some(Outcome::text(match p.kind {
+        cx.info(match p.kind {
             Create::Group => "Template created",
             Create::Flow => "Flow template created",
-        }));
+        });
         st.dirty = true;
     }
 }
@@ -920,26 +816,9 @@ fn delete_one(st: &mut State, cx: &mut AppCtx, d: Delete) {
         Delete::Var(id) => (variables::library_delete(&cx.conn, id), "Variable deleted"),
     };
     if cx.report(r).is_some() {
-        st.notice = Some(Outcome::text(msg));
+        cx.info(msg);
         st.dirty = true;
     }
-}
-
-fn bulk_delete(st: &mut State, cx: &mut AppCtx, tab: Tab, ids: &[i64]) {
-    let failed = match tab {
-        Tab::Checklists => match cx.report(checklists::bulk_delete(&cx.conn, ids, true)) {
-            Some(n) => ids.len() - n,
-            None => return,
-        },
-        Tab::Flows => ids.iter().filter(|&&id| flows::delete(&cx.conn, id).is_err()).count(),
-        Tab::Variables => ids.iter().filter(|&&id| variables::library_delete(&cx.conn, id).is_err()).count(),
-    };
-    if failed > 0 {
-        cx.toasts.push(format!("{failed} failed"));
-    } else {
-        st.notice = Some(Outcome::text("Deleted"));
-    }
-    st.dirty = true;
 }
 
 fn apply(st: &mut State, cx: &mut AppCtx, act: Act) {
@@ -952,12 +831,16 @@ fn apply(st: &mut State, cx: &mut AppCtx, act: Act) {
         Act::Pick(what) => open_picker(st, cx, what),
         Act::Delete(d) => st.confirm = Some(d),
         Act::BulkDelete => {
-            let rows = match st.tab {
-                Tab::Checklists => st.groups.iter().map(|r| (r.group.id, r.group.name.clone())).collect(),
-                Tab::Flows => st.flows.iter().map(|r| (r.flow.id, r.flow.name.clone())).collect(),
-                Tab::Variables => st.vars.iter().map(|v| (v.id, v.key.clone())).collect(),
+            let (title, ids, kind) = match st.tab {
+                Tab::Checklists => {
+                    ("Delete Library checklists", st.groups.iter().map(|r| r.group.id).collect(), BulkKind::ChecklistGroups)
+                }
+                Tab::Flows => ("Delete Library flows", st.flows.iter().map(|r| r.flow.id).collect(), BulkKind::Flows),
+                Tab::Variables => {
+                    ("Delete Library variables", st.vars.iter().map(|v| v.id).collect(), BulkKind::LibraryVariables)
+                }
             };
-            st.bulk = Some(Bulk { tab: st.tab, rows, sel: HashSet::new(), confirming: false });
+            st.bulk = Some(BulkDelete::new(title, ids, kind));
         }
         Act::GroupFlag(id, field, v) => {
             let r = checklists::update_group(&cx.conn, id, &json!({ field: v }));
@@ -983,7 +866,7 @@ fn apply(st: &mut State, cx: &mut AppCtx, act: Act) {
                     let r = variables::library_upsert(&cx.conn, &f.key, &json!(f.value), &f.var_type, Some(&f.description), false);
                     if cx.report(r).is_some() {
                         st.new_var = None;
-                        st.notice = Some(Outcome::text("Variable created"));
+                        cx.info("Variable created");
                         st.dirty = true;
                     }
                 }
@@ -999,7 +882,7 @@ fn apply(st: &mut State, cx: &mut AppCtx, act: Act) {
             let r = variables::library_update(&cx.conn, *id, &f.patch(orig));
             if cx.report(r).is_some() {
                 st.edit_var = None;
-                st.notice = Some(Outcome::text("Variable updated"));
+                cx.info("Variable updated");
                 st.dirty = true;
             }
         }
@@ -1019,49 +902,6 @@ mod tests {
         assert_eq!(value_text(&json!(5)), "5");
         assert_eq!(value_text(&json!({"a": [1]})), r#"{"a":[1]}"#);
         assert_eq!(value_text(&Value::Null), "");
-    }
-
-    #[test]
-    fn variables_file_roundtrip_upserts_by_key() {
-        let mut c = rustabars::db::open_memory().unwrap();
-        vars::library_upsert(&c, "b", &json!("2"), "string", Some("second"), true).unwrap();
-        vars::library_upsert(&c, "a", &json!("1"), "file", None, false).unwrap();
-        let exported = variables_export(&c).unwrap();
-        // Ordered by key, four keys per entry (is_default_import is not exported).
-        assert_eq!(
-            exported,
-            json!({"variables": [
-                {"key": "a", "value": "1", "var_type": "file", "description": ""},
-                {"key": "b", "value": "2", "var_type": "string", "description": "second"},
-            ]})
-        );
-        let mut changed = exported.clone();
-        changed["variables"][0]["value"] = json!("changed");
-        changed["variables"].as_array_mut().unwrap().push(json!({"key": "c"}));
-        changed["variables"].as_array_mut().unwrap().push(json!({"value": "no key"}));
-        assert_eq!(import_variables(&mut c, &changed).unwrap(), 3);
-        let all = vars::library_list(&c).unwrap();
-        assert_eq!(all.len(), 3);
-        assert_eq!(all[0].value, json!("changed"));
-        // Existing flag is kept; new rows get defaults.
-        assert!(all[1].is_default_import);
-        assert_eq!((all[2].key.as_str(), all[2].var_type.as_str(), all[2].value.clone()), ("c", "string", json!("")));
-    }
-
-    #[test]
-    fn variables_import_needs_variables_key() {
-        let mut c = rustabars::db::open_memory().unwrap();
-        let e = import_variables(&mut c, &json!({"groups": []})).unwrap_err().to_string();
-        assert!(e.contains("variables"));
-        assert!(import_variables(&mut c, &json!([1])).is_err());
-    }
-
-    #[test]
-    fn variables_import_is_atomic() {
-        let mut c = rustabars::db::open_memory().unwrap();
-        let bad = json!({"variables": [{"key": "ok", "value": "1"}, 5]});
-        assert!(import_variables(&mut c, &bad).is_err());
-        assert!(vars::library_list(&c).unwrap().is_empty());
     }
 
     #[test]
@@ -1086,21 +926,8 @@ mod tests {
     }
 
     #[test]
-    fn select_all_toggles() {
-        let mut sel = HashSet::new();
-        toggle_all(&mut sel, &[1, 2, 3]);
-        assert_eq!(sel.len(), 3);
-        toggle_all(&mut sel, &[1, 2, 3]);
-        assert!(sel.is_empty());
-        sel.insert(2);
-        toggle_all(&mut sel, &[1, 2, 3]);
-        assert_eq!(sel.len(), 3, "partial selection selects all");
-    }
-
-    #[test]
     fn export_names_use_utc_date() {
-        let c = rustabars::db::open_memory().unwrap();
-        let n = export_names(&c).unwrap();
+        let n = ExportNames::today();
         let lib = n.library();
         let date = lib.strip_prefix("full_library_export_").and_then(|s| s.strip_suffix(".json")).unwrap();
         assert_eq!(date.len(), 10);
@@ -1108,6 +935,24 @@ mod tests {
         assert_eq!(n.variables(), format!("variables_library_export_{date}.json"));
         assert_eq!(n.flows(), format!("flow_library_export_{date}.json"));
         assert_eq!(n.flow(7), format!("flow_template_7_{date}.json"));
+    }
+
+    #[test]
+    fn civil_date_known_days() {
+        assert_eq!(civil_date(0), "1970-01-01");
+        assert_eq!(civil_date(951_782_400), "2000-02-29");
+        assert_eq!(civil_date(1_704_067_199), "2023-12-31");
+        assert_eq!(civil_date(1_704_067_200), "2024-01-01");
+        assert_eq!(civil_date(1_796_688_000), "2026-12-08");
+    }
+
+    /// Error toasts only (info messages carry a prefix).
+    fn errors(cx: &AppCtx) -> Vec<&String> {
+        cx.toasts.iter().filter(|t| !t.starts_with(crate::ui::INFO_PREFIX)).collect()
+    }
+
+    fn last_info(cx: &AppCtx) -> &str {
+        cx.toasts.iter().rev().find_map(|t| t.strip_prefix(crate::ui::INFO_PREFIX)).unwrap_or("")
     }
 
     // ---- headless smoke tests: run real frames through the screen code
@@ -1132,6 +977,7 @@ mod tests {
             generation: 0,
             live: Default::default(),
             toasts: Vec::new(),
+            open_tab: None,
         };
         (cx, rt, root)
     }
@@ -1187,7 +1033,7 @@ mod tests {
             st.confirm = None;
             st.bulk = None;
         }
-        assert!(cx.toasts.is_empty(), "{:?}", cx.toasts);
+        assert!(errors(&cx).is_empty(), "{:?}", cx.toasts);
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -1237,12 +1083,12 @@ mod tests {
         let g2 = checklists::create_group(&cx.conn, None, &json!({"name": "T2", "is_template": true})).unwrap();
         st.dirty = true;
         frames(&mut st, &mut cx, 1);
-        bulk_delete(&mut st, &mut cx, Tab::Checklists, &[g2]);
+        checklists::delete_group(&cx.conn, g2, true).unwrap();
         delete_one(&mut st, &mut cx, Delete::Var(vid));
         delete_one(&mut st, &mut cx, Delete::Flow(fid));
         frames(&mut st, &mut cx, 2);
         assert_eq!((st.groups.len(), st.flows.len(), st.vars.len()), (1, 0, 0));
-        assert!(cx.toasts.is_empty(), "{:?}", cx.toasts);
+        assert!(errors(&cx).is_empty(), "{:?}", cx.toasts);
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -1264,16 +1110,16 @@ mod tests {
         start_job(&mut st, &mut cx, &ctx, Pick::ImportChecklists, lib_format);
         assert!(st.job.is_some());
         wait_job(&mut st, &mut cx);
-        assert_eq!(st.notice.as_ref().unwrap().text, "Imported 1 templates");
+        assert_eq!(last_info(&cx), "Imported 1 templates");
         let plain = file("plain.json", json!({"groups": [group]}));
         start_job(&mut st, &mut cx, &ctx, Pick::ImportLibrary, plain);
         wait_job(&mut st, &mut cx);
-        assert_eq!(st.notice.as_ref().unwrap().text, "Imported 1 checklists, 0 flows, 0 variables");
+        assert_eq!(last_info(&cx), "Imported 1 checklists, 0 flows, 0 variables");
 
         let vfile = file("vars.json", json!({"variables": [{"key": "a", "value": "1"}]}));
         start_job(&mut st, &mut cx, &ctx, Pick::ImportVariables, vfile);
         wait_job(&mut st, &mut cx);
-        assert_eq!(st.notice.as_ref().unwrap().text, "Imported 1 variables");
+        assert_eq!(last_info(&cx), "Imported 1 variables");
         frames(&mut st, &mut cx, 2);
         assert_eq!((st.groups.len(), st.vars.len()), (2, 1));
 
@@ -1302,7 +1148,7 @@ mod tests {
         let exported: Value = serde_json::from_str(&std::fs::read_to_string(&one).unwrap()).unwrap();
         assert_eq!(exported["groups"].as_array().unwrap().len(), 1);
         assert!(std::fs::read_to_string(&one).unwrap().contains("\n  \"groups\""), "pretty, 2-space indent");
-        assert!(cx.toasts.is_empty(), "{:?}", cx.toasts);
+        assert!(errors(&cx).is_empty(), "{:?}", cx.toasts);
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -14,7 +14,6 @@ use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 
 const ACCENT: Color32 = Color32::from_rgb(96, 165, 250);
-const OK: Color32 = Color32::from_rgb(74, 222, 128);
 
 // ------------------------------------------------------------------ pure logic
 
@@ -275,7 +274,6 @@ pub struct State {
     form: Option<Form>,
     /// Item awaiting delete confirmation.
     delete: Option<i64>,
-    note: Option<String>,
 }
 
 enum Act {
@@ -298,9 +296,14 @@ fn reload(st: &mut State, cx: &mut AppCtx, id: i64) -> bool {
             st.group = Some(g);
             true
         }
-        Err(_) => {
+        Err(e) if e.to_string() == "Group not found" => {
             cx.toasts.push("Template not found".into());
             cx.nav = Nav::Library;
+            false
+        }
+        Err(e) => {
+            cx.toasts.push(format!("{e:#}"));
+            st.group = None;
             false
         }
     }
@@ -332,7 +335,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 st.delete = None;
                 let r = checklists::delete_item(&cx.conn, item_id, true);
                 if cx.report(r).is_some() {
-                    st.note = Some("Task deleted".into());
+                    cx.info("Task deleted");
                     if st.form.as_ref().and_then(|f| f.item_id) == Some(item_id) {
                         st.form = None;
                     }
@@ -368,7 +371,7 @@ fn save(st: &mut State, cx: &mut AppCtx, group_id: i64) {
     });
     match result {
         Ok(msg) => {
-            st.note = Some(msg.into());
+            cx.info(msg);
             st.form = None;
             st.dirty = true;
         }
@@ -389,9 +392,6 @@ fn list_ui(st: &State, ui: &mut egui::Ui, act: &mut Option<Act>) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("+ Add Task").clicked() {
                 *act = Some(Act::Add);
-            }
-            if let Some(n) = &st.note {
-                ui.colored_label(OK, n);
             }
         });
     });
@@ -902,6 +902,7 @@ mod tests {
             generation: 0,
             live: Default::default(),
             toasts: Vec::new(),
+            open_tab: None,
         };
         (cx, rt)
     }
@@ -973,7 +974,7 @@ mod tests {
         st.dirty = true;
         frames(&mut st, &mut cx, 2);
         assert_eq!(st.items.len(), 1);
-        assert!(cx.toasts.is_empty(), "{:?}", cx.toasts);
+        assert!(cx.toasts.iter().all(|t| t.starts_with(crate::ui::INFO_PREFIX)), "{:?}", cx.toasts);
     }
 
     #[test]
