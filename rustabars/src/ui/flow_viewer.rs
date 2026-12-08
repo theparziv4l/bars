@@ -320,8 +320,13 @@ struct Panel {
 
 enum Done {
     Resumed,
+    Paused,
+    Stopped,
     Started(String),
 }
+
+/// An action running off the UI thread: the run it belongs to and its result channel.
+type Pending = (String, mpsc::Receiver<anyhow::Result<Done>>);
 
 #[derive(Default)]
 pub struct State {
@@ -335,18 +340,40 @@ pub struct State {
     panel: Option<Panel>,
     output: output::State,
     exec: Option<ExecModal>,
-    pending: Option<mpsc::Receiver<anyhow::Result<Done>>>,
+    /// Survives a switch to another run, so a late result is still reported.
+    pending: Vec<Pending>,
+    /// Message of the last failed load (the previous data stays on screen).
+    error: Option<String>,
+    /// The next load re-reads the flow and the run list too.
+    force: bool,
 }
 
 // ---------------------------------------------------------------- loading and actions
 
+/// Which steps a status covers; the graph is rebuilt only when this changes.
+fn step_signature(s: &RunStatus) -> (i64, Vec<(i64, i64, i64)>) {
+    (s.run.flow_id, s.steps.iter().map(|x| (x.step_id, x.order_index, x.item_id)).collect())
+}
+
+fn build_flow_graph(f: &FlowFull) -> Graph {
+    let geo: Vec<Geo> = f.steps.iter().map(|(s, _)| Geo { order: s.order_index, pos: &s.ui_position, mapping: &s.input_mapping }).collect();
+    build_graph(&geo, &f.flow.flow_definition)
+}
+
+/// Reads the run status on every call; the flow (and graph) only when its step set changed and
+/// the run list only when this run's status changed. A failed read keeps what is on screen.
 fn load(st: &mut State, cx: &mut AppCtx, id: &str) {
     st.gen_seen = Some(cx.generation);
-    let prev = st.status.as_ref().map(|s| s.run.status);
-    let Some(status) = cx.report(engine::run_status(&cx.conn, id)) else {
-        st.status = None;
-        return;
+    let force = std::mem::take(&mut st.force);
+    let status = match engine::run_status(&cx.conn, id) {
+        Ok(s) => s,
+        Err(e) => {
+            st.error = Some(format!("{e:#}"));
+            return;
+        }
     };
+    st.error = None;
+    let prev = st.status.as_ref().map(|s| s.run.status);
     if let Some((ok, msg)) = finish_message(prev, &status.run) {
         if ok {
             cx.info(msg);
@@ -354,16 +381,22 @@ fn load(st: &mut State, cx: &mut AppCtx, id: &str) {
             cx.toasts.push(msg);
         }
     }
-    st.flow = cx.report(flows::get(&cx.conn, status.run.flow_id));
-    st.runs = cx.report(engine::list_runs(&cx.conn, status.run.flow_id)).unwrap_or_default();
-    st.graph = st
-        .flow
-        .as_ref()
-        .map(|f| {
-            let geo: Vec<Geo> = f.steps.iter().map(|(s, _)| Geo { order: s.order_index, pos: &s.ui_position, mapping: &s.input_mapping }).collect();
-            build_graph(&geo, &f.flow.flow_definition)
-        })
-        .unwrap_or_default();
+    let same_steps = st.status.as_ref().is_some_and(|p| step_signature(p) == step_signature(&status));
+    if force || st.flow.is_none() || !same_steps {
+        match flows::get(&cx.conn, status.run.flow_id) {
+            Ok(f) => {
+                st.graph = build_flow_graph(&f);
+                st.flow = Some(f);
+            }
+            Err(e) => {
+                st.error = Some(format!("{e:#}"));
+                st.flow = None;
+            }
+        }
+    }
+    if force || st.runs.is_empty() || prev != Some(status.run.status) {
+        st.runs = cx.report(engine::list_runs(&cx.conn, status.run.flow_id)).unwrap_or_default();
+    }
     st.status = Some(status);
 }
 
@@ -385,44 +418,70 @@ fn open_step(st: &mut State, cx: &mut AppCtx, idx: usize) {
     st.panel = Some(Panel { step_id: step.id, name: item.name.clone(), execution: panel_target(own, newest) });
 }
 
-fn spawn_action(st: &mut State, cx: &AppCtx, ctx: &egui::Context, job: impl std::future::Future<Output = anyhow::Result<Done>> + Send + 'static) {
+fn spawn_action(st: &mut State, cx: &AppCtx, ctx: &egui::Context, run_id: &str, job: impl std::future::Future<Output = anyhow::Result<Done>> + Send + 'static) {
     let (tx, rx) = mpsc::channel();
     let ctx = ctx.clone();
     cx.rt.spawn(async move {
         let _ = tx.send(job.await);
         ctx.request_repaint();
     });
-    st.pending = Some(rx);
+    st.pending.push((run_id.to_string(), rx));
+}
+
+/// For lib calls that take the run lock or a write transaction: off the UI thread.
+fn spawn_blocking_action(st: &mut State, cx: &AppCtx, ctx: &egui::Context, run_id: &str, job: impl FnOnce() -> anyhow::Result<Done> + Send + 'static) {
+    let (tx, rx) = mpsc::channel();
+    let ctx = ctx.clone();
+    cx.rt.spawn_blocking(move || {
+        let _ = tx.send(job());
+        ctx.request_repaint();
+    });
+    st.pending.push((run_id.to_string(), rx));
 }
 
 fn resume(st: &mut State, cx: &AppCtx, ctx: &egui::Context, id: &str) {
-    let (engine, id) = (cx.engine.clone(), id.to_string());
-    spawn_action(st, cx, ctx, async move { engine::resume(&engine, &id).await.map(|()| Done::Resumed) });
+    let (engine, rid) = (cx.engine.clone(), id.to_string());
+    spawn_action(st, cx, ctx, id, async move { engine::resume(&engine, &rid).await.map(|()| Done::Resumed) });
 }
 
-fn start(st: &mut State, cx: &AppCtx, ctx: &egui::Context, flow_id: i64, s: FlowStart) {
+fn pause(st: &mut State, cx: &AppCtx, ctx: &egui::Context, id: &str) {
+    let (engine, rid) = (cx.engine.clone(), id.to_string());
+    spawn_blocking_action(st, cx, ctx, id, move || engine::pause(&engine, &rid).map(|()| Done::Paused));
+}
+
+fn stop(st: &mut State, cx: &AppCtx, ctx: &egui::Context, id: &str) {
+    let (engine, rid) = (cx.engine.clone(), id.to_string());
+    spawn_blocking_action(st, cx, ctx, id, move || engine::cancel(&engine, &rid).map(|()| Done::Stopped));
+}
+
+fn start(st: &mut State, cx: &AppCtx, ctx: &egui::Context, run_id: &str, flow_id: i64, s: FlowStart) {
     let engine = cx.engine.clone();
-    spawn_action(st, cx, ctx, async move { engine::start(&engine, flow_id, s).await.map(Done::Started) });
+    spawn_action(st, cx, ctx, run_id, async move { engine::start(&engine, flow_id, s).await.map(Done::Started) });
 }
 
-/// Applies the result of a resume or start once it arrives.
+/// Applies the results of pending actions as they arrive (also those of a run we left).
 fn poll(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
-    let Some(rx) = st.pending.take() else { return };
-    match rx.try_recv() {
-        Ok(Ok(Done::Resumed)) => {
-            cx.info("Execution resumed");
-            st.gen_seen = None;
+    for (run, rx) in std::mem::take(&mut st.pending) {
+        match rx.try_recv() {
+            Ok(Ok(done)) => {
+                match done {
+                    Done::Resumed => cx.info("Execution resumed"),
+                    Done::Paused => cx.info("Execution paused"),
+                    Done::Stopped => cx.info("Execution stopped"),
+                    Done::Started(id) => {
+                        cx.info("Flow execution started");
+                        cx.nav = Nav::FlowRun(id);
+                    }
+                }
+                st.gen_seen = None;
+            }
+            Ok(Err(e)) => cx.toasts.push(format!("{e:#}")),
+            Err(mpsc::TryRecvError::Empty) => {
+                st.pending.push((run, rx));
+                ctx.request_repaint_after(Duration::from_millis(50));
+            }
+            Err(mpsc::TryRecvError::Disconnected) => {}
         }
-        Ok(Ok(Done::Started(id))) => {
-            cx.info("Flow execution started");
-            cx.nav = Nav::FlowRun(id);
-        }
-        Ok(Err(e)) => cx.toasts.push(format!("{e:#}")),
-        Err(mpsc::TryRecvError::Empty) => {
-            st.pending = Some(rx);
-            ctx.request_repaint_after(Duration::from_millis(50));
-        }
-        Err(mpsc::TryRecvError::Disconnected) => {}
     }
 }
 
@@ -461,7 +520,7 @@ fn colored_button(text: &str, fill: Color32) -> egui::Button<'static> {
 fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, run: &FlowExecution) {
     let ctx = ui.ctx().clone();
     let (flow_name, project) = st.flow.as_ref().map_or(("Loading...".to_string(), None), |f| (f.flow.name.clone(), f.flow.project_id));
-    let busy = st.pending.is_some();
+    let busy = st.pending.iter().any(|(r, _)| *r == run.id);
     ui.horizontal(|ui| {
         if ui.button("\u{2190} Back").clicked() {
             cx.nav = project.map_or(Nav::Library, Nav::Project);
@@ -485,25 +544,16 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, run: &FlowExecutio
                     }
                 }
                 Controls::PauseStop => {
-                    if ui.add_enabled(!busy, colored_button("Stop", Color32::from_rgb(0xDC, 0x26, 0x26))).on_hover_text("Stop flow execution").clicked()
-                        && cx.report(engine::cancel(&cx.engine, &run.id)).is_some()
-                    {
-                        cx.info("Execution stopped");
-                        st.gen_seen = None;
+                    if ui.add_enabled(!busy, colored_button("Stop", Color32::from_rgb(0xDC, 0x26, 0x26))).on_hover_text("Stop flow execution").clicked() {
+                        stop(st, cx, &ctx, &run.id);
                     }
-                    if ui.add_enabled(!busy, colored_button("Pause", Color32::from_rgb(0x93, 0x33, 0xEA))).on_hover_text("Pause flow execution").clicked()
-                        && cx.report(engine::pause(&cx.engine, &run.id)).is_some()
-                    {
-                        cx.info("Execution paused");
-                        st.gen_seen = None;
+                    if ui.add_enabled(!busy, colored_button("Pause", Color32::from_rgb(0x93, 0x33, 0xEA))).on_hover_text("Pause flow execution").clicked() {
+                        pause(st, cx, &ctx, &run.id);
                     }
                 }
                 Controls::ResumeStop => {
-                    if ui.add_enabled(!busy, colored_button("Stop", Color32::from_rgb(0xDC, 0x26, 0x26))).on_hover_text("Stop flow execution").clicked()
-                        && cx.report(engine::cancel(&cx.engine, &run.id)).is_some()
-                    {
-                        cx.info("Execution stopped");
-                        st.gen_seen = None;
+                    if ui.add_enabled(!busy, colored_button("Stop", Color32::from_rgb(0xDC, 0x26, 0x26))).on_hover_text("Stop flow execution").clicked() {
+                        stop(st, cx, &ctx, &run.id);
                     }
                     if ui.add_enabled(!busy, colored_button("\u{25B6} Resume", Color32::from_rgb(0x16, 0xA3, 0x4A))).on_hover_text("Resume flow execution").clicked() {
                         resume(st, cx, &ctx, &run.id);
@@ -515,6 +565,7 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, run: &FlowExecutio
             }
             if ui.button("Refresh").clicked() {
                 st.gen_seen = None;
+                st.force = true;
             }
             ui.menu_button("History", |ui| {
                 ui.set_min_width(300.0);
@@ -631,7 +682,7 @@ fn side_panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     }
 }
 
-fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, flow_id: i64) {
+fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, run_id: &str, flow_id: i64) {
     let Some(m) = st.exec.as_mut() else { return };
     let mut answer = None;
     let r = egui::Modal::new(egui::Id::unique("flow_viewer_execute")).show(ctx, |ui| {
@@ -686,7 +737,7 @@ fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, flow_id: i64
             match build_start(&picked, &m.manual, &m.vars) {
                 Ok(s) => {
                     st.exec = None;
-                    start(st, cx, ctx, flow_id, s);
+                    start(st, cx, ctx, run_id, flow_id, s);
                 }
                 Err(e) => cx.toasts.push(e),
             }
@@ -700,7 +751,9 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::FlowRun(id) = cx.nav.clone() else { return };
     let ctx = ui.ctx().clone();
     if st.run_id.as_deref() != Some(id.as_str()) {
-        *st = State { run_id: Some(id.clone()), ..State::default() };
+        // Results of actions started on the previous run are still reported.
+        let pending = std::mem::take(&mut st.pending);
+        *st = State { run_id: Some(id.clone()), pending, ..State::default() };
     }
     poll(st, cx, &ctx);
     if st.gen_seen != Some(cx.generation) {
@@ -710,13 +763,20 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         if ui.button("\u{2190} Back").clicked() {
             cx.nav = Nav::Dashboard;
         }
-        ui.label("Flow run not found.");
+        ui.colored_label(Color32::LIGHT_RED, st.error.as_deref().unwrap_or("Flow run not found."));
+        if ui.button("Refresh").clicked() {
+            st.gen_seen = None;
+            st.force = true;
+        }
         return;
     };
     header(st, cx, ui, &run);
+    if let Some(e) = &st.error {
+        ui.colored_label(Color32::LIGHT_RED, format!("Could not refresh (showing the last data): {e}"));
+    }
     ui.separator();
     if st.exec.is_some() {
-        exec_modal(st, cx, &ctx, run.flow_id);
+        exec_modal(st, cx, &ctx, &run.id, run.flow_id);
     }
     side_panel(st, cx, ui);
     let mut clicked = None;
@@ -910,6 +970,16 @@ mod tests {
             finish_message(Some(FlowStatus::Running), &run(FlowStatus::Failed, Some("boom"))),
             Some((false, "Flow failed: boom".into()))
         );
+    }
+
+    /// Status changes alone do not change the step signature; a different step set does.
+    #[test]
+    fn graph_rebuilt_only_for_a_new_step_set() {
+        let a = RunStatus { run: run(FlowStatus::Running, None), steps: vec![status(1, 0, None), status(2, 1, None)] };
+        let b = RunStatus { run: run(FlowStatus::Completed, None), steps: vec![status(1, 0, Some(ExecStatus::Completed)), status(2, 1, None)] };
+        let c = RunStatus { run: run(FlowStatus::Running, None), steps: vec![status(1, 0, None), status(3, 1, None)] };
+        assert_eq!(step_signature(&a), step_signature(&b));
+        assert_ne!(step_signature(&a), step_signature(&c));
     }
 
     #[test]
