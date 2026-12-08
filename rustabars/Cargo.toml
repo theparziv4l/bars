@@ -18,3 +18,10 @@ libc = "0.2"
 
 [profile.release]
 strip = true
+
+# Small debug builds: parallel worktrees share one target dir on a tight disk.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
