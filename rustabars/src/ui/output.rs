@@ -34,8 +34,13 @@ impl LineIndex {
         if text.len() < self.scanned {
             *self = Self::default();
         }
+        // A different text with the same view key can leave `scanned` off a char boundary.
+        let Some(tail) = text.get(self.scanned..) else {
+            *self = Self::default();
+            return self.update(text);
+        };
         let from = self.scanned;
-        self.nl.extend(text[from..].match_indices('\n').map(|(i, _)| from + i));
+        self.nl.extend(tail.match_indices('\n').map(|(i, _)| from + i));
         self.scanned = text.len();
     }
 
@@ -239,10 +244,13 @@ enum Mode {
     Filter,
 }
 
+/// Identity of the cached text: execution, source, and a version bumped whenever the row is reloaded.
+type ViewKey = (i64, Src, u64);
+
 /// Per-text view state: index, search and filter caches, scroll request.
 #[derive(Default)]
 struct View {
-    key: Option<(i64, Src)>,
+    key: Option<ViewKey>,
     idx: LineIndex,
     mode: Mode,
     search: String,
@@ -273,6 +281,10 @@ pub struct State {
     arg: Option<i64>,
     selected: Option<i64>,
     gen_seen: u64,
+    /// Bumped on every row (re)load so view caches never outlive their text.
+    ver: u64,
+    /// Fingerprint of the item's runs; the history is re-read only when it changes.
+    hist_stamp: Option<HistStamp>,
     row: Option<Execution>,
     parsed: String,
     alerts: Vec<AlertRow>,
@@ -292,6 +304,8 @@ impl Default for State {
             arg: None,
             selected: None,
             gen_seen: u64::MAX,
+            ver: 0,
+            hist_stamp: None,
             row: None,
             parsed: String::new(),
             alerts: Vec::new(),
@@ -320,6 +334,16 @@ fn load_history(c: &rusqlite::Connection, item_id: i64) -> anyhow::Result<Vec<Hi
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// (item, run count, newest `updated_at`, newest id): changes whenever a run of the item is
+/// added, removed, or updated (status changes bump `updated_at`).
+type HistStamp = (i64, i64, Option<String>, Option<i64>);
+
+fn history_stamp(c: &rusqlite::Connection, item_id: i64) -> rusqlite::Result<HistStamp> {
+    c.query_row("SELECT COUNT(*), MAX(updated_at), MAX(id) FROM executions WHERE item_id = ?1", [item_id], |r| {
+        Ok((item_id, r.get(0)?, r.get(1)?, r.get(2)?))
+    })
+}
+
 fn parse_alerts(v: &serde_json::Value) -> Vec<AlertRow> {
     v.as_array()
         .map(|a| {
@@ -346,11 +370,14 @@ fn set_row(st: &mut State, row: Option<Execution>) {
     };
     st.alerts = row.as_ref().map(|r| parse_alerts(&r.alerts_triggered)).unwrap_or_default();
     st.row = row;
+    st.ver += 1;
 }
 
 fn select(st: &mut State, id: Option<i64>) {
     st.selected = id;
     st.row = None;
+    st.ver += 1;
+    st.hist_stamp = None;
     st.parsed.clear();
     st.alerts.clear();
     st.gen_seen = u64::MAX; // forces a full reload
@@ -386,18 +413,25 @@ fn refresh(st: &mut State, cx: &mut AppCtx, execution_id: i64) {
         set_row(st, row);
     }
     if let Some(item) = st.row.as_ref().map(|r| r.item_id) {
-        st.history = cx.report(load_history(&cx.conn, item)).unwrap_or_default();
+        let stamp = history_stamp(&cx.conn, item).ok();
+        if stamp.is_none() || stamp != st.hist_stamp {
+            st.history = cx.report(load_history(&cx.conn, item)).unwrap_or_default();
+            st.hist_stamp = stamp;
+        }
     }
+}
+
+/// Deletes a finished run (outputs and discovered files cascade). Returns false when nothing
+/// was deleted: the run is pending or running (Python answers 409), or it does not exist.
+fn delete_finished(c: &rusqlite::Connection, id: i64) -> anyhow::Result<bool> {
+    Ok(c.execute("DELETE FROM executions WHERE id = ?1 AND status NOT IN ('pending', 'running')", [id])? > 0)
 }
 
 fn delete_run(st: &mut State, cx: &mut AppCtx, id: i64) {
     let item = st.row.as_ref().map(|r| r.item_id);
-    let n = cx.report(
-        cx.conn.execute("DELETE FROM executions WHERE id = ?1 AND status NOT IN ('pending', 'running')", [id]).map_err(anyhow::Error::from),
-    );
-    match n {
-        Some(0) => cx.toasts.push("Cannot delete a running or pending execution".into()),
-        Some(_) => {
+    match cx.report(delete_finished(&cx.conn, id)) {
+        Some(false) => cx.toasts.push("Cannot delete a running or pending execution".into()),
+        Some(true) => {
             cx.info("Execution deleted");
             if let Some(item_id) = item {
                 let _ = cx.bus.send(Event::ItemUpdated { item_id });
@@ -533,14 +567,14 @@ fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 Src::Stdout => st.row.as_ref().and_then(|r| r.stdout.as_deref()).unwrap_or(""),
                 _ => st.row.as_ref().and_then(|r| r.stderr.as_deref()).unwrap_or(""),
             };
-            let out = viewer(ui, &mut st.out_view, (id, src), text, &mut new_font, running, &mut st.viewport_h, "No output");
+            let out = viewer(ui, &mut st.out_view, (id, src, st.ver), text, &mut new_font, running, &mut st.viewport_h, "No output");
             copied = out;
         }
         Tab::Parsed => {
             let out = viewer(
                 ui,
                 &mut st.parsed_view,
-                (id, Src::Parsed),
+                (id, Src::Parsed, st.ver),
                 &st.parsed,
                 &mut new_font,
                 false,
@@ -611,7 +645,7 @@ fn alerts_tab(ui: &mut egui::Ui, alerts: &[AlertRow]) {
 
 impl View {
     /// Re-points the caches at `text`; resets them when the source changed.
-    fn sync(&mut self, key: (i64, Src), text: &str) {
+    fn sync(&mut self, key: ViewKey, text: &str) {
         if self.key != Some(key) {
             self.key = Some(key);
             self.idx = LineIndex::default();
@@ -655,7 +689,7 @@ impl View {
 fn viewer(
     ui: &mut egui::Ui,
     v: &mut View,
-    key: (i64, Src),
+    key: ViewKey,
     text: &str,
     font_size: &mut f32,
     running: bool,
@@ -779,11 +813,13 @@ fn viewer(
 
     let total = v.idx.count();
     if total == 0 {
+        v.jump = None;
         ui.label(RichText::new(empty).italics().weak());
         return copied;
     }
     let filtering = v.mode == Mode::Filter && !v.filters.is_empty();
     if filtering && v.filtered.lines.is_empty() {
+        v.jump = None;
         ui.label(RichText::new(format!("No lines match filters ({total} lines total)")).italics().weak());
         return copied;
     }
@@ -1004,6 +1040,42 @@ mod tests {
         assert_eq!(i.count(), 120_000);
         assert_eq!(m.list.len(), 120_000);
         assert!(t.elapsed() < Duration::from_secs(5), "{:?}", t.elapsed());
+    }
+
+    #[test]
+    fn line_index_survives_different_text_for_same_key() {
+        // The old scan offset (3) lands inside a two-byte char of the new text.
+        let mut i = idx("ab\n");
+        i.update("\u{e9}\u{e9}\u{e9}\nx\n");
+        assert_eq!(i.count(), 2);
+        let mut i = idx("abc");
+        i.update("\u{e9}\u{e9}\u{e9}\u{e9}");
+        assert_eq!(i.count(), 1);
+    }
+
+    #[test]
+    fn delete_finished_refuses_active_and_cascades() {
+        let c = rustabars::db::open_memory().unwrap();
+        c.execute("INSERT INTO checklist_groups (name) VALUES ('g')", []).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (1, 'i', 'x')", []).unwrap();
+        for (id, st) in [(1, "running"), (2, "pending"), (3, "completed")] {
+            c.execute("INSERT INTO executions (id, item_id, status, command) VALUES (?1, 1, ?2, 'x')", rusqlite::params![id, st]).unwrap();
+        }
+        c.execute("INSERT INTO execution_outputs (execution_id, \"key\", value) VALUES (3, 'k', 'v')", []).unwrap();
+        assert!(!delete_finished(&c, 1).unwrap());
+        assert!(!delete_finished(&c, 2).unwrap());
+        assert!(!delete_finished(&c, 99).unwrap());
+        let left: i64 = c.query_row("SELECT COUNT(*) FROM executions", [], |r| r.get(0)).unwrap();
+        assert_eq!(left, 3);
+        let before = history_stamp(&c, 1).unwrap();
+        assert!(delete_finished(&c, 3).unwrap());
+        let (execs, outs): (i64, i64) = c
+            .query_row("SELECT (SELECT COUNT(*) FROM executions), (SELECT COUNT(*) FROM execution_outputs)", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((execs, outs), (2, 0));
+        assert_ne!(history_stamp(&c, 1).unwrap(), before);
     }
 
     #[test]
