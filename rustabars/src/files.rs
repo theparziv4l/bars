@@ -8,6 +8,7 @@
 
 use crate::db::Paths;
 use crate::model::DiscoveredFile;
+use crate::pycompat::py_str;
 use anyhow::{Context, Result, bail};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
@@ -97,14 +98,29 @@ pub fn smb_arg(value: &str) -> Result<String> {
 /// it before running or creating anything.
 pub fn smb_command(authfile: &Path, host: &str, share: &str, remote: &str, local: &Path) -> Result<Vec<String>> {
     let script = format!("get {} {}", smb_arg(remote)?, smb_arg(&local.to_string_lossy())?);
-    Ok(vec![
+    Ok(smb_argv(authfile, host, share, script))
+}
+
+fn smb_argv(authfile: &Path, host: &str, share: &str, script: String) -> Vec<String> {
+    vec![
         "smbclient".into(),
         format!("//{host}/{share}"),
         "-A".into(),
         authfile.to_string_lossy().into_owned(),
         "-c".into(),
         script,
-    ])
+    ]
+}
+
+/// smbclient argv for an upload: `put "<local>" "<file name>"`, after `cd "<remote_dir>"` when
+/// `remote_dir` is not empty (`/` becomes `\`). Every value goes through [`smb_arg`].
+pub fn upload_command(authfile: &Path, host: &str, share: &str, remote_dir: &str, local: &Path) -> Result<Vec<String>> {
+    let name = local.file_name().context("Local file has no name")?.to_string_lossy();
+    let mut script = format!("put {} {}", smb_arg(&local.to_string_lossy())?, smb_arg(&name)?);
+    if !remote_dir.is_empty() {
+        script = format!("cd {}; {script}", smb_arg(&remote_dir.replace('/', "\\"))?);
+    }
+    Ok(smb_argv(authfile, host, share, script))
 }
 
 /// Python's `os.path.realpath`: resolves symlinks of the existing part of the path and
@@ -140,6 +156,13 @@ fn realpath(p: &Path) -> PathBuf {
 }
 
 // ---------------------------------------------------------------- SMB fetch
+
+/// stderr, or stdout when stderr is blank (Python `stderr or stdout`).
+fn failure_text(out: &Output) -> String {
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let text = if stderr.trim().is_empty() { String::from_utf8_lossy(&out.stdout) } else { stderr };
+    text.trim().to_string()
+}
 
 /// Default smbclient deadline, as Python's `execute_sync(timeout=60)`.
 pub const SMB_TIMEOUT: Duration = Duration::from_secs(60);
@@ -191,7 +214,7 @@ fn project_dir(c: &Connection, project_id: i64, paths: &Paths) -> Result<PathBuf
 struct AuthFile(PathBuf);
 
 impl AuthFile {
-    fn create(dir: &Path, f: &Fetch) -> Result<AuthFile> {
+    fn create(dir: &Path, user: &str, password: &str, domain: Option<&str>) -> Result<AuthFile> {
         static N: AtomicU64 = AtomicU64::new(0);
         std::fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -199,8 +222,8 @@ impl AuthFile {
         // create_new = O_EXCL: never follows a planted symlink or reuses an existing file.
         let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path)?;
         let guard = AuthFile(path);
-        let mut body = format!("username = {}\npassword = {}\n", f.user, f.password);
-        if let Some(d) = f.domain.filter(|d| !d.is_empty()) {
+        let mut body = format!("username = {user}\npassword = {password}\n");
+        if let Some(d) = domain.filter(|d| !d.is_empty()) {
             body.push_str(&format!("domain = {d}\n"));
         }
         file.write_all(body.as_bytes())?;
@@ -214,20 +237,26 @@ impl Drop for AuthFile {
     }
 }
 
+/// Refuses empty usernames and values that would break the line-based authfile.
+fn check_creds(user: &str, password: &str, domain: Option<&str>) -> Result<()> {
+    if user.is_empty() {
+        bail!("No SMB credentials configured. Set credentials in Files tab settings or configure AD domain variables.");
+    }
+    // A newline would let a value inject further authfile fields.
+    for v in [user, password, domain.unwrap_or("")] {
+        if v.contains(['\0', '\r', '\n']) {
+            bail!("SMB credentials contain characters not allowed in an authentication file");
+        }
+    }
+    Ok(())
+}
+
 /// Downloads one remote file into `<project>/files/<host>/<share>/<dirs>/<name>` with
 /// `program` (smbclient). Blocking: call it off the UI thread. Returns the local path;
 /// the caller records it with [`record_download`]. Every guard runs before any file,
 /// directory or process is created.
 pub fn fetch_with(program: &Path, c: &Connection, paths: &Paths, f: &Fetch) -> Result<PathBuf> {
-    if f.user.is_empty() {
-        bail!("No SMB credentials configured. Set credentials in Files tab settings or configure AD domain variables.");
-    }
-    // The authfile is line based: a newline would let a value inject further fields.
-    for v in [f.user, f.password, f.domain.unwrap_or("")] {
-        if v.contains(['\0', '\r', '\n']) {
-            bail!("SMB credentials contain characters not allowed in an authentication file");
-        }
-    }
+    check_creds(f.user, f.password, f.domain)?;
 
     let non_empty = |s: Option<String>| s.filter(|s| !s.is_empty());
     let (project_id, ip, hostname): (i64, Option<String>, Option<String>) = c
@@ -270,15 +299,13 @@ pub fn fetch_with(program: &Path, c: &Connection, paths: &Paths, f: &Fetch) -> R
     smb_command(&probe, &target_host, f.share, &remote.join("\\"), &local_file)?;
 
     std::fs::create_dir_all(&local_dir).with_context(|| format!("Failed to create directory {}", local_dir.display()))?;
-    let auth = AuthFile::create(&authfile_dir, f)?;
+    let auth = AuthFile::create(&authfile_dir, f.user, f.password, f.domain)?;
     let argv = smb_command(&auth.0, &target_host, f.share, &remote.join("\\"), &local_file)?;
     let out = run_bounded(program, &argv[1..], f.timeout);
     drop(auth);
     let out = out?;
     if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        let msg = if stderr.trim().is_empty() { String::from_utf8_lossy(&out.stdout) } else { stderr };
-        bail!("Download failed: {}", msg.trim());
+        bail!("Download failed: {}", failure_text(&out));
     }
     Ok(local_file)
 }
@@ -356,6 +383,321 @@ pub fn record_download(c: &Connection, file_id: i64, local_path: &Path) -> Resul
         bail!("File not found");
     }
     Ok(())
+}
+
+// ---------------------------------------------------------------- upload
+
+/// What to upload. `remote_dir` uses either slash and may be empty (share root).
+pub struct Upload<'a> {
+    pub host_id: i64,
+    pub share: &'a str,
+    pub remote_dir: &'a str,
+    pub local_file: &'a Path,
+    pub user: &'a str,
+    pub password: &'a str,
+    pub domain: Option<&'a str>,
+    /// Deadline for the smbclient run (Python used 60 s).
+    pub timeout: Duration,
+}
+
+/// Uploads `local_file` to `//host/share/<remote_dir>` with `program` (smbclient). Blocking.
+/// Like Python there is no `..` check on the remote dir (the server decides) and no check
+/// that the share is writable; the `-c` script values are refused by [`smb_arg`] rules.
+pub fn upload_with(program: &Path, c: &Connection, paths: &Paths, u: &Upload) -> Result<()> {
+    check_creds(u.user, u.password, u.domain)?;
+    if u.share.is_empty() || u.local_file.as_os_str().is_empty() {
+        bail!("host_id, share_name, and local_file_path are required");
+    }
+    let (ip, hostname): (Option<String>, Option<String>) = c
+        .query_row(
+            "SELECT ip_address, hostname FROM hosts WHERE id = ?1 AND deleted_at IS NULL",
+            params![u.host_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?
+        .context("Host not found")?;
+    let target_host = ip.filter(|s| !s.is_empty()).or(hostname.filter(|s| !s.is_empty())).context("Host has no address")?;
+
+    let authfile_dir = paths.tmp_dir();
+    // Validate the script before creating anything.
+    upload_command(&authfile_dir.join("smb-pending.auth"), &target_host, u.share, u.remote_dir, u.local_file)?;
+    let auth = AuthFile::create(&authfile_dir, u.user, u.password, u.domain)?;
+    let argv = upload_command(&auth.0, &target_host, u.share, u.remote_dir, u.local_file)?;
+    let out = run_bounded(program, &argv[1..], u.timeout);
+    drop(auth);
+    let out = out?;
+    if !out.status.success() {
+        bail!("Upload failed: {}", failure_text(&out));
+    }
+    Ok(())
+}
+
+/// Uploads with `smbclient` on PATH and the default 60 s deadline.
+#[allow(clippy::too_many_arguments)]
+pub fn upload_smb(
+    c: &Connection,
+    paths: &Paths,
+    host_id: i64,
+    share: &str,
+    remote_dir: &str,
+    local_file: &Path,
+    user: &str,
+    password: &str,
+    domain: Option<&str>,
+) -> Result<()> {
+    let u = Upload { host_id, share, remote_dir, local_file, user, password, domain, timeout: SMB_TIMEOUT };
+    upload_with(Path::new("smbclient"), c, paths, &u)
+}
+
+// ---------------------------------------------------------------- credentials
+
+/// Result of [`resolve_smb_credentials`] (Python's dict). `source` is "auto" (AD domain
+/// variables), "project" (project credentials) or "none"; `domain_name` is set for "auto".
+#[derive(Debug, Clone, PartialEq)]
+pub struct SmbCreds {
+    pub username: String,
+    pub password: String,
+    pub domain: String,
+    pub source: String,
+    pub domain_name: Option<String>,
+}
+
+const CRED_KEYS: [(&str, &[&str]); 3] = [
+    ("username", &["smb_user", "username", "user", "smb_username"]),
+    ("password", &["smb_pass", "password", "pass", "smb_password"]),
+    ("domain", &["smb_domain", "domain", "netbios_domain"]),
+];
+
+/// Python `_resolve_smb_credentials`: the first live AD domain of the host's project that
+/// matches (fqdn ends with `.<domain>`, `extra_data.domain` equals the name ignoring case, or
+/// equals the NetBIOS name upper-cased) supplies the credentials from its domain variables
+/// (keys lowercased, key lists tried in order). A match without a username is discarded and
+/// the project's `smb_credentials` are used instead.
+pub fn resolve_smb_credentials(c: &Connection, host_id: i64) -> Result<SmbCreds> {
+    let (project_id, fqdn, extra): (i64, Option<String>, String) = c
+        .query_row(
+            "SELECT project_id, fqdn, extra_data FROM hosts WHERE id = ?1 AND deleted_at IS NULL",
+            params![host_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?
+        .context("Host not found")?;
+    let fqdn = fqdn.unwrap_or_default();
+    let hint = serde_json::from_str::<Value>(&extra)
+        .ok()
+        .and_then(|v| v.get("domain").and_then(Value::as_str).map(String::from))
+        .unwrap_or_default();
+
+    let mut creds = SmbCreds { username: String::new(), password: String::new(), domain: String::new(), source: "manual".into(), domain_name: None };
+    let mut matched = None;
+    if !fqdn.is_empty() || !hint.is_empty() {
+        let domains: Vec<(i64, String, Option<String>)> = c
+            .prepare("SELECT id, name, netbios_name FROM ad_domains WHERE project_id = ?1 AND deleted_at IS NULL ORDER BY id")?
+            .query_map(params![project_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        matched = domains.into_iter().find(|(_, name, netbios)| {
+            let name = name.to_lowercase();
+            !name.is_empty()
+                && ((!fqdn.is_empty() && fqdn.to_lowercase().ends_with(&format!(".{name}")))
+                    || (!hint.is_empty() && hint.to_lowercase() == name)
+                    || netbios.as_deref().is_some_and(|n| !n.is_empty() && !hint.is_empty() && hint.to_uppercase() == n.to_uppercase()))
+        });
+    }
+    if let Some((domain_id, name, netbios)) = matched {
+        let mut vars = std::collections::HashMap::new();
+        let mut stmt = c.prepare("SELECT \"key\", value FROM project_variables WHERE project_id = ?1 AND ad_domain_id = ?2 ORDER BY id")?;
+        for row in stmt.query_map(params![project_id, domain_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+            let (key, value) = row?;
+            let value = serde_json::from_str::<Value>(&value).map(|v| py_str(&v)).unwrap_or(value);
+            vars.insert(key.to_lowercase(), value);
+        }
+        for (field, keys) in CRED_KEYS {
+            if let Some(v) = keys.iter().find_map(|k| vars.get(*k)) {
+                match field {
+                    "username" => creds.username = v.clone(),
+                    "password" => creds.password = v.clone(),
+                    _ => creds.domain = v.clone(),
+                }
+            }
+        }
+        if !creds.username.is_empty() {
+            creds.source = "auto".into();
+            creds.domain_name = Some(name);
+            if creds.domain.is_empty() {
+                creds.domain = netbios.unwrap_or_default();
+            }
+        }
+    }
+    if creds.username.is_empty() {
+        let extra: String = c.query_row("SELECT extra_data FROM projects WHERE id = ?1", params![project_id], |r| r.get(0))?;
+        let stored = serde_json::from_str::<Value>(&extra).ok().and_then(|v| v.get("smb_credentials").cloned()).unwrap_or(Value::Null);
+        let field = |k: &str| stored.get(k).map(py_str).unwrap_or_default();
+        creds.username = field("username");
+        creds.password = field("password");
+        creds.domain = field("domain");
+        creds.source = if creds.username.is_empty() { "none" } else { "project" }.into();
+        creds.domain_name = None;
+    }
+    Ok(creds)
+}
+
+// ---------------------------------------------------------------- listing and details
+
+/// Filters of [`list_files`]. Empty strings count as "no filter", like Python's truthiness checks.
+#[derive(Debug, Clone, Default)]
+pub struct FileFilter {
+    /// Exact share name.
+    pub share: Option<String>,
+    /// Path prefix (`%`, `_`, `\` literal).
+    pub path: Option<String>,
+    /// Exact file_type; share rows are listed unless this is set.
+    pub file_type: Option<String>,
+    pub interesting_only: bool,
+    /// Case-insensitive substring of the name (`%`, `_`, `\` literal).
+    pub search: Option<String>,
+    pub offset: i64,
+    /// 0 or negative = no cap.
+    pub limit: i64,
+}
+
+fn nz(o: &Option<String>) -> Option<&str> {
+    o.as_deref().filter(|s| !s.is_empty())
+}
+
+/// One page of a live host's discovered files, ordered by path, name, id, plus the total
+/// matching the filter (before paging). Unknown or soft-deleted hosts list nothing.
+pub fn list_files(c: &Connection, host_id: i64, f: &FileFilter) -> Result<(Vec<DiscoveredFile>, i64)> {
+    use rusqlite::types::Value as Sql;
+    let mut sql = String::from("FROM discovered_files f JOIN hosts h ON h.id = f.host_id WHERE f.host_id = ?1 AND h.deleted_at IS NULL");
+    let mut args = vec![Sql::Integer(host_id)];
+    let mut and = |clause: &str, arg: Option<Sql>| {
+        sql.push_str(" AND ");
+        match arg {
+            Some(a) => {
+                args.push(a);
+                sql.push_str(&clause.replace('?', &format!("?{}", args.len())));
+            }
+            None => sql.push_str(clause),
+        }
+    };
+    if let Some(s) = nz(&f.share) {
+        and("f.share_name = ?", Some(Sql::Text(s.into())));
+    }
+    if let Some(s) = nz(&f.path) {
+        and("f.path LIKE ? ESCAPE '\\'", Some(Sql::Text(format!("{}%", like_escape(s)))));
+    }
+    if let Some(s) = nz(&f.file_type) {
+        and("f.file_type = ?", Some(Sql::Text(s.into())));
+    }
+    if f.interesting_only {
+        and("f.is_interesting = 1", None);
+    }
+    if let Some(s) = nz(&f.search) {
+        and("f.name LIKE ? ESCAPE '\\'", Some(Sql::Text(format!("%{}%", like_escape(s)))));
+    }
+    let total: i64 = c.query_row(&format!("SELECT COUNT(*) {sql}"), rusqlite::params_from_iter(args.iter()), |r| r.get(0))?;
+    args.push(Sql::Integer(if f.limit > 0 { f.limit } else { -1 }));
+    args.push(Sql::Integer(f.offset.max(0)));
+    let page = format!("SELECT f.* {sql} ORDER BY f.path, f.name, f.id LIMIT ?{} OFFSET ?{}", args.len() - 1, args.len());
+    let rows = c
+        .prepare(&page)?
+        .query_map(rusqlite::params_from_iter(args.iter()), DiscoveredFile::from_row)?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok((rows, total))
+}
+
+/// Share list of a live host; same shape and rules as Python's `list_shares`, implemented by
+/// [`crate::hosts::shares`].
+pub fn list_shares(c: &Connection, host_id: i64) -> Result<Value> {
+    crate::hosts::shares(c, host_id)
+}
+
+/// A discovered file in Python's `_file_to_dict` shape: the columns plus `full_path`
+/// (`//share/path/name` with every run of slashes collapsed to one, as Python's regex does)
+/// and `last_modified` (`extra_data.date`).
+pub fn file_to_json(f: &DiscoveredFile) -> Value {
+    let raw = format!("//{}/{}/{}", f.share_name, f.path, f.name);
+    let mut full_path = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        if ch != '/' || !full_path.ends_with('/') {
+            full_path.push(ch);
+        }
+    }
+    json!({
+        "id": f.id, "host_id": f.host_id, "execution_id": f.execution_id,
+        "share_name": f.share_name, "path": f.path, "name": f.name,
+        "file_type": f.file_type, "size": f.size,
+        "permissions": f.permissions, "is_readable": f.is_readable,
+        "is_writable": f.is_writable, "is_interesting": f.is_interesting,
+        "interest_reason": f.interest_reason, "content_preview": f.content_preview,
+        "local_path": f.local_path, "downloaded_at": f.downloaded_at,
+        "discovered_at": f.discovered_at, "full_path": full_path,
+        "last_modified": f.extra_data.get("date").cloned().unwrap_or(Value::Null),
+        "extra_data": f.extra_data,
+    })
+}
+
+/// A file of a live host by id.
+fn load_file(c: &Connection, file_id: i64) -> Result<DiscoveredFile> {
+    c.query_row(
+        "SELECT f.* FROM discovered_files f JOIN hosts h ON h.id = f.host_id WHERE f.id = ?1 AND h.deleted_at IS NULL",
+        params![file_id],
+        DiscoveredFile::from_row,
+    )
+    .optional()?
+    .context("File not found")
+}
+
+/// Python `get_file_details` (`_file_to_dict`). Files of soft-deleted hosts are not found (F24).
+pub fn file_details(c: &Connection, file_id: i64) -> Result<Value> {
+    Ok(file_to_json(&load_file(c, file_id)?))
+}
+
+/// The downloaded copy of `f`, resolved. Refuses a file that is not downloaded, is missing
+/// on disk, or resolves (symlinks and `..` included) outside `<project>/files`.
+fn copy_path(c: &Connection, paths: &Paths, f: &DiscoveredFile) -> Result<PathBuf> {
+    let local = f.local_path.as_deref().filter(|s| !s.is_empty()).context("File not downloaded locally yet")?;
+    if !Path::new(local).exists() {
+        bail!("Local file not found on disk");
+    }
+    let project_id: i64 = c.query_row("SELECT project_id FROM hosts WHERE id = ?1", params![f.host_id], |r| r.get(0))?;
+    let base = realpath(&project_dir(c, project_id, paths)?.join("files"));
+    let real = realpath(Path::new(local));
+    if !real.starts_with(&base) {
+        bail!("Path escapes the project files directory");
+    }
+    Ok(real)
+}
+
+/// Local copy of a downloaded file (serve/open). The result is inside the project files dir.
+pub fn local_copy_path(c: &Connection, paths: &Paths, file_id: i64) -> Result<PathBuf> {
+    copy_path(c, paths, &load_file(c, file_id)?)
+}
+
+/// Extensions the text viewer accepts (Python `TEXT_EXTENSIONS`).
+pub const TEXT_EXTENSIONS: &[&str] = &[
+    "txt", "xml", "conf", "ini", "cfg", "yaml", "yml", "json", "log", "md", "csv", "bat", "ps1", "sh", "py", "html",
+    "htm", "css", "js", "ts", "toml", "env", "properties", "sql", "rb", "pl", "php", "java", "c", "h", "cpp", "hpp",
+    "cs", "go", "rs", "vbs", "reg", "inf", "pol", "psm1", "psd1", "cmd", "jsx", "tsx",
+];
+
+const MAX_TEXT_SIZE: u64 = 1024 * 1024;
+
+/// First 1 MiB of a downloaded text file (lossy UTF-8) and whether the file is longer.
+pub fn view_text(c: &Connection, paths: &Paths, file_id: i64) -> Result<(String, bool)> {
+    let f = load_file(c, file_id)?;
+    if f.local_path.as_deref().is_none_or(str::is_empty) {
+        bail!("File not downloaded locally yet");
+    }
+    let ext = f.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_default();
+    if !TEXT_EXTENSIONS.contains(&ext.as_str()) {
+        bail!("File type '.{ext}' is not viewable as text");
+    }
+    let file = std::fs::File::open(copy_path(c, paths, &f)?).context("Failed to read file")?;
+    let len = file.metadata()?.len();
+    let mut buf = Vec::new();
+    file.take(MAX_TEXT_SIZE).read_to_end(&mut buf).context("Failed to read file")?;
+    Ok((String::from_utf8_lossy(&buf).into_owned(), len > MAX_TEXT_SIZE))
 }
 
 // ---------------------------------------------------------------- tree (F9)
