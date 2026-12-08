@@ -279,6 +279,8 @@ struct HostChoice {
 
 struct ExecModal {
     hosts: Vec<HostChoice>,
+    /// The host list while it is being read.
+    rx: Option<mpsc::Receiver<anyhow::Result<Vec<HostChoice>>>>,
     selected: BTreeSet<i64>,
     manual: String,
     vars: String,
@@ -460,21 +462,34 @@ fn poll(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     }
 }
 
-fn open_exec_modal(st: &mut State, cx: &mut AppCtx) {
-    let Some(flow) = st.flow.as_ref() else { return };
+/// The project's in-scope hosts that have an IP, by IP. Out-of-scope hosts are never offered;
+/// no row cap (F27).
+fn load_choices(c: &Connection, project: i64) -> anyhow::Result<Vec<HostChoice>> {
+    let f = HostFilter { excluded: Some(false), sort: Some("ip_address".into()), ..HostFilter::default() };
     let mut choices = Vec::new();
-    if let Some(project) = flow.flow.project_id {
-        // Out-of-scope hosts are never offered; no row cap (F27).
-        let f = HostFilter { excluded: Some(false), sort: Some("ip_address".into()), ..HostFilter::default() };
-        for row in cx.report(hosts::list(&cx.conn, project, &f)).map(|r| r.0).unwrap_or_default() {
-            let h = row.host;
-            if let Some(ip) = h.ip_address {
-                let tags = h.tags.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
-                choices.push(HostChoice { id: h.id, ip, hostname: h.hostname, tags });
-            }
+    for row in hosts::list(c, project, &f)?.0 {
+        let h = row.host;
+        if let Some(ip) = h.ip_address {
+            let tags = h.tags.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+            choices.push(HostChoice { id: h.id, ip, hostname: h.hostname, tags });
         }
     }
-    st.exec = Some(ExecModal { hosts: choices, selected: BTreeSet::new(), manual: String::new(), vars: "{}".into(), confirm: None });
+    Ok(choices)
+}
+
+/// Opens the Execute modal at once; the host list is read on a blocking task.
+fn open_exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
+    let Some(flow) = st.flow.as_ref() else { return };
+    let rx = flow.flow.project_id.map(|project| {
+        let (tx, rx) = mpsc::channel();
+        let (db_file, ctx) = (cx.paths.db_file(), ctx.clone());
+        cx.rt.spawn_blocking(move || {
+            let _ = tx.send(rustabars::db::open(&db_file).map_err(Into::into).and_then(|c| load_choices(&c, project)));
+            ctx.request_repaint();
+        });
+        rx
+    });
+    st.exec = Some(ExecModal { hosts: Vec::new(), rx, selected: BTreeSet::new(), manual: String::new(), vars: "{}".into(), confirm: None });
 }
 
 // ---------------------------------------------------------------- drawing
@@ -515,7 +530,7 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, run: &FlowExecutio
             match controls(run.status) {
                 Controls::Execute => {
                     if ui.add_enabled(!busy && st.flow.is_some(), colored_button("\u{25B6} Execute Flow", Color32::from_rgb(0x16, 0xA3, 0x4A))).clicked() {
-                        open_exec_modal(st, cx);
+                        open_exec_modal(st, cx, &ctx);
                     }
                 }
                 Controls::PauseStop => {
@@ -659,11 +674,32 @@ fn side_panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
 
 fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, run_id: &str, flow_id: i64) {
     let Some(m) = st.exec.as_mut() else { return };
+    if let Some(rx) = &m.rx {
+        match rx.try_recv() {
+            Ok(Ok(hosts)) => {
+                m.hosts = hosts;
+                m.rx = None;
+            }
+            Ok(Err(e)) => {
+                cx.toasts.push(format!("Failed to load hosts: {e:#}"));
+                m.rx = None;
+            }
+            Err(mpsc::TryRecvError::Disconnected) => m.rx = None,
+            Err(mpsc::TryRecvError::Empty) => {}
+        }
+    }
+    let loading = m.rx.is_some();
     let mut answer = None;
     let r = egui::Modal::new(egui::Id::unique("flow_viewer_execute")).show(ctx, |ui| {
         ui.set_width(540.0);
         ui.heading("Execute Flow");
         ui.add_space(6.0);
+        if loading {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label("Loading hosts...");
+            });
+        }
         if !m.hosts.is_empty() {
             ui.label(RichText::new("Select Hosts").strong());
             egui::ScrollArea::vertical().max_height(160.0).id_salt("flow_viewer_hosts").show(ui, |ui| {
@@ -695,7 +731,8 @@ fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, run_id: &str
         ui.add(egui::TextEdit::multiline(&mut m.vars).desired_rows(3).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            if ui.add(colored_button("\u{25B6} Execute", Color32::from_rgb(0x16, 0xA3, 0x4A))).clicked() {
+            // Not while the host list is loading: the empty-start warning needs the host count.
+            if ui.add_enabled(!loading, colored_button("\u{25B6} Execute", Color32::from_rgb(0x16, 0xA3, 0x4A))).clicked() {
                 answer = Some(true);
             }
             if ui.button("Cancel").clicked() {

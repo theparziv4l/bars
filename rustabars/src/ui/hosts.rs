@@ -279,6 +279,12 @@ fn save_view_mode(dir: &Path, mode: ViewMode) {
     let _ = std::fs::write(view_mode_file(dir), if mode == ViewMode::List { "list" } else { "grid" });
 }
 
+/// What a finished background action of the Assets tab reports.
+enum Done {
+    Info(String),
+    Scope { n: usize, excluded: bool, ids: Vec<i64> },
+}
+
 /// State of the project's Assets tab.
 #[derive(Default)]
 pub struct AssetsState {
@@ -288,6 +294,8 @@ pub struct AssetsState {
     view_loaded: bool,
     generation: u64,
     loader: Bg<AssetsData>,
+    /// Exports and bulk scope changes run off the UI thread; one at a time.
+    action: Bg<Done>,
     requested: Option<String>,
     dirty: bool,
     rows: Vec<HostRow>,
@@ -302,6 +310,23 @@ pub struct AssetsState {
     save_picker: Option<(FilePicker, Vec<String>)>,
 }
 
+/// Reports a finished export or scope change. The events go out after the commit (the job is done).
+fn poll_action(st: &mut AssetsState, cx: &mut AppCtx, project_id: i64) {
+    match st.action.poll() {
+        Some(Ok(Done::Info(msg))) => cx.info(msg),
+        Some(Ok(Done::Scope { n, excluded, ids })) => {
+            cx.info(format!("{} {} scope", plural(n, "host", "hosts"), if excluded { "excluded from" } else { "returned to" }));
+            for host_id in ids {
+                let _ = cx.bus.send(Event::HostUpdated { project_id, host_id });
+            }
+            st.dirty = true;
+            st.selected.clear();
+        }
+        Some(Err(e)) => toast(cx, format!("{e:#}")),
+        None => {}
+    }
+}
+
 pub fn show_assets(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
     let ctx = ui.ctx().clone();
     if !st.view_loaded {
@@ -313,6 +338,7 @@ pub fn show_assets(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, pro
         st.generation = cx.generation;
         st.dirty = true;
     }
+    poll_action(st, cx, project_id);
     let mut f = std::mem::take(st.by_project.entry(project_id).or_default());
     if st.project != Some(project_id) {
         st.project = Some(project_id);
@@ -377,11 +403,12 @@ fn assets_header(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, f: &m
             ui.spinner();
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Export Services").on_hover_text("Export service lists to project folder").clicked() {
-                match projects::export_services(&cx.conn, project_id) {
-                    Ok(msg) => cx.info(if msg.is_empty() { "Services exported successfully".to_string() } else { msg }),
-                    Err(e) => toast(cx, format!("Failed to export services: {e:#}")),
-                }
+            let idle = !st.action.busy();
+            if ui.add_enabled(idle, egui::Button::new("Export Services")).on_hover_text("Export service lists to project folder").clicked() {
+                st.action.start(cx, ui.ctx(), move |c, _| {
+                    let msg = projects::export_services(c, project_id).map_err(|e| anyhow::anyhow!("Failed to export services: {e:#}"))?;
+                    Ok(Done::Info(if msg.is_empty() { "Services exported successfully".to_string() } else { msg }))
+                });
             }
             if ui.button("Add Host").clicked() {
                 st.add_host = Some(String::new());
@@ -507,23 +534,18 @@ fn assets_selection_bar(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui
             let name = format!("targets_project_{project_id}.txt");
             st.save_picker = Some((FilePicker::save(home_dir(), &name), ips));
         }
-        Some("save") => match projects::export_ips(&cx.conn, project_id, Some(&exportable_ids)) {
-            Ok(msg) => cx.info(msg),
-            Err(e) => toast(cx, format!("Failed to export IPs: {e:#}")),
-        },
-        Some(a @ ("exclude" | "include")) => {
-            let excluded = a == "exclude";
-            match hosts::set_excluded(&cx.conn, &all_ids, excluded) {
-                Ok(n) => {
-                    cx.info(format!("{} {} scope", plural(n, "host", "hosts"), if excluded { "excluded from" } else { "returned to" }));
-                    for host_id in &all_ids {
-                        let _ = cx.bus.send(Event::HostUpdated { project_id, host_id: *host_id });
-                    }
-                    st.dirty = true;
-                    clear = true;
-                }
-                Err(e) => toast(cx, format!("Failed to update scope: {e:#}")),
-            }
+        Some("save") if !st.action.busy() => {
+            let ids = exportable_ids.clone();
+            st.action.start(cx, ui.ctx(), move |c, _| {
+                projects::export_ips(c, project_id, Some(&ids)).map(Done::Info).map_err(|e| anyhow::anyhow!("Failed to export IPs: {e:#}"))
+            });
+        }
+        Some(a @ ("exclude" | "include")) if !st.action.busy() => {
+            let (excluded, ids) = (a == "exclude", all_ids.clone());
+            st.action.start(cx, ui.ctx(), move |c, _| {
+                let n = hosts::set_excluded(c, &ids, excluded).map_err(|e| anyhow::anyhow!("Failed to update scope: {e:#}"))?;
+                Ok(Done::Scope { n, excluded, ids })
+            });
         }
         _ => {}
     }

@@ -27,6 +27,8 @@ pub struct State {
     dirty: bool,
     /// Evidence file copy running off the UI thread.
     attach_rx: Option<std::sync::mpsc::Receiver<anyhow::Result<i64>>>,
+    /// The reload running off the UI thread.
+    load_rx: Option<std::sync::mpsc::Receiver<anyhow::Result<Loaded>>>,
     findings: Vec<Finding>,
     summary: findings::Summary,
     sev_filter: Option<Severity>,
@@ -68,10 +70,11 @@ enum DetailAct {
 
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Findings(pid) = cx.nav else { return };
-    if begin_frame(st, pid, cx.generation) {
-        reload(st, cx, pid);
-    }
     let ctx = ui.ctx().clone();
+    if begin_frame(st, pid, cx.generation) {
+        reload(st, cx, &ctx, pid);
+    }
+    poll_load(st, cx);
     poll_attach(st, &ctx);
 
     header(st, cx, ui, pid);
@@ -269,21 +272,62 @@ fn open_with_desktop(path: &Path) -> anyhow::Result<()> {
 
 // ------------------------------------------------------------------ data
 
-fn reload(st: &mut State, cx: &mut AppCtx, pid: i64) {
+/// What a reload reads: the list, the summary, and the open finding's evidence.
+struct Loaded {
+    findings: Vec<Finding>,
+    summary: findings::Summary,
+    detail_evidence: Option<Vec<Evidence>>,
+}
+
+/// Reads the project's findings on a blocking task (a project can have thousands); the result
+/// is applied by [`poll_load`]. A newer request replaces an older one still running.
+fn reload(st: &mut State, cx: &AppCtx, ctx: &egui::Context, pid: i64) {
     st.loaded = Some(cx.generation);
     st.dirty = false;
-    if let Some(list) = cx.report(findings::list(&cx.conn, pid)) {
-        st.findings = list;
+    let detail = st.detail.as_ref().map(|d| d.id);
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (db_file, ctx) = (cx.paths.db_file(), ctx.clone());
+    cx.rt.spawn_blocking(move || {
+        let read = || -> anyhow::Result<Loaded> {
+            let c = rustabars::db::open(&db_file)?;
+            let findings = findings::list(&c, pid)?;
+            let summary = findings::summary(&c, pid)?;
+            let detail_evidence = match detail.filter(|id| findings.iter().any(|f| f.id == *id)) {
+                Some(id) => Some(evidence::list_evidence(&c, id)?),
+                None => None,
+            };
+            Ok(Loaded { findings, summary, detail_evidence })
+        };
+        let _ = tx.send(read());
+        ctx.request_repaint();
+    });
+    st.load_rx = Some(rx);
+}
+
+/// Applies a finished reload.
+fn poll_load(st: &mut State, cx: &mut AppCtx) {
+    let Some(rx) = &st.load_rx else { return };
+    match rx.try_recv() {
+        Ok(Ok(l)) => {
+            st.load_rx = None;
+            apply_loaded(st, l);
+        }
+        Ok(Err(e)) => {
+            st.load_rx = None;
+            cx.toasts.push(format!("{e:#}"));
+        }
+        Err(std::sync::mpsc::TryRecvError::Disconnected) => st.load_rx = None,
+        Err(std::sync::mpsc::TryRecvError::Empty) => {}
     }
-    if let Some(s) = cx.report(findings::summary(&cx.conn, pid)) {
-        st.summary = s;
-    }
+}
+
+fn apply_loaded(st: &mut State, l: Loaded) {
+    st.findings = l.findings;
+    st.summary = l.summary;
     st.visible = visible_indices(&st.findings, st.sev_filter, st.status_filter);
     let still_there = st.detail.as_ref().is_some_and(|d| st.findings.iter().any(|f| f.id == d.id));
     if still_there {
-        let id = st.detail.as_ref().map_or(0, |d| d.id);
-        let list = cx.report(evidence::list_evidence(&cx.conn, id));
-        if let (Some(d), Some(list)) = (st.detail.as_mut(), list) {
+        if let (Some(d), Some(list)) = (st.detail.as_mut(), l.detail_evidence) {
             d.evidence = list;
         }
     } else {
@@ -885,6 +929,14 @@ mod tests {
         assert_eq!(refresh_action(Some(1), Some(5), false, 1, 6), Refresh::Reload);
         assert_eq!(refresh_action(Some(1), Some(5), true, 1, 5), Refresh::Reload);
         assert_eq!(refresh_action(Some(1), Some(5), false, 2, 5), Refresh::Reset);
+    }
+
+    /// A reload that arrives after the finding was deleted closes its detail panel.
+    #[test]
+    fn finished_reload_drops_the_detail_of_a_vanished_finding() {
+        let mut st = State { detail: Some(Detail { id: 7, notes: String::new(), evidence: vec![], status: None }), ..State::default() };
+        apply_loaded(&mut st, Loaded { findings: vec![], summary: Default::default(), detail_evidence: None });
+        assert!(st.detail.is_none() && st.visible.is_empty());
     }
 
     #[test]
