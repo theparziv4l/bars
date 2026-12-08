@@ -1274,9 +1274,15 @@ fn dashboard_header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, id: i64)
 /// Python `launch_host_script_scan`: runs the project's "Host Script Scan" item on this host
 /// with the per-host nmap command as override (timing 4, no extra args). Returns the run id.
 fn start_script_scan(cx: &AppCtx, project_id: i64, host_id: i64) -> anyhow::Result<i64> {
-    let item_id = script_scanner::host_script_scan_item(&cx.conn, project_id)?;
-    let (_, command) = script_scanner::host_script_scan_command(&cx.conn, host_id, None, 4, "")?;
-    cx.engine.start(ExecRequest {
+    cx.engine.start(script_scan_request(&cx.conn, project_id, host_id)?)
+}
+
+/// Python validates first (open mapped services, not excluded) and only then creates the
+/// group and item, so the command is built before the item.
+fn script_scan_request(c: &Connection, project_id: i64, host_id: i64) -> anyhow::Result<ExecRequest> {
+    let (_, command) = script_scanner::host_script_scan_command(c, host_id, None, 4, "")?;
+    let item_id = script_scanner::host_script_scan_item(c, project_id)?;
+    Ok(ExecRequest {
         item_id,
         host_id: Some(host_id),
         variables: Map::new(),
@@ -1841,6 +1847,30 @@ mod tests {
 
     fn ids(rows: &[HostRow]) -> Vec<String> {
         rows.iter().map(|r| r.host.ip_address.clone().unwrap_or_default()).collect()
+    }
+
+    #[test]
+    fn script_scan_request_validates_before_creating_item() {
+        let c = open_memory().unwrap();
+        let p = project(&c);
+        let host = |ip: &str| {
+            c.execute("INSERT INTO hosts (project_id, ip_address) VALUES (?1, ?2)", rusqlite::params![p, ip]).unwrap();
+            c.last_insert_rowid()
+        };
+        // Only an unmapped service: error, and no group or item is created.
+        let h = host("10.0.0.9");
+        hosts::add_service(&c, h, &json!({"port": 9999, "name": "weird"})).unwrap();
+        assert!(script_scan_request(&c, p, h).is_err());
+        let n = |t: &str| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!((n("checklist_groups"), n("checklist_items")), (0, 0));
+        // A mapped service gives the item, the host and the override command.
+        let h2 = host("10.0.0.5");
+        hosts::add_service(&c, h2, &json!({"port": 22, "name": "ssh"})).unwrap();
+        let r = script_scan_request(&c, p, h2).unwrap();
+        assert_eq!((n("checklist_groups"), n("checklist_items")), (1, 1));
+        assert_eq!(r.host_id, Some(h2));
+        let cmd = r.command_override.unwrap();
+        assert!(cmd.starts_with("nmap -sV --script ") && cmd.contains("-p 22 10.0.0.5 -T4"), "{cmd}");
     }
 
     #[test]

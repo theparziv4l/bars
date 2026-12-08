@@ -273,14 +273,46 @@ fn has_any_tag(p: &Pick, tags: &[String]) -> bool {
 
 /// Hosts the picker shows: tag filter (any selected tag), then domain filter, then the search
 /// over display name and ip. Excluded hosts are not in `hosts` at all.
-fn shown_hosts<'a>(hosts: &'a [Pick], tags: &[String], domain: &str, search: &str) -> Vec<&'a Pick> {
+/// Returns indices into `hosts`.
+fn shown_hosts(hosts: &[Pick], tags: &[String], domain: &str, search: &str) -> Vec<usize> {
     let q = search.to_lowercase();
-    hosts
-        .iter()
-        .filter(|h| tags.is_empty() || has_any_tag(h, tags))
-        .filter(|h| domain.is_empty() || h.domain.as_deref() == Some(domain))
-        .filter(|h| h.display_lc.contains(&q) || h.ip_lc.contains(&q))
+    (0..hosts.len())
+        .filter(|&i| {
+            let h = &hosts[i];
+            (tags.is_empty() || has_any_tag(h, tags))
+                && (domain.is_empty() || h.domain.as_deref() == Some(domain))
+                && (h.display_lc.contains(&q) || h.ip_lc.contains(&q))
+        })
         .collect()
+}
+
+/// Cached result of `shown_hosts`, recomputed only when the filter inputs change.
+#[derive(Default)]
+struct HostView {
+    key: Option<(Vec<String>, String, String)>,
+    /// Hosts passing the tag and domain filters (the "Target Hosts (n)" count).
+    list_len: usize,
+    /// Those that also match the search.
+    shown: Vec<usize>,
+}
+
+impl HostView {
+    fn update(&mut self, hosts: &[Pick], tags: &[String], domain: &str, search: &str) {
+        let key = (tags.to_vec(), domain.to_string(), search.to_string());
+        if self.key.as_ref() == Some(&key) {
+            return;
+        }
+        self.list_len = shown_hosts(hosts, tags, domain, "").len();
+        self.shown = shown_hosts(hosts, tags, domain, search);
+        self.key = Some(key);
+    }
+}
+
+/// Sorted distinct tags and domains of the picker's hosts.
+fn tag_and_domain_sets(hosts: &[Pick]) -> (Vec<String>, Vec<String>) {
+    let tags: std::collections::BTreeSet<_> = hosts.iter().flat_map(|h| h.tags.iter().cloned()).collect();
+    let domains: std::collections::BTreeSet<_> = hosts.iter().filter_map(|h| h.domain.clone()).collect();
+    (tags.into_iter().collect(), domains.into_iter().collect())
 }
 
 fn match_count(hosts: &[Pick], tags: &[String]) -> usize {
@@ -400,6 +432,10 @@ struct ExecModal {
     /// None while loading.
     hosts: Option<Vec<Pick>>,
     rx: Option<mpsc::Receiver<Result<Vec<Pick>>>>,
+    /// Derived from `hosts` when they arrive.
+    tags_all: Vec<String>,
+    domains: Vec<String>,
+    view: HostView,
 }
 
 impl ExecModal {
@@ -420,6 +456,9 @@ impl ExecModal {
             domain: String::new(),
             hosts: None,
             rx: None,
+            tags_all: Vec::new(),
+            domains: Vec::new(),
+            view: HostView::default(),
         }
     }
 }
@@ -475,6 +514,9 @@ pub struct State {
     bulk: Option<(BulkDelete, bool)>,
     out: Option<OutModal>,
     bulk_runs: Vec<mpsc::Receiver<Result<usize>>>,
+    scan_rx: Option<mpsc::Receiver<Result<script_scanner::ScanResult>>>,
+    /// Frame this screen was last drawn in; a gap means another screen was shown meanwhile.
+    seen_frame: Option<u64>,
     variables: variables::State,
     ad: ad_domains::State,
     assets: AssetsState,
@@ -510,7 +552,12 @@ impl State {
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Project(pid) = cx.nav else { return };
     let ctx = ui.ctx().clone();
-    if st.pid != Some(pid) {
+    // Coming back to the page (even to the same project) is a fresh mount: reload, reset
+    // the selection, tab and modals.
+    let frame = ctx.cumulative_frame_nr();
+    let remounted = st.seen_frame.is_some_and(|f| frame > f + 1);
+    st.seen_frame = Some(frame);
+    if st.pid != Some(pid) || remounted {
         st.reset(pid);
     }
     if let Some(tab) = cx.open_tab.take().and_then(Tab::from_hint) {
@@ -518,6 +565,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         st.reload |= tab == Tab::Flows;
     }
     poll_bulk_runs(st, cx);
+    poll_scan(st, cx);
     refresh(st, cx, &ctx, pid);
 
     if st.data.is_none() {
@@ -536,7 +584,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     ui.separator();
     match st.tab {
         Tab::Checklist => checklist_tab(st, cx, ui, &ctx, pid),
-        Tab::Flows => flows_tab(st, cx, ui),
+        Tab::Flows => flows_tab(st, cx, ui, &ctx, pid),
         // The assets panel lays out its own table; no outer scroll area.
         Tab::Assets => hosts::show_assets(&mut st.assets, cx, ui, pid),
         Tab::Variables => {
@@ -568,6 +616,8 @@ fn refresh(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64) {
     let Some(rx) = &st.rx else { return };
     match rx.try_recv() {
         Ok(Ok(d)) => {
+            // Deleted items must not stay selected (Run All would send them).
+            st.selected.retain(|&id| find_item(&d, id).is_some());
             st.data = Some(d);
             st.data_gen = st.loaded_gen.unwrap_or(0);
             st.failed = false;
@@ -776,8 +826,7 @@ fn group_card(ui: &mut egui::Ui, g: &GroupData, expanded: bool, selected: &[i64]
             ui.scroll_to_cursor(Some(egui::Align::TOP));
         }
         ui.horizontal(|ui| {
-            let (rect, arrow) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::click());
-            let _ = rect;
+            let (_, arrow) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::click());
             egui::collapsing_header::paint_default_icon(ui, if expanded { 1.0 } else { 0.0 }, &arrow);
             let name = ui.add(egui::Label::new(RichText::new(&g.group.name).strong().size(15.0)).sense(egui::Sense::click()));
             if arrow.clicked() || name.clicked() {
@@ -941,7 +990,7 @@ fn apply(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64, act: Ac
             let Some(name) = st.data.as_ref().and_then(|d| d.groups.iter().find(|g| g.group.id == id)).map(|g| g.group.name.clone()) else { return };
             st.delete = Some(DeleteDlg { group: true, id, name });
         }
-        Act::Generate => generate_scans(st, cx, pid),
+        Act::Generate => generate_scans(st, cx, ctx, pid),
         Act::Import(flows) => open_import(st, cx, pid, flows),
         Act::BulkDelete(flows) => {
             let Some(data) = &st.data else { return };
@@ -955,11 +1004,37 @@ fn apply(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64, act: Ac
     }
 }
 
-/// Generate Service Scans: runs the generator with its defaults (timing 4), shows the
-/// checklist tab and scrolls to the "Nmap Script Scan" group.
-fn generate_scans(st: &mut State, cx: &mut AppCtx, pid: i64) {
+/// Generate Service Scans: runs the generator with its defaults (timing 4) on a blocking task
+/// (it reads every host and service), then shows the checklist tab and scrolls to the
+/// "Nmap Script Scan" group (see `poll_scan`).
+fn generate_scans(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64) {
     st.tab = Tab::Checklist;
-    match script_scanner::generate_service_scans(&cx.conn, pid, &[], "") {
+    if st.scan_rx.is_some() {
+        return; // one generation at a time
+    }
+    let (tx, rx) = mpsc::channel();
+    let (db_file, ctx) = (cx.paths.db_file(), ctx.clone());
+    cx.rt.spawn_blocking(move || {
+        let r = rustabars::db::open(&db_file).and_then(|c| script_scanner::generate_service_scans(&c, pid, &[], ""));
+        let _ = tx.send(r);
+        ctx.request_repaint();
+    });
+    st.scan_rx = Some(rx);
+}
+
+fn poll_scan(st: &mut State, cx: &mut AppCtx) {
+    let Some(rx) = &st.scan_rx else { return };
+    let res = match rx.try_recv() {
+        Ok(r) => r,
+        Err(mpsc::TryRecvError::Empty) => return,
+        Err(mpsc::TryRecvError::Disconnected) => Err(anyhow::anyhow!("generation stopped unexpectedly")),
+    };
+    st.scan_rx = None;
+    finish_scan(st, cx, res);
+}
+
+fn finish_scan(st: &mut State, cx: &mut AppCtx, res: Result<script_scanner::ScanResult>) {
+    match res {
         Ok(res) => {
             cx.generation += 1;
             if res.group_id != 0 {
@@ -998,7 +1073,7 @@ fn load_picks(c: &Connection, pid: i64) -> Result<Vec<Pick>> {
 
 // ------------------------------------------------------------------ flows tab
 
-fn flows_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
+fn flows_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Context, pid: i64) {
     let Some(data) = &st.data else { return };
     let mut acts: Vec<Act> = Vec::new();
     let mut nav: Option<Nav> = None;
@@ -1041,15 +1116,7 @@ fn flows_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         st.flow_delete = Some(id);
     }
     for act in acts {
-        match act {
-            Act::Import(flows) => open_import(st, cx, st.pid.unwrap_or(0), flows),
-            Act::BulkDelete(_) => {
-                if let Some(data) = &st.data {
-                    st.bulk = Some((BulkDelete::new("Delete Flows", data.flows.iter().map(|f| f.flow.id).collect(), BulkKind::Flows), true));
-                }
-            }
-            _ => {}
-        }
+        apply(st, cx, ctx, pid, act);
     }
 }
 
@@ -1104,6 +1171,7 @@ fn open_import(st: &mut State, cx: &mut AppCtx, pid: i64, flows_kind: bool) {
         let templates = if flows_kind {
             flows::list(&cx.conn, None)?
                 .into_iter()
+                .filter(|f| f.is_template)
                 .map(|f| Template { id: f.id, name: f.name, description: f.description.unwrap_or_default(), items: None })
                 .collect()
         } else {
@@ -1169,6 +1237,8 @@ fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     if let Some(rx) = &m.rx {
         match rx.try_recv() {
             Ok(Ok(h)) => {
+                (m.tags_all, m.domains) = tag_and_domain_sets(&h);
+                m.view = HostView::default();
                 m.hosts = Some(h);
                 m.rx = None;
             }
@@ -1276,12 +1346,6 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
     if hosts.is_empty() && !loading {
         return;
     }
-    let tags_all: Vec<String> = {
-        let mut t: Vec<String> = hosts.iter().flat_map(|h| h.tags.iter().cloned()).collect::<HashSet<_>>().into_iter().collect();
-        t.sort();
-        t
-    };
-
     // Target by tags.
     ui.add_space(8.0);
     ui.label(RichText::new("Target by tags (hosts matching any selected tag)").strong());
@@ -1291,7 +1355,7 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
         ui.set_width(ui.available_width());
         egui::ScrollArea::vertical().id_salt("exec_tags").max_height(96.0).auto_shrink([false, true]).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for tag in &tags_all {
+                for tag in &m.tags_all {
                     let mut on = tags.contains(tag);
                     if ui.checkbox(&mut on, tag).changed() {
                         if on {
@@ -1301,7 +1365,7 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
                         }
                     }
                 }
-                if tags_all.is_empty() && !loading {
+                if m.tags_all.is_empty() && !loading {
                     ui.weak("No tags on hosts yet (run discovery first)");
                 }
             });
@@ -1314,21 +1378,16 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
 
     // Target hosts.
     ui.add_space(8.0);
-    let domains: Vec<String> = {
-        let mut d: Vec<String> = hosts.iter().filter_map(|h| h.domain.clone()).collect::<HashSet<_>>().into_iter().collect();
-        d.sort();
-        d
-    };
-    let shown = shown_hosts(hosts, &tags, &m.domain, "");
+    m.view.update(hosts, &tags, &m.domain, &m.search);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("Target Hosts ({})", shown.len())).strong());
-        if !domains.is_empty() {
+        ui.label(RichText::new(format!("Target Hosts ({})", m.view.list_len)).strong());
+        if !m.domains.is_empty() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 egui::ComboBox::from_id_salt("exec_domain")
                     .selected_text(if m.domain.is_empty() { "Domain: All".to_string() } else { m.domain.clone() })
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut m.domain, String::new(), "Domain: All");
-                        for d in &domains {
+                        for d in &m.domains {
                             ui.selectable_value(&mut m.domain, d.clone(), d);
                         }
                     });
@@ -1341,23 +1400,25 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
             ui.label("Loading hosts...");
         });
     }
-    // The domain may have changed in the combo above.
-    let shown = shown_hosts(hosts, &tags, &m.domain, &m.search);
-    let shown_ids: Vec<i64> = shown.iter().map(|h| h.id).collect();
     let key = target_var_key(&m.item.variables);
     let mut changed = false;
     ui.horizontal(|ui| {
         ui.add(egui::TextEdit::singleline(&mut m.search).hint_text("Search targets...").desired_width(ui.available_width() - 130.0));
+        // The domain and search may have changed above; Select All / Clear act on what is shown.
+        m.view.update(hosts, &tags, &m.domain, &m.search);
         if ui.small_button("Select All").clicked() {
-            select_shown(&mut m.selected, &shown_ids);
+            let ids: Vec<i64> = m.view.shown.iter().map(|&i| hosts[i].id).collect();
+            select_shown(&mut m.selected, &ids);
             changed = true;
         }
         if ui.small_button("Clear").clicked() {
-            clear_shown(&mut m.selected, &shown_ids);
+            let ids: Vec<i64> = m.view.shown.iter().map(|&i| hosts[i].id).collect();
+            clear_shown(&mut m.selected, &ids);
             changed = true;
         }
     });
-    let shown = shown_hosts(hosts, &tags, &m.domain, &m.search);
+    m.view.update(hosts, &tags, &m.domain, &m.search);
+    let shown = &m.view.shown;
     egui::Frame::new().fill(ui.visuals().extreme_bg_color).corner_radius(6.0).inner_margin(6.0).show(ui, |ui| {
         ui.set_width(ui.available_width());
         if shown.is_empty() && !loading {
@@ -1368,7 +1429,8 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
             HOST_ROW_H,
             shown.len(),
             |ui, range| {
-                for h in &shown[range] {
+                for &i in &shown[range] {
+                    let h = &hosts[i];
                     ui.horizontal(|ui| {
                         let mut on = m.selected.contains(&h.id);
                         let label = format!("{} ({})", h.display, h.ip);
@@ -1391,7 +1453,7 @@ fn exec_body(ui: &mut egui::Ui, m: &mut ExecModal) {
     if changed {
         inject_target(&mut m.vars, &key, hosts, &m.selected);
     }
-    if shown.len() != hosts.len() && (!tags.is_empty() || !m.domain.is_empty()) {
+    if m.view.shown.len() != hosts.len() && (!tags.is_empty() || !m.domain.is_empty()) {
         ui.weak("Showing only hosts matching selected filter(s).");
     }
     ui.weak("Selected IPs will be injected into the 'target' variable by default.");
@@ -1687,6 +1749,19 @@ mod tests {
         assert!(st.rx.is_some() || !st.reload);
     }
 
+    /// Starts the generation (blocking task) and polls like the screen does.
+    fn generate_and_wait(st: &mut State, cx: &mut AppCtx, pid: i64) {
+        generate_scans(st, cx, &egui::Context::default(), pid);
+        for _ in 0..400 {
+            poll_scan(st, cx);
+            if st.scan_rx.is_none() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("generation did not finish");
+    }
+
     #[test]
     fn generate_service_scans_action() {
         let (mut cx, _rt, _root) = test_cx("scans");
@@ -1696,7 +1771,7 @@ mod tests {
         hl::add_service(&cx.conn, h, &json!({"port": 9999, "name": "weird"})).unwrap();
         let mut st = State { tab: Tab::Flows, ..Default::default() };
         let before = cx.generation;
-        generate_scans(&mut st, &mut cx, pid);
+        generate_and_wait(&mut st, &mut cx, pid);
         assert_eq!(st.tab, Tab::Checklist);
         assert!(st.scroll_to.is_some());
         assert_eq!(cx.generation, before + 1);
@@ -1706,7 +1781,7 @@ mod tests {
         let (mut cx, _rt, _root) = test_cx("scans-empty");
         let (pid, _, _) = project(&cx);
         let mut st = State::default();
-        generate_scans(&mut st, &mut cx, pid);
+        generate_and_wait(&mut st, &mut cx, pid);
         assert!(st.scroll_to.is_none());
         assert!(cx.toasts.last().unwrap().contains("Created 0 Service Scan items"));
     }
@@ -1929,7 +2004,7 @@ mod tests {
             p(2, "beta", "10.0.0.2", Some("lab"), &[]),
             p(3, "Gamma", "10.0.0.30", Some("corp"), &["web"]),
         ];
-        let ids = |v: Vec<&Pick>| v.iter().map(|h| h.id).collect::<Vec<_>>();
+        let ids = |v: Vec<usize>| v.iter().map(|&i| hosts[i].id).collect::<Vec<_>>();
         assert_eq!(ids(shown_hosts(&hosts, &[], "", "")), [1, 2, 3]);
         assert_eq!(ids(shown_hosts(&hosts, &[], "corp", "")), [1, 3]);
         assert_eq!(ids(shown_hosts(&hosts, &[], "", "GAM")), [3], "search matches the display name, case-insensitive");
@@ -2080,16 +2155,92 @@ mod tests {
     }
 
     #[test]
-    fn script_scan_item_for_host_exists_for_engine() {
-        // The Script Scan button (hosts.rs) relies on these two lib calls.
-        let (cx, _rt, _root) = test_cx("scan");
+    fn f30_escape_closes_the_execute_modal() {
+        let (mut cx, _rt, _root) = test_cx("esc");
+        let (pid, _, i) = project(&cx);
+        cx.nav = Nav::Project(pid);
+        let mut st = State::default();
+        loaded(&mut st, &mut cx);
+        apply(&mut st, &mut cx, &egui::Context::default(), pid, Act::Configure(i));
+        let ctx = egui::Context::default();
+        let run = |st: &mut State, cx: &mut AppCtx, esc: bool| {
+            let mut input = egui::RawInput::default();
+            if esc {
+                input.events.push(egui::Event::Key {
+                    key: egui::Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+            let mut out = ctx.run_ui(input, |ui| show(st, cx, ui));
+            out.textures_delta.clear();
+        };
+        run(&mut st, &mut cx, false);
+        run(&mut st, &mut cx, false);
+        assert!(st.exec.is_some());
+        run(&mut st, &mut cx, true);
+        assert!(st.exec.is_none(), "Escape closes the modal");
+    }
+
+    #[test]
+    fn selection_is_pruned_on_reload_and_reset_on_remount() {
+        let (mut cx, _rt, _root) = test_cx("prune");
+        let (pid, _, i) = project(&cx);
+        cx.nav = Nav::Project(pid);
+        let mut st = State::default();
+        loaded(&mut st, &mut cx);
+        st.selected = vec![i, 9999];
+        cx.generation += 1;
+        for _ in 0..200 {
+            frames(&mut st, &mut cx, 1);
+            if st.data_gen == cx.generation {
+                break;
+            }
+        }
+        assert_eq!(st.selected, [i], "unknown ids are dropped");
+        // Another screen drawn in between, then the same project again: fresh mount.
+        st.tab = Tab::Variables;
+        st.selected = vec![i];
+        let ctx = egui::Context::default();
+        for _ in 0..3 {
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(&mut st, &mut cx, ui));
+            out.textures_delta.clear();
+        }
+        for _ in 0..3 {
+            let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+            out.textures_delta.clear();
+        }
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(&mut st, &mut cx, ui));
+        out.textures_delta.clear();
+        assert!(st.selected.is_empty() && st.tab == Tab::Checklist, "fresh mount");
+    }
+
+    #[test]
+    fn flow_import_lists_only_templates() {
+        let (mut cx, _rt, _root) = test_cx("flowtpl");
         let (pid, _, _) = project(&cx);
-        let h = cx.conn.execute("INSERT INTO hosts (project_id, ip_address) VALUES (?1, '10.0.0.5')", [pid]).map(|_| cx.conn.last_insert_rowid()).unwrap();
-        hl::add_service(&cx.conn, h, &json!({"port": 22, "name": "ssh"})).unwrap();
-        let item = script_scanner::host_script_scan_item(&cx.conn, pid).unwrap();
-        let (proj, cmd) = script_scanner::host_script_scan_command(&cx.conn, h, None, 4, "").unwrap();
-        assert_eq!(proj, pid);
-        assert!(cmd.starts_with("nmap -sV --script ") && cmd.contains("-p 22 10.0.0.5 -T4"), "{cmd}");
-        assert!(item > 0);
+        flows::create(&cx.conn, None, &json!({"name": "Tpl", "is_template": true, "steps": []})).unwrap();
+        flows::create(&cx.conn, None, &json!({"name": "NotTpl", "steps": []})).unwrap();
+        let mut st = State::default();
+        open_import(&mut st, &mut cx, pid, true);
+        let names: Vec<_> = st.import.as_ref().unwrap().templates.iter().map(|t| t.name.as_str()).collect();
+        assert_eq!(names, ["Tpl"]);
+    }
+
+    #[test]
+    fn host_view_caches_until_inputs_change() {
+        let hosts = vec![p(1, "a", "10.0.0.1", Some("corp"), &["web"]), p(2, "b", "10.0.0.2", None, &[])];
+        let (tags, domains) = tag_and_domain_sets(&hosts);
+        assert_eq!((tags, domains), (vec!["web".to_string()], vec!["corp".to_string()]));
+        let mut v = HostView::default();
+        v.update(&hosts, &[], "", "");
+        assert_eq!((v.list_len, v.shown.clone()), (2, vec![0, 1]));
+        // Same inputs: the cache is kept even if the list were different.
+        v.update(&hosts[..1], &[], "", "");
+        assert_eq!(v.shown, [0, 1]);
+        v.update(&hosts, &[], "", "b");
+        assert_eq!((v.list_len, v.shown.clone()), (2, vec![1]));
     }
 }
