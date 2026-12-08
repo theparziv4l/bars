@@ -113,7 +113,7 @@ fn poll_generation(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             match result {
                 Ok(path) => {
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    cx.toasts.push(format!("Report generated: {name}"));
+                    cx.info(format!("Report generated: {name}"));
                     st.loaded = None; // re-list
                 }
                 Err(e) => cx.toasts.push(format!("Failed to generate report: {e}")),
@@ -250,7 +250,7 @@ fn show_picker(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             let src = src.clone();
             st.picker = None;
             match copy_report(&src, &dst) {
-                Ok(()) => cx.toasts.push(format!("Report saved to {}", dst.display())),
+                Ok(()) => cx.info(format!("Report saved to {}", dst.display())),
                 Err(e) => cx.toasts.push(format!("Failed to save report: {e:#}")),
             }
         }
