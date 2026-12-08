@@ -292,6 +292,7 @@ impl FilePicker {
     }
 
     /// Pick a directory.
+    #[allow(dead_code)] // no screen picks folders yet
     pub fn folder(start: PathBuf) -> Self {
         Self::new(Mode::Folder, start, "")
     }

@@ -1,5 +1,3 @@
-// Screens are filled in Phase 5; remove this allow in close-out (Task 40).
-#[allow(dead_code)]
 mod ui;
 
 use eframe::egui;

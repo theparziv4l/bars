@@ -18,7 +18,6 @@ use std::sync::mpsc;
 
 const ACCENT: Color32 = Color32::from_rgb(96, 165, 250);
 const PURPLE: Color32 = Color32::from_rgb(192, 132, 252);
-const OK: Color32 = Color32::from_rgb(74, 222, 128);
 
 // ------------------------------------------------------------------ pure logic
 

@@ -301,7 +301,9 @@ fn log_card(ui: &mut egui::Ui, hit: &LogHit, hl: Option<&Regex>, expanded: &mut 
     egui::Frame::new().fill(ui.visuals().faint_bg_color).inner_margin(8.0).corner_radius(4.0).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.weak(format!("Execution #{}", hit.execution_id));
+            if ui.link(format!("Execution #{}", hit.execution_id)).clicked() {
+                *nav = Nav::Execution(hit.execution_id);
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match hit.host_id {
                 Some(id) => host_link(ui, id, nav),
                 None => {

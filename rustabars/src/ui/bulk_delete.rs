@@ -17,6 +17,8 @@ use std::sync::mpsc;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BulkKind {
     /// Checklist item ids (no children).
+    // Not opened by any screen yet (the project bulk bar deletes items itself); kept for parity.
+    #[allow(dead_code)]
     ChecklistItems,
     /// Checklist group ids; a project group shows its items as children.
     ChecklistGroups,
