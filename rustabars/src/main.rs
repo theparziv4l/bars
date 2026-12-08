@@ -43,7 +43,12 @@ impl eframe::App for App {
             egui::Panel::bottom("toasts").show(ui, |ui| {
                 let mut dismiss = false;
                 for t in &self.cx.toasts {
-                    ui.colored_label(egui::Color32::LIGHT_RED, t);
+                    let color = if t.starts_with(ui::INFO_PREFIX) {
+                        egui::Color32::LIGHT_GREEN
+                    } else {
+                        egui::Color32::LIGHT_RED
+                    };
+                    ui.colored_label(color, t);
                 }
                 if ui.button("Dismiss").clicked() {
                     dismiss = true;
@@ -68,6 +73,8 @@ fn main() -> anyhow::Result<()> {
     exec::run::startup_sweep(&conn)?;
 
     let rt = tokio::runtime::Runtime::new()?;
+    // Engine::new picks up this runtime instead of building its own.
+    let _guard = rt.enter();
     let bus = events::bus();
     let engine = exec::run::Engine::new(paths.clone(), bus.clone());
     let (tx, rx) = mpsc::channel();
