@@ -1,0 +1,1946 @@
+[
+{
+"input": {
+"id": "whole_match_no_groups",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"ports": "\\d+/(?:tcp|udp)\\s+open"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "ports",
+"value": [
+"22/tcp   open",
+"80/tcp   open",
+"5353/udp open"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"ports": {
+"value": [
+"22/tcp   open",
+"80/tcp   open",
+"5353/udp open"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "one_group",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"open_ports": "(\\d+)/tcp\\s+open"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "open_ports",
+"value": [
+"22",
+"80"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"open_ports": {
+"value": [
+"22",
+"80"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "two_groups_first_nonempty",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"p": "(\\d+)/(tcp|udp)\\s+open"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "p",
+"value": [
+"22",
+"80",
+"5353"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"p": {
+"value": [
+"22",
+"80",
+"5353"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "three_groups",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"svc": "(\\d+)/(tcp|udp)\\s+open\\s+(\\S+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "svc",
+"value": [
+"22",
+"80",
+"5353"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"svc": {
+"value": [
+"22",
+"80",
+"5353"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "optional_group_unmatched_first",
+"stdout": "a1\nb2\n",
+"output_regex": {
+"m": "(x)?(\\w)(\\d)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "m",
+"value": [
+"a",
+"b"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"m": {
+"value": [
+"a",
+"b"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "first_group_empty_second_set",
+"stdout": "k=v\nk=\n",
+"output_regex": {
+"m": "(z*)=(\\w*)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "m",
+"value": [
+"v",
+""
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"m": {
+"value": [
+"v",
+""
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "all_groups_empty",
+"stdout": "abc\n",
+"output_regex": {
+"m": "(z*)(y*)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "m",
+"value": [
+"",
+"",
+"",
+"",
+""
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"m": {
+"value": [
+"",
+"",
+"",
+"",
+""
+],
+"data_type": "list",
+"match_count": 5
+}
+}
+}
+},
+{
+"input": {
+"id": "nested_groups",
+"stdout": "id: ab12\n",
+"output_regex": {
+"m": "((a)(b))(\\d+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "m",
+"value": [
+"ab"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"m": {
+"value": [
+"ab"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "case_insensitive_default",
+"stdout": "ERROR one\nerror two\nError three\n",
+"output_regex": {
+"e": "error (\\w+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "e",
+"value": [
+"one",
+"two",
+"three"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"e": {
+"value": [
+"one",
+"two",
+"three"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "multiline_anchors",
+"stdout": "alpha\nbeta\ngamma\n",
+"output_regex": {
+"starts": "^(\\w)",
+"ends": "(\\w)$"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "starts",
+"value": [
+"a",
+"b",
+"g"
+],
+"data_type": "list"
+},
+{
+"key": "ends",
+"value": [
+"a",
+"a",
+"a"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"starts": {
+"value": [
+"a",
+"b",
+"g"
+],
+"data_type": "list",
+"match_count": 3
+},
+"ends": {
+"value": [
+"a",
+"a",
+"a"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "dollar_before_newline",
+"stdout": "a b\nc d\n",
+"output_regex": {
+"last": "(\\w)$"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "last",
+"value": [
+"b",
+"d"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"last": {
+"value": [
+"b",
+"d"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "dot_excludes_newline",
+"stdout": "one\ntwo\n",
+"output_regex": {
+"d": "(o.*)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "d",
+"value": [
+"one",
+"o"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"d": {
+"value": [
+"one",
+"o"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "no_match_key_omitted",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"none": "zzz(\\d+)",
+"ok": "report for (\\S+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "ok",
+"value": [
+"web01.example.test"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"ok": {
+"value": [
+"web01.example.test"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "all_no_match",
+"stdout": "nothing here\n",
+"output_regex": {
+"a": "\\d+",
+"b": "xyz"
+},
+"commands": {}
+},
+"output": {
+"extracted": [],
+"parsed_output": {}
+}
+},
+{
+"input": {
+"id": "key_order_preserved",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"zeta": "(ssh)",
+"alpha": "(http)",
+"mid": "(nginx)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "zeta",
+"value": [
+"ssh",
+"SSH"
+],
+"data_type": "list"
+},
+{
+"key": "alpha",
+"value": [
+"http",
+"http",
+"http"
+],
+"data_type": "list"
+},
+{
+"key": "mid",
+"value": [
+"nginx"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"zeta": {
+"value": [
+"ssh",
+"SSH"
+],
+"data_type": "list",
+"match_count": 2
+},
+"alpha": {
+"value": [
+"http",
+"http",
+"http"
+],
+"data_type": "list",
+"match_count": 3
+},
+"mid": {
+"value": [
+"nginx"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "ansi_stripped_before_regex",
+"stdout": "\u001b[32mport 80\u001b[0m open\n\u001b[1;31mport 443\u001b[0m closed\n\u001b]0;title\u0007done\n",
+"output_regex": {
+"p": "port (\\d+)$",
+"q": "port (\\d+) open",
+"d": "^(done)$"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "q",
+"value": [
+"80"
+],
+"data_type": "list"
+},
+{
+"key": "d",
+"value": [
+"done"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"q": {
+"value": [
+"80"
+],
+"data_type": "list",
+"match_count": 1
+},
+"d": {
+"value": [
+"done"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "ansi_osc",
+"stdout": "\u001b]0;title\u0007hello\n",
+"output_regex": {
+"h": "^(hello)$"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "h",
+"value": [
+"hello"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"h": {
+"value": [
+"hello"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "credentials",
+"stdout": "user=alice pass=Secret1\nUSER: Bob  PWD: hunter2\nlogin admin\n",
+"output_regex": {
+"u": "(?:user(?:name)?|login)[\\s:=]+(\\S+)",
+"p": "(?:pass(?:word)?|pwd)[\\s:=]+(\\S+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "u",
+"value": [
+"alice",
+"Bob",
+"admin"
+],
+"data_type": "list"
+},
+{
+"key": "p",
+"value": [
+"Secret1",
+"hunter2"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"u": {
+"value": [
+"alice",
+"Bob",
+"admin"
+],
+"data_type": "list",
+"match_count": 3
+},
+"p": {
+"value": [
+"Secret1",
+"hunter2"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "url_pattern",
+"stdout": "see https://a.test/x?y=1 and http://b.test/z.\n",
+"output_regex": {
+"urls": "https?://[^\\s<>\\\"']+"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "urls",
+"value": [
+"https://a.test/x?y=1",
+"http://b.test/z."
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"urls": {
+"value": [
+"https://a.test/x?y=1",
+"http://b.test/z."
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "empty_match_digits_star",
+"stdout": "ab12cd3\n",
+"output_regex": {
+"n": "\\d*"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": [
+"",
+"",
+"12",
+"",
+"",
+"3",
+"",
+""
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"n": {
+"value": [
+"",
+"",
+"12",
+"",
+"",
+"3",
+"",
+""
+],
+"data_type": "list",
+"match_count": 8
+}
+}
+}
+},
+{
+"input": {
+"id": "empty_match_optional",
+"stdout": "abc\n",
+"output_regex": {
+"n": "x?"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": [
+"",
+"",
+"",
+"",
+""
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"n": {
+"value": [
+"",
+"",
+"",
+"",
+""
+],
+"data_type": "list",
+"match_count": 5
+}
+}
+}
+},
+{
+"input": {
+"id": "empty_match_anchor_line",
+"stdout": "a\n\nb\n",
+"output_regex": {
+"n": "^$"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": [
+"",
+""
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"n": {
+"value": [
+"",
+""
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "empty_input",
+"stdout": "",
+"output_regex": {
+"a": "\\w+",
+"b": "x*"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "b",
+"value": [
+""
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"b": {
+"value": [
+""
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "unicode_text",
+"stdout": "na\u00efve caf\u00e9 12\n\u03a3\u03af\u03c3\u03c5\u03c6\u03bf\u03c2 \u00df stra\u00dfe\n\u65e5\u672c\u8a9e 123\n",
+"output_regex": {
+"words": "(\\w+)",
+"num": "(\\d+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "words",
+"value": [
+"na\u00efve",
+"caf\u00e9",
+"12",
+"\u03a3\u03af\u03c3\u03c5\u03c6\u03bf\u03c2",
+"\u00df",
+"stra\u00dfe",
+"\u65e5\u672c\u8a9e",
+"123"
+],
+"data_type": "list"
+},
+{
+"key": "num",
+"value": [
+"12",
+"123"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"words": {
+"value": [
+"na\u00efve",
+"caf\u00e9",
+"12",
+"\u03a3\u03af\u03c3\u03c5\u03c6\u03bf\u03c2",
+"\u00df",
+"stra\u00dfe",
+"\u65e5\u672c\u8a9e",
+"123"
+],
+"data_type": "list",
+"match_count": 8
+},
+"num": {
+"value": [
+"12",
+"123"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "unicode_case_fold",
+"stdout": "STRASSE Stra\u00dfe\n",
+"output_regex": {
+"s": "(stra\\w+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "s",
+"value": [
+"STRASSE",
+"Stra\u00dfe"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"s": {
+"value": [
+"STRASSE",
+"Stra\u00dfe"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "crlf_text",
+"stdout": "one\r\ntwo\r\n",
+"output_regex": {
+"w": "(\\w+)$",
+"all": "(\\w+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "all",
+"value": [
+"one",
+"two"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"all": {
+"value": [
+"one",
+"two"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "no_trailing_newline",
+"stdout": "first line\nsecond 42\nlast 7",
+"output_regex": {
+"n": "(\\d+)$",
+"w": "^(\\w+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": [
+"42",
+"7"
+],
+"data_type": "list"
+},
+{
+"key": "w",
+"value": [
+"first",
+"second",
+"last"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"n": {
+"value": [
+"42",
+"7"
+],
+"data_type": "list",
+"match_count": 2
+},
+"w": {
+"value": [
+"first",
+"second",
+"last"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "repeat_group_last_wins",
+"stdout": "abcd\n",
+"output_regex": {
+"g": "(?:(\\w))+"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "g",
+"value": [
+"d"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"g": {
+"value": [
+"d"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "alternation_groups",
+"stdout": "foo=1 bar=2\n",
+"output_regex": {
+"m": "(foo)=(\\d)|(bar)=(\\d)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "m",
+"value": [
+"foo",
+"bar"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"m": {
+"value": [
+"foo",
+"bar"
+],
+"data_type": "list",
+"match_count": 2
+}
+}
+}
+},
+{
+"input": {
+"id": "lazy_and_classes",
+"stdout": "<a><bb><ccc>\n",
+"output_regex": {
+"tags": "<(.+?)>"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "tags",
+"value": [
+"a",
+"bb",
+"ccc"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"tags": {
+"value": [
+"a",
+"bb",
+"ccc"
+],
+"data_type": "list",
+"match_count": 3
+}
+}
+}
+},
+{
+"input": {
+"id": "escapes",
+"stdout": "tab\there\n",
+"output_regex": {
+"t": "(\\w+)\\t(\\w+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "t",
+"value": [
+"tab"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"t": {
+"value": [
+"tab"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "mixed_cmd_and_regex",
+"stdout": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for web01.example.test (10.0.0.5)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 8.9\n80/tcp   open  http    nginx 1.18\n443/tcp  closed https\n5353/udp open  mdns\nService Info: OS: Linux\n",
+"output_regex": {
+"ports": "(\\d+)/tcp\\s+open",
+"lines": "cmd:count"
+},
+"commands": {
+"count": {
+"exit_code": 0,
+"stdout": "8\n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "ports",
+"value": [
+"22",
+"80"
+],
+"data_type": "list"
+},
+{
+"key": "lines",
+"value": "8",
+"data_type": "int"
+}
+],
+"parsed_output": {
+"ports": {
+"value": [
+"22",
+"80"
+],
+"data_type": "list",
+"match_count": 2
+},
+"lines": {
+"value": "8",
+"data_type": "int",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_int",
+"stdout": "x",
+"output_regex": {
+"n": "cmd:num"
+},
+"commands": {
+"num": {
+"exit_code": 0,
+"stdout": "  42\n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": "42",
+"data_type": "int"
+}
+],
+"parsed_output": {
+"n": {
+"value": "42",
+"data_type": "int",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_float",
+"stdout": "x",
+"output_regex": {
+"n": "cmd:flt"
+},
+"commands": {
+"flt": {
+"exit_code": 0,
+"stdout": "1.50\n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": "1.50",
+"data_type": "float"
+}
+],
+"parsed_output": {
+"n": {
+"value": "1.50",
+"data_type": "float",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_string",
+"stdout": "x",
+"output_regex": {
+"n": "cmd:str"
+},
+"commands": {
+"str": {
+"exit_code": 0,
+"stdout": "hello world\n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": "hello world",
+"data_type": "string"
+}
+],
+"parsed_output": {
+"n": {
+"value": "hello world",
+"data_type": "string",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_empty_stdout",
+"stdout": "x",
+"output_regex": {
+"n": "cmd:empty"
+},
+"commands": {
+"empty": {
+"exit_code": 0,
+"stdout": "",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": "",
+"data_type": "string"
+}
+],
+"parsed_output": {
+"n": {
+"value": "",
+"data_type": "string",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_whitespace_only",
+"stdout": "x",
+"output_regex": {
+"n": "cmd:ws"
+},
+"commands": {
+"ws": {
+"exit_code": 0,
+"stdout": " \n\t \n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "n",
+"value": "",
+"data_type": "string"
+}
+],
+"parsed_output": {
+"n": {
+"value": "",
+"data_type": "string",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_gets_stdin_raw_ansi",
+"stdout": "\u001b[31mred\u001b[0m\nline2\n",
+"output_regex": {
+"echo": "cmd:cat"
+},
+"commands": {
+"cat": {
+"exit_code": 0,
+"stdout": "{stdin}",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "echo",
+"value": "\u001b[31mred\u001b[0m\nline2",
+"data_type": "string"
+}
+],
+"parsed_output": {
+"echo": {
+"value": "\u001b[31mred\u001b[0m\nline2",
+"data_type": "string",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_failure_is_error",
+"stdout": "out",
+"output_regex": {
+"k": "cmd:false"
+},
+"commands": {
+"false": {
+"exit_code": 1,
+"stdout": "",
+"stderr": "boom\n"
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": "Extraction Failed: boom",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"k": {
+"value": "Extraction Failed: boom",
+"data_type": "error",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_failure_empty_stderr",
+"stdout": "out",
+"output_regex": {
+"k": "cmd:fail"
+},
+"commands": {
+"fail": {
+"exit_code": 2,
+"stdout": "ignored",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": "Extraction Failed: ",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"k": {
+"value": "Extraction Failed: ",
+"data_type": "error",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_failure_stdout_ignored",
+"stdout": "out",
+"output_regex": {
+"k": "cmd:partial"
+},
+"commands": {
+"partial": {
+"exit_code": 3,
+"stdout": "partial output\n",
+"stderr": "  bad thing  \n"
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": "Extraction Failed: bad thing",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"k": {
+"value": "Extraction Failed: bad thing",
+"data_type": "error",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_unknown_command",
+"stdout": "out",
+"output_regex": {
+"k": "cmd:nope --x"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": "Extraction Failed: sh: 1: nope --x: not found",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"k": {
+"value": "Extraction Failed: sh: 1: nope --x: not found",
+"data_type": "error",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_prefix_empty_command",
+"stdout": "out",
+"output_regex": {
+"k": "cmd:"
+},
+"commands": {
+"": {
+"exit_code": 0,
+"stdout": "ran\n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": "ran",
+"data_type": "string"
+}
+],
+"parsed_output": {
+"k": {
+"value": "ran",
+"data_type": "string",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_success_text_starts_extraction_failed",
+"stdout": "out",
+"output_regex": {
+"k": "cmd:sneaky"
+},
+"commands": {
+"sneaky": {
+"exit_code": 0,
+"stdout": "Extraction Failed: not really\n",
+"stderr": ""
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": "Extraction Failed: not really",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"k": {
+"value": "Extraction Failed: not really",
+"data_type": "error",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_prefix_case_sensitive",
+"stdout": "CMD:x",
+"output_regex": {
+"k": "CMD:(\\w)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "k",
+"value": [
+"x"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"k": {
+"value": [
+"x"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "cmd_failure_keeps_other_keys",
+"stdout": "port 80\n",
+"output_regex": {
+"bad": "cmd:false",
+"good": "port (\\d+)"
+},
+"commands": {
+"false": {
+"exit_code": 1,
+"stdout": "",
+"stderr": "nope"
+}
+}
+},
+"output": {
+"extracted": [
+{
+"key": "bad",
+"value": "Extraction Failed: nope",
+"data_type": "error"
+},
+{
+"key": "good",
+"value": [
+"80"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"bad": {
+"value": "Extraction Failed: nope",
+"data_type": "error",
+"match_count": 1
+},
+"good": {
+"value": [
+"80"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_only_loses_its_key",
+"stdout": "port 80 open",
+"output_regex": {
+"bad": "([",
+"good": "port (\\d+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "bad",
+"value": "Error: Invalid regex pattern: ([",
+"data_type": "error"
+},
+{
+"key": "good",
+"value": [
+"80"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"bad": {
+"value": "Error: Invalid regex pattern: ([",
+"data_type": "error",
+"match_count": 0
+},
+"good": {
+"value": [
+"80"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_unclosed_group",
+"stdout": "x",
+"output_regex": {
+"a": "(abc"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "a",
+"value": "Error: Invalid regex pattern: (abc",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"a": {
+"value": "Error: Invalid regex pattern: (abc",
+"data_type": "error",
+"match_count": 0
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_dangling_quantifier",
+"stdout": "x",
+"output_regex": {
+"a": "*abc",
+"b": "+"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "a",
+"value": "Error: Invalid regex pattern: *abc",
+"data_type": "error"
+},
+{
+"key": "b",
+"value": "Error: Invalid regex pattern: +",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"a": {
+"value": "Error: Invalid regex pattern: *abc",
+"data_type": "error",
+"match_count": 0
+},
+"b": {
+"value": "Error: Invalid regex pattern: +",
+"data_type": "error",
+"match_count": 0
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_bad_range",
+"stdout": "x",
+"output_regex": {
+"a": "[z-a]"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "a",
+"value": "Error: Invalid regex pattern: [z-a]",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"a": {
+"value": "Error: Invalid regex pattern: [z-a]",
+"data_type": "error",
+"match_count": 0
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_unterminated_class",
+"stdout": "x",
+"output_regex": {
+"a": "[abc"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "a",
+"value": "Error: Invalid regex pattern: [abc",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"a": {
+"value": "Error: Invalid regex pattern: [abc",
+"data_type": "error",
+"match_count": 0
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_trailing_backslash",
+"stdout": "x",
+"output_regex": {
+"a": "abc\\"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "a",
+"value": "Error: Invalid regex pattern: abc\\",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"a": {
+"value": "Error: Invalid regex pattern: abc\\",
+"data_type": "error",
+"match_count": 0
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_regex_error_value_text",
+"stdout": "x",
+"output_regex": {
+"p": "(?P<n"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "p",
+"value": "Error: Invalid regex pattern: (?P<n",
+"data_type": "error"
+}
+],
+"parsed_output": {
+"p": {
+"value": "Error: Invalid regex pattern: (?P<n",
+"data_type": "error",
+"match_count": 0
+}
+}
+}
+},
+{
+"input": {
+"id": "invalid_among_valid_order",
+"stdout": "a1\n",
+"output_regex": {
+"first": "(a)",
+"bad": "(",
+"last": "(\\d)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "first",
+"value": [
+"a"
+],
+"data_type": "list"
+},
+{
+"key": "bad",
+"value": "Error: Invalid regex pattern: (",
+"data_type": "error"
+},
+{
+"key": "last",
+"value": [
+"1"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"first": {
+"value": [
+"a"
+],
+"data_type": "list",
+"match_count": 1
+},
+"bad": {
+"value": "Error: Invalid regex pattern: (",
+"data_type": "error",
+"match_count": 0
+},
+"last": {
+"value": [
+"1"
+],
+"data_type": "list",
+"match_count": 1
+}
+}
+}
+},
+{
+"input": {
+"id": "numbers_as_values",
+"stdout": "count: 12\nratio: 1.5\nneg: -3\nsci: 1e5\nsp:  8 \n",
+"output_regex": {
+"all": "(-?[\\d.e]+)"
+},
+"commands": {}
+},
+"output": {
+"extracted": [
+{
+"key": "all",
+"value": [
+"12",
+"1.5",
+"e",
+"-3",
+"1e5",
+"8"
+],
+"data_type": "list"
+}
+],
+"parsed_output": {
+"all": {
+"value": [
+"12",
+"1.5",
+"e",
+"-3",
+"1e5",
+"8"
+],
+"data_type": "list",
+"match_count": 6
+}
+}
+}
+}
+]

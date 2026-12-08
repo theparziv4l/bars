@@ -1,0 +1,805 @@
+[
+{
+"input": {
+"id": "critical_and_warning",
+"stdout": "Starting scan\n  | smb-vuln-ms17-010: VULNERABLE\nFound CVE-2017-0143 on host\nanonymous login allowed\nPotentially risky method: PUT\nall fine here\n\nCVE-2020-1472 and CVE-2021-34527 in one line\nok done\n",
+"alert_patterns": {
+"critical": [
+"VULNERABLE",
+"CVE-\\d{4}-\\d+"
+],
+"warning": [
+"potentially risky",
+"Anonymous"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "VULNERABLE",
+"matched_text": "VULNERABLE",
+"line": "| smb-vuln-ms17-010: VULNERABLE",
+"evidence": "VULNERABLE"
+},
+{
+"severity": "critical",
+"pattern": "CVE-\\d{4}-\\d+",
+"matched_text": "CVE-2017-0143",
+"line": "Found CVE-2017-0143 on host",
+"evidence": "CVE-2017-0143"
+},
+{
+"severity": "warning",
+"pattern": "Anonymous",
+"matched_text": "anonymous",
+"line": "anonymous login allowed",
+"evidence": "anonymous"
+},
+{
+"severity": "warning",
+"pattern": "potentially risky",
+"matched_text": "Potentially risky",
+"line": "Potentially risky method: PUT",
+"evidence": "Potentially risky"
+},
+{
+"severity": "critical",
+"pattern": "CVE-\\d{4}-\\d+",
+"matched_text": "CVE-2020-1472",
+"line": "CVE-2020-1472 and CVE-2021-34527 in one line",
+"evidence": "CVE-2020-1472"
+},
+{
+"severity": "critical",
+"pattern": "CVE-\\d{4}-\\d+",
+"matched_text": "CVE-2021-34527",
+"line": "CVE-2020-1472 and CVE-2021-34527 in one line",
+"evidence": "CVE-2021-34527"
+}
+]
+},
+{
+"input": {
+"id": "severity_aliases",
+"stdout": "HIGH one\nmedium two\nLow three\nwarn four\nbogus five\nInfo six\nWARNING seven\n",
+"alert_patterns": {
+"HIGH": [
+"high"
+],
+"medium": [
+"medium"
+],
+"Low": [
+"low"
+],
+"warn": [
+"warn"
+],
+"bogus": [
+"bogus"
+],
+"Info": [
+"info"
+],
+" Warning ": [
+"warning"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "high",
+"matched_text": "HIGH",
+"line": "HIGH one",
+"evidence": "HIGH"
+},
+{
+"severity": "warning",
+"pattern": "medium",
+"matched_text": "medium",
+"line": "medium two",
+"evidence": "medium"
+},
+{
+"severity": "info",
+"pattern": "low",
+"matched_text": "Low",
+"line": "Low three",
+"evidence": "Low"
+},
+{
+"severity": "warning",
+"pattern": "warn",
+"matched_text": "warn",
+"line": "warn four",
+"evidence": "warn"
+},
+{
+"severity": "warning",
+"pattern": "bogus",
+"matched_text": "bogus",
+"line": "bogus five",
+"evidence": "bogus"
+},
+{
+"severity": "info",
+"pattern": "info",
+"matched_text": "Info",
+"line": "Info six",
+"evidence": "Info"
+},
+{
+"severity": "warning",
+"pattern": "warn",
+"matched_text": "WARN",
+"line": "WARNING seven",
+"evidence": "WARN"
+},
+{
+"severity": "warning",
+"pattern": "warning",
+"matched_text": "WARNING",
+"line": "WARNING seven",
+"evidence": "WARNING"
+}
+]
+},
+{
+"input": {
+"id": "dict_order_then_list_order",
+"stdout": "alpha beta\n",
+"alert_patterns": {
+"info": [
+"beta",
+"alpha"
+],
+"critical": [
+"alpha"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "beta",
+"matched_text": "beta",
+"line": "alpha beta",
+"evidence": "beta"
+},
+{
+"severity": "info",
+"pattern": "alpha",
+"matched_text": "alpha",
+"line": "alpha beta",
+"evidence": "alpha"
+},
+{
+"severity": "critical",
+"pattern": "alpha",
+"matched_text": "alpha",
+"line": "alpha beta",
+"evidence": "alpha"
+}
+]
+},
+{
+"input": {
+"id": "one_alert_per_match_in_line",
+"stdout": "a1 a2 a3\n",
+"alert_patterns": {
+"low": [
+"a\\d"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "a\\d",
+"matched_text": "a1",
+"line": "a1 a2 a3",
+"evidence": "a1"
+},
+{
+"severity": "info",
+"pattern": "a\\d",
+"matched_text": "a2",
+"line": "a1 a2 a3",
+"evidence": "a2"
+},
+{
+"severity": "info",
+"pattern": "a\\d",
+"matched_text": "a3",
+"line": "a1 a2 a3",
+"evidence": "a3"
+}
+]
+},
+{
+"input": {
+"id": "first_group_only",
+"stdout": "key=abc other=def\n",
+"alert_patterns": {
+"high": [
+"(\\w+)=(\\w+)"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "(\\w+)=(\\w+)",
+"matched_text": "key",
+"line": "key=abc other=def",
+"evidence": "key"
+},
+{
+"severity": "critical",
+"pattern": "(\\w+)=(\\w+)",
+"matched_text": "other",
+"line": "key=abc other=def",
+"evidence": "other"
+}
+]
+},
+{
+"input": {
+"id": "first_group_empty",
+"stdout": "abc\n",
+"alert_patterns": {
+"high": [
+"(x*)(b)"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "(x*)(b)",
+"matched_text": "",
+"line": "abc",
+"evidence": "abc"
+}
+]
+},
+{
+"input": {
+"id": "single_group",
+"stdout": "token: S3CR3T\n",
+"alert_patterns": {
+"critical": [
+"token: (\\w+)"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "token: (\\w+)",
+"matched_text": "S3CR3T",
+"line": "token: S3CR3T",
+"evidence": "S3CR3T"
+}
+]
+},
+{
+"input": {
+"id": "case_insensitive_flag",
+"stdout": "A VULNERABLE host\nA vulnerable host\n",
+"alert_patterns": {
+"critical": [
+"vulnerable"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "vulnerable",
+"matched_text": "VULNERABLE",
+"line": "A VULNERABLE host",
+"evidence": "VULNERABLE"
+},
+{
+"severity": "critical",
+"pattern": "vulnerable",
+"matched_text": "vulnerable",
+"line": "A vulnerable host",
+"evidence": "vulnerable"
+}
+]
+},
+{
+"input": {
+"id": "anchors_per_line_chunk",
+"stdout": "foo\nbar foo\nfoo bar\n",
+"alert_patterns": {
+"info": [
+"^foo",
+"foo$"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "^foo",
+"matched_text": "foo",
+"line": "foo",
+"evidence": "foo"
+},
+{
+"severity": "info",
+"pattern": "foo$",
+"matched_text": "foo",
+"line": "foo",
+"evidence": "foo"
+},
+{
+"severity": "info",
+"pattern": "foo$",
+"matched_text": "foo",
+"line": "bar foo",
+"evidence": "foo"
+},
+{
+"severity": "info",
+"pattern": "^foo",
+"matched_text": "foo",
+"line": "foo bar",
+"evidence": "foo"
+}
+]
+},
+{
+"input": {
+"id": "dollar_and_newline",
+"stdout": "end\n",
+"alert_patterns": {
+"info": [
+"end$",
+"end\\s"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "end$",
+"matched_text": "end",
+"line": "end",
+"evidence": "end"
+},
+{
+"severity": "info",
+"pattern": "end\\s",
+"matched_text": "end\n",
+"line": null,
+"evidence": "end\n"
+}
+]
+},
+{
+"input": {
+"id": "matched_text_spans_newline_line_none",
+"stdout": "ok\nfine\n",
+"alert_patterns": {
+"info": [
+"ok\\s"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "ok\\s",
+"matched_text": "ok\n",
+"line": null,
+"evidence": "ok\n"
+}
+]
+},
+{
+"input": {
+"id": "empty_match_first_line",
+"stdout": "text\n",
+"alert_patterns": {
+"info": [
+"x*"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "x*",
+"matched_text": "",
+"line": "text",
+"evidence": "text"
+},
+{
+"severity": "info",
+"pattern": "x*",
+"matched_text": "",
+"line": "text",
+"evidence": "text"
+},
+{
+"severity": "info",
+"pattern": "x*",
+"matched_text": "x",
+"line": "text",
+"evidence": "x"
+},
+{
+"severity": "info",
+"pattern": "x*",
+"matched_text": "",
+"line": "text",
+"evidence": "text"
+},
+{
+"severity": "info",
+"pattern": "x*",
+"matched_text": "",
+"line": "text",
+"evidence": "text"
+},
+{
+"severity": "info",
+"pattern": "x*",
+"matched_text": "",
+"line": "text",
+"evidence": "text"
+}
+]
+},
+{
+"input": {
+"id": "empty_line_chunk",
+"stdout": "a\n\nb\n",
+"alert_patterns": {
+"info": [
+"^$"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "^$",
+"matched_text": "",
+"line": "a",
+"evidence": "a"
+},
+{
+"severity": "info",
+"pattern": "^$",
+"matched_text": "",
+"line": "",
+"evidence": ""
+},
+{
+"severity": "info",
+"pattern": "^$",
+"matched_text": "",
+"line": "",
+"evidence": ""
+},
+{
+"severity": "info",
+"pattern": "^$",
+"matched_text": "",
+"line": "b",
+"evidence": "b"
+}
+]
+},
+{
+"input": {
+"id": "no_trailing_newline",
+"stdout": "x1\nx2",
+"alert_patterns": {
+"info": [
+"x\\d"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "x\\d",
+"matched_text": "x1",
+"line": "x1",
+"evidence": "x1"
+},
+{
+"severity": "info",
+"pattern": "x\\d",
+"matched_text": "x2",
+"line": "x2",
+"evidence": "x2"
+}
+]
+},
+{
+"input": {
+"id": "context_line_stripped",
+"stdout": "   padded VULN   \n",
+"alert_patterns": {
+"critical": [
+"VULN"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "VULN",
+"matched_text": "VULN",
+"line": "padded VULN",
+"evidence": "VULN"
+}
+]
+},
+{
+"input": {
+"id": "no_ansi_strip",
+"stdout": "\u001b[31mred\u001b[0m\n",
+"alert_patterns": {
+"info": [
+"red",
+"^\\x1b"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "red",
+"matched_text": "red",
+"line": "\u001b[31mred\u001b[0m",
+"evidence": "red"
+},
+{
+"severity": "info",
+"pattern": "^\\x1b",
+"matched_text": "\u001b",
+"line": "\u001b[31mred\u001b[0m",
+"evidence": "\u001b"
+}
+]
+},
+{
+"input": {
+"id": "no_alert_patterns",
+"stdout": "Starting scan\n  | smb-vuln-ms17-010: VULNERABLE\nFound CVE-2017-0143 on host\nanonymous login allowed\nPotentially risky method: PUT\nall fine here\n\nCVE-2020-1472 and CVE-2021-34527 in one line\nok done\n",
+"alert_patterns": {}
+},
+"output": []
+},
+{
+"input": {
+"id": "empty_pattern_list",
+"stdout": "Starting scan\n  | smb-vuln-ms17-010: VULNERABLE\nFound CVE-2017-0143 on host\nanonymous login allowed\nPotentially risky method: PUT\nall fine here\n\nCVE-2020-1472 and CVE-2021-34527 in one line\nok done\n",
+"alert_patterns": {
+"critical": []
+}
+},
+"output": []
+},
+{
+"input": {
+"id": "no_match",
+"stdout": "clean\n",
+"alert_patterns": {
+"critical": [
+"VULNERABLE"
+]
+}
+},
+"output": []
+},
+{
+"input": {
+"id": "invalid_regex_loses_all",
+"stdout": "Starting scan\n  | smb-vuln-ms17-010: VULNERABLE\nFound CVE-2017-0143 on host\nanonymous login allowed\nPotentially risky method: PUT\nall fine here\n\nCVE-2020-1472 and CVE-2021-34527 in one line\nok done\n",
+"alert_patterns": {
+"critical": [
+"VULNERABLE",
+"(["
+],
+"info": [
+"Starting"
+]
+}
+},
+"output": []
+},
+{
+"input": {
+"id": "invalid_regex_first",
+"stdout": "Starting scan\n  | smb-vuln-ms17-010: VULNERABLE\nFound CVE-2017-0143 on host\nanonymous login allowed\nPotentially risky method: PUT\nall fine here\n\nCVE-2020-1472 and CVE-2021-34527 in one line\nok done\n",
+"alert_patterns": {
+"critical": [
+"(["
+],
+"info": [
+"Starting"
+]
+}
+},
+"output": []
+},
+{
+"input": {
+"id": "empty_stdout",
+"stdout": "",
+"alert_patterns": {
+"critical": [
+"x"
+]
+}
+},
+"output": []
+},
+{
+"input": {
+"id": "crlf_embedded_cr",
+"stdout": "carriage\rreturn VULN\n",
+"alert_patterns": {
+"critical": [
+"VULN"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "VULN",
+"matched_text": "VULN",
+"line": "carriage\rreturn VULN",
+"evidence": "VULN"
+}
+]
+},
+{
+"input": {
+"id": "unicode",
+"stdout": "Fehler: Gr\u00f6\u00dfe zu klein\n",
+"alert_patterns": {
+"high": [
+"gr\u00f6\u00dfe",
+"(\\w+e)\\b"
+]
+}
+},
+"output": [
+{
+"severity": "critical",
+"pattern": "gr\u00f6\u00dfe",
+"matched_text": "Gr\u00f6\u00dfe",
+"line": "Fehler: Gr\u00f6\u00dfe zu klein",
+"evidence": "Gr\u00f6\u00dfe"
+},
+{
+"severity": "critical",
+"pattern": "(\\w+e)\\b",
+"matched_text": "Gr\u00f6\u00dfe",
+"line": "Fehler: Gr\u00f6\u00dfe zu klein",
+"evidence": "Gr\u00f6\u00dfe"
+}
+]
+},
+{
+"input": {
+"id": "pattern_duplicates",
+"stdout": "dup dup\n",
+"alert_patterns": {
+"low": [
+"dup",
+"dup"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "dup",
+"matched_text": "dup",
+"line": "dup dup",
+"evidence": "dup"
+},
+{
+"severity": "info",
+"pattern": "dup",
+"matched_text": "dup",
+"line": "dup dup",
+"evidence": "dup"
+},
+{
+"severity": "info",
+"pattern": "dup",
+"matched_text": "dup",
+"line": "dup dup",
+"evidence": "dup"
+},
+{
+"severity": "info",
+"pattern": "dup",
+"matched_text": "dup",
+"line": "dup dup",
+"evidence": "dup"
+}
+]
+},
+{
+"input": {
+"id": "same_pattern_two_severities",
+"stdout": "x\n",
+"alert_patterns": {
+"low": [
+"x"
+],
+"high": [
+"x"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "x",
+"matched_text": "x",
+"line": "x",
+"evidence": "x"
+},
+{
+"severity": "critical",
+"pattern": "x",
+"matched_text": "x",
+"line": "x",
+"evidence": "x"
+}
+]
+},
+{
+"input": {
+"id": "regex_special_literals",
+"stdout": "a.b (c) [d]\n",
+"alert_patterns": {
+"info": [
+"a\\.b",
+"\\(c\\)",
+"\\[d\\]"
+]
+}
+},
+"output": [
+{
+"severity": "info",
+"pattern": "a\\.b",
+"matched_text": "a.b",
+"line": "a.b (c) [d]",
+"evidence": "a.b"
+},
+{
+"severity": "info",
+"pattern": "\\(c\\)",
+"matched_text": "(c)",
+"line": "a.b (c) [d]",
+"evidence": "(c)"
+},
+{
+"severity": "info",
+"pattern": "\\[d\\]",
+"matched_text": "[d]",
+"line": "a.b (c) [d]",
+"evidence": "[d]"
+}
+]
+}
+]
