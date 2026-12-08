@@ -604,6 +604,10 @@ async fn f13_command_check_is_boundary_aware() {
         "echo http://dc01:8080/",
         "echo DC01.CORP.LOCAL",
         "echo user@Dc01",
+        // A trailing dot ends the sentence, it does not make a longer name.
+        "echo scanning 10.0.0.9.",
+        "echo (10.0.0.9).",
+        "echo dc01.",
     ] {
         let id = e.engine.execute(e.req(e.item(hit))).await.unwrap();
         assert_eq!(e.status(id), ExecStatus::Failed, "{hit} must be refused");

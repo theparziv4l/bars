@@ -574,23 +574,29 @@ fn drop_excluded(vars: &mut Map<String, Value>, excluded: &HashSet<String>) -> R
 }
 
 /// The first excluded name that `text` mentions. Matching is by substring, case-insensitive,
-/// but the neighbours of a hit must not continue the name: for an IP no `[0-9.]` (IPv6: no hex
-/// digit, `:` or `.`), for a hostname or fqdn no `[A-Za-z0-9_.-]`. So `//10.0.0.9/share`,
-/// `user@10.0.0.9`, `10.0.0.9:445` and `10.0.0.9/24` hit; `10.0.0.90` and `110.0.0.9` do not.
+/// but the neighbours of a hit must not continue the name: for an IP no digit (IPv6: no hex
+/// digit or `:`), for a hostname or fqdn no `[A-Za-z0-9_-]`; a `.` continues the name only when
+/// such a character follows it. So `//10.0.0.9/share`, `user@10.0.0.9`, `10.0.0.9:445`,
+/// `10.0.0.9/24` and `ping 10.0.0.9.` hit; `10.0.0.90`, `110.0.0.9` and `10.0.0.9.5` do not.
 fn find_excluded<'a>(text: &str, excluded: &'a HashSet<String>) -> Option<&'a str> {
     let text = text.to_lowercase();
     excluded.iter().map(String::as_str).filter(|n| !n.is_empty()).find(|name| {
         let needle = name.to_lowercase();
         let ip = needle.parse::<std::net::IpAddr>();
-        let continues = |c: char| match &ip {
-            Ok(std::net::IpAddr::V4(_)) => c.is_ascii_digit() || c == '.',
-            Ok(std::net::IpAddr::V6(_)) => c.is_ascii_hexdigit() || c == ':' || c == '.',
-            Err(_) => c.is_ascii_alphanumeric() || "_.-".contains(c),
+        let name_char = |c: char| match &ip {
+            Ok(std::net::IpAddr::V4(_)) => c.is_ascii_digit(),
+            Ok(std::net::IpAddr::V6(_)) => c.is_ascii_hexdigit() || c == ':',
+            Err(_) => c.is_ascii_alphanumeric() || "_-".contains(c),
+        };
+        // A '.' continues the name only when a name character is behind it (`10.0.0.9.` ends a
+        // sentence, `10.0.0.9.5` goes on).
+        let continues = |mut chars: std::str::Chars| match chars.next() {
+            Some('.') => chars.next().is_some_and(name_char),
+            c => c.is_some_and(name_char),
         };
         text.match_indices(&needle).any(|(i, m)| {
-            let before = text[..i].chars().next_back();
-            let after = text[i + m.len()..].chars().next();
-            !before.is_some_and(continues) && !after.is_some_and(continues)
+            let before: String = text[..i].chars().rev().take(2).collect();
+            !continues(before.chars()) && !continues(text[i + m.len()..].chars())
         })
     })
 }
