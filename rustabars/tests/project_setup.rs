@@ -218,6 +218,20 @@ fn seeded_start_date_blocks_library_default() {
     assert_eq!(count(&c, "SELECT COUNT(*) FROM project_variables WHERE project_id = ?1 AND \"key\" = 'wordlist'", id), 1);
 }
 
+/// A library default whose value is JSON null is still imported, and the defaults after it too.
+#[test]
+fn null_library_default_does_not_stop_the_import() {
+    let mut c = db();
+    let paths = Paths::under(&tmp("nullvar"));
+    lib_var(&c, "a-null", "null", true);
+    lib_var(&c, "wordlist", "\"rockyou\"", true);
+
+    let id = create_project(&mut c, &paths, &new("N"), &[]).unwrap();
+
+    assert_eq!(count(&c, "SELECT COUNT(*) FROM project_variables WHERE project_id = ?1 AND \"key\" = 'a-null'", id), 1);
+    assert_eq!(count(&c, "SELECT COUNT(*) FROM project_variables WHERE project_id = ?1 AND \"key\" = 'wordlist'", id), 1);
+}
+
 #[test]
 fn attacker_ips_first_ipv4_per_iface() {
     let ip = r#"[

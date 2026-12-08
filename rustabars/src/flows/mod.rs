@@ -243,7 +243,7 @@ pub fn create(c: &Connection, project_id: Option<i64>, fields: &Value) -> Result
         steps.push((order, parse_step(raw, item)?));
     }
 
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let item_ids: Vec<i64> = steps.iter().map(|(_, s)| s.checklist_item_id).collect();
     validate_items(&tx, project_id, &item_ids)?;
     let id = insert_flow(
@@ -271,7 +271,7 @@ pub fn create(c: &Connection, project_id: Option<i64>, fields: &Value) -> Result
 /// is_default_import, requires_auth, tags, flow_definition. Steps change through `save`.
 pub fn update(c: &Connection, id: i64, fields: &Value) -> Result<()> {
     load_flow(c, id)?;
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let set = |col: &str, v: &dyn rusqlite::ToSql| tx.execute(&format!("UPDATE flows SET {col} = ?1 WHERE id = ?2"), params![v, id]);
     if let Some(v) = fields.get("name") {
         set("name", &parse_name(v)?)?;
@@ -348,7 +348,7 @@ pub fn save(c: &mut Connection, id: i64, steps: &[StepInput], edges: &[(usize, u
     };
     definition.insert("edges".into(), Value::Array(built));
 
-    let tx = c.transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let item_ids: Vec<i64> = steps.iter().map(|s| s.checklist_item_id).collect();
     validate_items(&tx, flow.project_id, &item_ids)?;
     tx.execute("DELETE FROM flow_steps WHERE flow_id = ?1", [id])?;
@@ -370,11 +370,11 @@ pub fn delete(c: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
-/// First item id per name among a project's non-template items in one domain scope.
+/// First item id per name among a project's live (not trashed) non-template items in one domain scope.
 fn project_clone_items(c: &Connection, project_id: i64, ad_domain_id: Option<i64>) -> Result<HashMap<String, i64>> {
     let mut st = c.prepare(
         "SELECT i.name, i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
-         WHERE g.project_id = ?1 AND g.is_template = 0 AND g.ad_domain_id IS ?2
+         WHERE g.project_id = ?1 AND g.is_template = 0 AND g.ad_domain_id IS ?2 AND g.is_trashed = 0 AND i.is_trashed = 0
          ORDER BY g.order_index, i.order_index, i.id",
     )?;
     let mut map = HashMap::new();
@@ -393,7 +393,7 @@ pub fn clone_into_project(c: &Connection, flow_id: i64, project_id: i64, ad_doma
     if tmpl.flow.project_id.is_some() {
         bail!("Only library flows can be copied into a project");
     }
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let items = project_clone_items(&tx, project_id, ad_domain_id)?;
     let new_id = insert_flow(
         &tx,
@@ -508,7 +508,7 @@ fn import_one(c: &Connection, project_id: Option<i64>, ad_domain_id: Option<i64>
 /// Into the library when `project_id` is None, else into the project (project items first, then
 /// library items). Steps whose item is unknown are skipped. Returns the new flow id.
 pub fn import_json(c: &Connection, project_id: Option<i64>, flow: &Value) -> Result<i64> {
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let id = import_one_in(&tx, project_id, flow, &mut Vec::new())?;
     tx.commit()?;
     Ok(id)
@@ -527,7 +527,7 @@ pub(crate) fn import_one_in(c: &Connection, project_id: Option<i64>, flow: &Valu
 /// domain's items are looked up first. A flow with no importable step is still created, with a warning.
 pub fn import_file(c: &Connection, project_id: Option<i64>, ad_domain_id: Option<i64>, data: &Value) -> Result<ImportReport> {
     let list = data.get("flows").and_then(Value::as_array).ok_or_else(|| anyhow!("Invalid export file format."))?;
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let lookup = Lookup::new(&tx, project_id, ad_domain_id)?;
     let mut report = ImportReport { count: 0, warnings: Vec::new() };
     for flow in list {

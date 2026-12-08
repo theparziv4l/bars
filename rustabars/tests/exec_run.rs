@@ -161,9 +161,13 @@ async fn duplicate_active_guard() {
     let rows: i64 = e.c.query_row("SELECT COUNT(*) FROM executions", [], |r| r.get(0)).unwrap();
     assert_eq!(rows, 2, "the refused start left no row");
 
-    e.engine.shutdown();
-    e.engine.start(e.req(item)).unwrap();
-    e.engine.shutdown();
+    // Once the first run ended, the same scope can start again.
+    e.engine.cancel(first).unwrap();
+    e.until_status(first, ExecStatus::Cancelled).await;
+    let again = e.engine.start(e.req(item)).unwrap();
+    e.engine.cancel(again).unwrap();
+    e.engine.cancel(on_host).unwrap();
+    e.until_status(again, ExecStatus::Cancelled).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -578,6 +582,41 @@ async fn shutdown_cancels_running() {
     assert_eq!(e.status(b), ExecStatus::Cancelled);
 }
 
+/// A8: after shutdown nothing new starts, and no row is left behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn nothing_launches_after_shutdown() {
+    let e = env();
+    let item = e.item("echo hi");
+    let engine = Arc::clone(&e.engine);
+    tokio::task::spawn_blocking(move || engine.shutdown()).await.unwrap();
+    let err = e.engine.start(e.req(item)).unwrap_err();
+    assert!(err.to_string().contains("shutting down"), "{err:#}");
+    assert!(e.engine.execute(e.req(item)).await.is_err());
+    let live: i64 = e.c.query_row("SELECT COUNT(*) FROM executions WHERE status IN ('pending', 'running')", [], |r| r.get(0)).unwrap();
+    assert_eq!(live, 0);
+    assert!(e.engine.running_ids().is_empty());
+}
+
+/// P5: the live runs, for the shell's "N running" indicator.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn running_ids_lists_live_runs() {
+    let e = env();
+    assert!(e.engine.running_ids().is_empty());
+    let a = e.engine.start(e.req(e.item("sleep 30"))).unwrap();
+    let b = e.engine.start(e.req(e.item("sleep 30"))).unwrap();
+    assert_eq!(e.engine.running_ids(), vec![a, b]);
+    e.until_status(a, ExecStatus::Running).await;
+    e.engine.cancel(a).unwrap();
+    e.engine.cancel(b).unwrap();
+    e.until_status(a, ExecStatus::Cancelled).await;
+    e.until_status(b, ExecStatus::Cancelled).await;
+    let end = Instant::now() + Duration::from_secs(5);
+    while !e.engine.running_ids().is_empty() {
+        assert!(Instant::now() < end, "registry never emptied");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
 /// F14: only a real timeout is Timeout, not a command that prints the marker.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn f14_timeout_marker_in_stderr_is_not_a_timeout() {
@@ -604,6 +643,10 @@ async fn f13_command_check_is_boundary_aware() {
         "echo http://dc01:8080/",
         "echo DC01.CORP.LOCAL",
         "echo user@Dc01",
+        // A trailing dot ends the sentence, it does not make a longer name.
+        "echo scanning 10.0.0.9.",
+        "echo (10.0.0.9).",
+        "echo dc01.",
     ] {
         let id = e.engine.execute(e.req(e.item(hit))).await.unwrap();
         assert_eq!(e.status(id), ExecStatus::Failed, "{hit} must be refused");
@@ -703,4 +746,49 @@ async fn spawn_empty_cwd_is_current_dir() {
     let res = run(spec, |_, _| {}, rx).await.unwrap();
     assert_eq!(res.exit_code, Some(0), "{res:?}");
     assert_eq!(res.stdout.trim_end(), std::env::current_dir().unwrap().to_str().unwrap());
+}
+
+/// A1: runs that finalize at the same moment must all keep their enrichment. The write
+/// phase takes the write lock up front, so no run sees BUSY_SNAPSHOT and loses its hosts,
+/// outputs, variables or findings.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn concurrent_finalizes_keep_every_runs_enrichment() {
+    const RUNS: i64 = 10;
+    for round in 0..3 {
+        let mut e = env();
+        let mut ids = Vec::new();
+        for n in 1..=RUNS {
+            let item = e.item(&format!("sleep 0.3; echo 'Found 10.{round}.{n}.1 vuln-alert'"));
+            e.c.execute(
+                "UPDATE checklist_items SET name = ?1, output_regex = ?2, storage_policy = ?3, alert_patterns = ?4, finding_template = ?5 WHERE id = ?6",
+                params![
+                    format!("Item {n}"),
+                    json!({"found": "Found (\\S+)"}).to_string(),
+                    json!({"variable_mapping": {"found": format!("found_{n}")}}).to_string(),
+                    json!({"critical": ["vuln-alert"]}).to_string(),
+                    json!({"title": format!("Vulnerable {n}")}).to_string(),
+                    item
+                ],
+            )
+            .unwrap();
+            ids.push(e.engine.start(e.req(item)).unwrap());
+        }
+        // The terminal status event is sent after the enrichment commit: wait for every run's.
+        let mut done = 0;
+        let end = Instant::now() + Duration::from_secs(60);
+        while done < ids.len() {
+            assert!(Instant::now() < end, "timed out waiting for the runs");
+            match e.rx.try_recv() {
+                Ok(Event::ExecutionStatus { status: ExecStatus::Completed, .. }) => done += 1,
+                Ok(_) => {}
+                Err(_) => tokio::time::sleep(Duration::from_millis(20)).await,
+            }
+        }
+        let count = |sql: &str| e.c.query_row(sql, [e.project], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(count("SELECT COUNT(*) FROM hosts WHERE project_id = ?1"), RUNS, "hosts, round {round}");
+        assert_eq!(count("SELECT COUNT(*) FROM findings WHERE project_id = ?1"), RUNS, "findings, round {round}");
+        assert_eq!(count("SELECT COUNT(*) FROM project_variables WHERE project_id = ?1"), RUNS, "variables, round {round}");
+        let outputs: i64 = e.c.query_row("SELECT COUNT(*) FROM execution_outputs", [], |r| r.get(0)).unwrap();
+        assert_eq!(outputs, RUNS, "outputs, round {round}");
+    }
 }

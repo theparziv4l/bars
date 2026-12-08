@@ -3,69 +3,29 @@ mod ui;
 use eframe::egui;
 use rustabars::{db, events, exec};
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
+use ui::shell::{Incoming, Shell};
 use ui::{AppCtx, Nav, Screens};
 
 struct App {
     cx: AppCtx,
     screens: Screens,
-    rx: mpsc::Receiver<events::Event>,
+    shell: Shell,
+    rx: mpsc::Receiver<Incoming>,
 }
 
 impl eframe::App for App {
     fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        for ev in self.rx.try_iter() {
-            // Output lines only feed the live buffer; bumping the generation for them
-            // would make every screen re-query the DB once per output line.
-            if let events::Event::Output { execution_id, line, .. } = &ev {
-                let buf = self.cx.live.entry(*execution_id).or_default();
-                buf.push_str(line);
-                buf.push('\n');
-                continue;
-            }
-            // A finished run is read from the DB from now on; free its live buffer.
-            if let events::Event::ExecutionStatus { execution_id, status, .. } = &ev
-                && status.is_terminal()
-            {
-                self.cx.live.remove(execution_id);
-            }
-            self.cx.generation += 1;
+        for msg in self.rx.try_iter() {
+            self.shell.apply(&mut self.cx, msg);
         }
+        self.shell.expire_toasts(&mut self.cx, Instant::now());
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::Panel::left("nav").resizable(false).show(ui, |ui| {
-            ui.heading("Rustabars");
-            ui.separator();
-            for (label, nav) in [
-                ("Dashboard", Nav::Dashboard),
-                ("Library", Nav::Library),
-                ("Search", Nav::Search),
-                ("Reports", Nav::Reports),
-            ] {
-                if ui.selectable_label(self.cx.nav == nav, label).clicked() {
-                    self.cx.nav = nav;
-                }
-            }
-        });
-        if !self.cx.toasts.is_empty() {
-            egui::Panel::bottom("toasts").show(ui, |ui| {
-                let mut dismiss = false;
-                for t in &self.cx.toasts {
-                    let color = if t.starts_with(ui::INFO_PREFIX) {
-                        egui::Color32::LIGHT_GREEN
-                    } else {
-                        egui::Color32::LIGHT_RED
-                    };
-                    ui.colored_label(color, t);
-                }
-                if ui.button("Dismiss").clicked() {
-                    dismiss = true;
-                }
-                if dismiss {
-                    self.cx.toasts.clear();
-                }
-            });
-        }
+        self.shell.sidebar(&mut self.cx, ui);
+        self.shell.header(&mut self.cx, ui);
+        self.shell.toasts(&mut self.cx, ui);
         egui::CentralPanel::default().show(ui, |ui| ui::show(&mut self.screens, &mut self.cx, ui));
     }
 
@@ -83,10 +43,12 @@ fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&paths.data)?;
     let conn = db::open(&paths.db_file())?;
     exec::run::startup_sweep(&conn)?;
+    // A crash can leave an SMB password file behind.
+    rustabars::files::sweep_stale_authfiles(&paths.tmp_dir());
 
     let rt = tokio::runtime::Runtime::new()?;
     // Engine::new picks up this runtime instead of building its own.
-    let _guard = rt.enter();
+    let guard = rt.enter();
     let bus = events::bus();
     let engine = exec::run::Engine::new(paths.clone(), bus.clone());
     // Advances flow runs on execution status events (as Python's flow manager listener).
@@ -106,12 +68,19 @@ fn main() -> anyhow::Result<()> {
                 loop {
                     match sub.recv().await {
                         Ok(ev) => {
-                            if tx.send(ev).is_err() {
+                            if tx.send(Incoming::Event(ev)).is_err() {
                                 break;
                             }
                             ctx.request_repaint();
                         }
-                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => ctx.request_repaint(),
+                        // Events were dropped: a lost terminal status would leave screens stale and
+                        // its live buffer behind, so the UI thread reloads everything.
+                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                            if tx.send(Incoming::Resync).is_err() {
+                                break;
+                            }
+                            ctx.request_repaint();
+                        }
                         Err(_) => break,
                     }
                 }
@@ -128,10 +97,12 @@ fn main() -> anyhow::Result<()> {
                 live: Default::default(),
                 toasts: Vec::new(),
             };
-            Ok(Box::new(App { cx, screens: Screens::default(), rx }))
+            Ok(Box::new(App { cx, screens: Screens::default(), shell: Shell::default(), rx }))
         }),
     )
     .map_err(|e| anyhow::anyhow!("{e}"))?;
-    drop(rt);
+    // A blocking task that is still running must not keep the window process alive.
+    drop(guard);
+    rt.shutdown_timeout(Duration::from_secs(2));
     Ok(())
 }

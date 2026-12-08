@@ -127,27 +127,15 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// `formatSize` of HostDashboard.jsx: empty for none or zero, else one decimal.
+/// `formatSize` of HostDashboard.jsx: empty for none or zero, else "1.5 KB".
 fn format_size(bytes: Option<i64>) -> String {
-    let Some(b) = bytes.filter(|b| *b > 0) else { return String::new() };
-    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
-    let mut size = b as f64;
-    let mut unit = 0;
-    while size >= 1024.0 && unit < UNITS.len() - 1 {
-        size /= 1024.0;
-        unit += 1;
-    }
-    format!("{size:.1} {}", UNITS[unit])
+    bytes.filter(|b| *b > 0).map_or_else(String::new, |b| widgets::human_size(b as u64))
 }
 
 fn home_dir() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
-/// Closes a hand-built modal: only the topmost one, and not while a combo box is open.
-fn modal_closed<T>(ctx: &egui::Context, r: &egui::ModalResponse<T>) -> bool {
-    r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx)
-}
 
 // ================================================================ Assets tab
 
@@ -291,6 +279,12 @@ fn save_view_mode(dir: &Path, mode: ViewMode) {
     let _ = std::fs::write(view_mode_file(dir), if mode == ViewMode::List { "list" } else { "grid" });
 }
 
+/// What a finished background action of the Assets tab reports.
+enum Done {
+    Info(String),
+    Scope { n: usize, excluded: bool, ids: Vec<i64> },
+}
+
 /// State of the project's Assets tab.
 #[derive(Default)]
 pub struct AssetsState {
@@ -300,6 +294,8 @@ pub struct AssetsState {
     view_loaded: bool,
     generation: u64,
     loader: Bg<AssetsData>,
+    /// Exports and bulk scope changes run off the UI thread; one at a time.
+    action: Bg<Done>,
     requested: Option<String>,
     dirty: bool,
     rows: Vec<HostRow>,
@@ -314,6 +310,23 @@ pub struct AssetsState {
     save_picker: Option<(FilePicker, Vec<String>)>,
 }
 
+/// Reports a finished export or scope change. The events go out after the commit (the job is done).
+fn poll_action(st: &mut AssetsState, cx: &mut AppCtx, project_id: i64) {
+    match st.action.poll() {
+        Some(Ok(Done::Info(msg))) => cx.info(msg),
+        Some(Ok(Done::Scope { n, excluded, ids })) => {
+            cx.info(format!("{} {} scope", plural(n, "host", "hosts"), if excluded { "excluded from" } else { "returned to" }));
+            for host_id in ids {
+                let _ = cx.bus.send(Event::HostUpdated { project_id, host_id });
+            }
+            st.dirty = true;
+            st.selected.clear();
+        }
+        Some(Err(e)) => toast(cx, format!("{e:#}")),
+        None => {}
+    }
+}
+
 pub fn show_assets(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
     let ctx = ui.ctx().clone();
     if !st.view_loaded {
@@ -325,6 +338,7 @@ pub fn show_assets(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, pro
         st.generation = cx.generation;
         st.dirty = true;
     }
+    poll_action(st, cx, project_id);
     let mut f = std::mem::take(st.by_project.entry(project_id).or_default());
     if st.project != Some(project_id) {
         st.project = Some(project_id);
@@ -389,11 +403,12 @@ fn assets_header(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui, f: &m
             ui.spinner();
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Export Services").on_hover_text("Export service lists to project folder").clicked() {
-                match projects::export_services(&cx.conn, project_id) {
-                    Ok(msg) => cx.info(if msg.is_empty() { "Services exported successfully".to_string() } else { msg }),
-                    Err(e) => toast(cx, format!("Failed to export services: {e:#}")),
-                }
+            let idle = !st.action.busy();
+            if ui.add_enabled(idle, egui::Button::new("Export Services")).on_hover_text("Export service lists to project folder").clicked() {
+                st.action.start(cx, ui.ctx(), move |c, _| {
+                    let msg = projects::export_services(c, project_id).map_err(|e| anyhow::anyhow!("Failed to export services: {e:#}"))?;
+                    Ok(Done::Info(if msg.is_empty() { "Services exported successfully".to_string() } else { msg }))
+                });
             }
             if ui.button("Add Host").clicked() {
                 st.add_host = Some(String::new());
@@ -519,23 +534,18 @@ fn assets_selection_bar(st: &mut AssetsState, cx: &mut AppCtx, ui: &mut egui::Ui
             let name = format!("targets_project_{project_id}.txt");
             st.save_picker = Some((FilePicker::save(home_dir(), &name), ips));
         }
-        Some("save") => match projects::export_ips(&cx.conn, project_id, Some(&exportable_ids)) {
-            Ok(msg) => cx.info(msg),
-            Err(e) => toast(cx, format!("Failed to export IPs: {e:#}")),
-        },
-        Some(a @ ("exclude" | "include")) => {
-            let excluded = a == "exclude";
-            match hosts::set_excluded(&cx.conn, &all_ids, excluded) {
-                Ok(n) => {
-                    cx.info(format!("{} {} scope", plural(n, "host", "hosts"), if excluded { "excluded from" } else { "returned to" }));
-                    for host_id in &all_ids {
-                        let _ = cx.bus.send(Event::HostUpdated { project_id, host_id: *host_id });
-                    }
-                    st.dirty = true;
-                    clear = true;
-                }
-                Err(e) => toast(cx, format!("Failed to update scope: {e:#}")),
-            }
+        Some("save") if !st.action.busy() => {
+            let ids = exportable_ids.clone();
+            st.action.start(cx, ui.ctx(), move |c, _| {
+                projects::export_ips(c, project_id, Some(&ids)).map(Done::Info).map_err(|e| anyhow::anyhow!("Failed to export IPs: {e:#}"))
+            });
+        }
+        Some(a @ ("exclude" | "include")) if !st.action.busy() => {
+            let (excluded, ids) = (a == "exclude", all_ids.clone());
+            st.action.start(cx, ui.ctx(), move |c, _| {
+                let n = hosts::set_excluded(c, &ids, excluded).map_err(|e| anyhow::anyhow!("Failed to update scope: {e:#}"))?;
+                Ok(Done::Scope { n, excluded, ids })
+            });
         }
         _ => {}
     }
@@ -793,7 +803,7 @@ fn assets_modals(st: &mut AssetsState, cx: &mut AppCtx, ctx: &egui::Context, pro
                 cancel = ui.button("Cancel").clicked();
             });
         });
-        if modal_closed(ctx, &r) {
+        if widgets::modal_closed(ctx, &r) {
             cancel = true;
         }
         if submit {
@@ -1053,6 +1063,8 @@ struct TreeData {
 pub struct State {
     host_id: Option<i64>,
     generation: u64,
+    /// egui frame the screen last drew in; a gap means the user left and came back.
+    seen_frame: Option<u64>,
     host: Option<HostRow>,
     tab: Tab,
     timeline: Vec<TimelineItem>,
@@ -1078,7 +1090,7 @@ pub struct State {
 impl State {
     fn reset(&mut self, id: i64) {
         let (downloads, uploads) = (std::mem::take(&mut self.downloads), std::mem::take(&mut self.uploads));
-        *self = State { host_id: Some(id), generation: self.generation, downloads, uploads, ..Default::default() };
+        *self = State { host_id: Some(id), generation: self.generation, downloads, uploads, seen_frame: self.seen_frame, ..Default::default() };
     }
 
     fn load_host(&mut self, cx: &mut AppCtx, id: i64) {
@@ -1126,10 +1138,14 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Host(id) = cx.nav else { return };
     let ctx = ui.ctx().clone();
 
-    let new_host = st.host_id != Some(id);
+    // Coming back to the page (even to the same host) is a fresh mount: open forms and modals go.
+    let frame = ctx.cumulative_frame_nr();
+    let remounted = widgets::remounted(st.seen_frame, frame);
+    let new_host = st.host_id != Some(id) || remounted;
     if new_host {
         st.reset(id);
     }
+    st.seen_frame = Some(frame);
     // Reload on a new host or whenever the bus saw anything (cx.generation).
     if new_host || st.generation != cx.generation {
         st.generation = cx.generation;
@@ -1717,7 +1733,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                     output_lines(ui, "host_modal_err", &e.stderr, 120.0);
                 }
             });
-            if close || modal_closed(ctx, &r) {
+            if close || widgets::modal_closed(ctx, &r) {
                 st.output_modal = false;
                 st.fullscreen = false;
             }
@@ -1779,7 +1795,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                 },
             );
         });
-        if close || modal_closed(ctx, &r) {
+        if close || widgets::modal_closed(ctx, &r) {
             st.viewer = None;
         }
     }
@@ -1823,11 +1839,11 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
         if save {
             let creds = json!({"username": c.username, "password": c.password, "domain": c.domain});
             st.creds = None;
-            match projects::update(&cx.conn, project_id, &json!({"extra_data": {"smb_credentials": creds}})) {
+            match projects::set_smb_credentials(&cx.conn, project_id, &creds) {
                 Ok(()) => cx.info("Credentials saved"),
                 Err(e) => toast(cx, format!("Failed to save credentials: {e:#}")),
             }
-        } else if close || modal_closed(ctx, &r) {
+        } else if close || widgets::modal_closed(ctx, &r) {
             st.creds = None;
         }
     }
@@ -2002,10 +2018,10 @@ mod tests {
     fn format_size_units() {
         assert_eq!(format_size(None), "");
         assert_eq!(format_size(Some(0)), "");
-        assert_eq!(format_size(Some(512)), "512.0 B");
+        assert_eq!(format_size(Some(512)), "512 B");
         assert_eq!(format_size(Some(1536)), "1.5 KB");
         assert_eq!(format_size(Some(5 * 1024 * 1024)), "5.0 MB");
-        assert_eq!(format_size(Some(3 * 1024 * 1024 * 1024 * 1024)), "3072.0 GB");
+        assert_eq!(format_size(Some(3 * 1024 * 1024 * 1024 * 1024)), "3.0 TB");
     }
 
     #[test]
@@ -2113,7 +2129,10 @@ mod tests {
         let p = project(&c);
         let id = hosts::create(&c, p, &json!({"ip_address": "10.0.0.1"})).unwrap();
         let creds = json!({"username": "u", "password": "pw", "domain": "D"});
-        projects::update(&c, p, &json!({"extra_data": {"smb_credentials": creds}})).unwrap();
+        projects::update(&c, p, &json!({"extra_data": {"project_path": "/work"}})).unwrap();
+        projects::set_smb_credentials(&c, p, &creds).unwrap();
+        // The other extra_data keys survive the save.
+        assert_eq!(projects::get(&c, p).unwrap().extra_data["project_path"], "/work");
         let got = files::resolve_smb_credentials(&c, id).unwrap();
         assert_eq!((got.username.as_str(), got.password.as_str(), got.domain.as_str(), got.source.as_str()), ("u", "pw", "D", "project"));
     }

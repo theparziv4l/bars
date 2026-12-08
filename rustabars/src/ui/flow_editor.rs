@@ -7,7 +7,7 @@
 //! mappings (item-name references, literals, multi-placeholder values) ride along on the node
 //! untouched and are merged back on save (F1).
 
-use super::{AppCtx, Nav};
+use super::{AppCtx, Nav, widgets};
 use eframe::egui;
 use egui_snarl::ui::{PinInfo, SnarlStyle, SnarlViewer, SnarlWidget, get_selected_nodes};
 use egui_snarl::{InPin, InPinId, NodeId, OutPin, OutPinId, Snarl};
@@ -72,6 +72,11 @@ struct Loaded {
 
 static PLACEHOLDER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{(\w+)\}").expect("valid regex"));
 static EDGE_REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\{(\d+)\.(\w+)\}$").expect("valid regex"));
+
+/// Where Back goes: a project flow returns to its project, a library template to the library.
+fn back_target(flow: &Flow) -> Nav {
+    flow.project_id.map_or(Nav::Library, Nav::Project)
+}
 
 /// Only library templates are edited (the React route is `/library/flow/:id`).
 fn is_editable(flow: &Flow) -> bool {
@@ -308,6 +313,8 @@ pub struct State {
     last_frame: u64,
     /// Part of the snarl widget id; bumped on every reload so the old selection and view are dropped.
     epoch: u64,
+    /// Back was pressed with unsaved edits: waiting for the user to confirm leaving.
+    confirm_leave: Option<Nav>,
 }
 
 /// Whether the canvas must be reloaded, and if so whether to re-fit the view. A different flow, or
@@ -587,7 +594,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         ui.heading(&flow.name);
         ui.label("Only library flow templates can be edited. Project flows are run from the flow viewer.");
         if ui.button("< Back").clicked() {
-            cx.nav = Nav::Library;
+            cx.nav = back_target(&flow);
         }
         return;
     }
@@ -604,7 +611,11 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let mut do_refresh = false;
     ui.horizontal(|ui| {
         if ui.button("< Back").clicked() {
-            cx.nav = Nav::Library;
+            if st.dirty {
+                st.confirm_leave = Some(back_target(&flow));
+            } else {
+                cx.nav = back_target(&flow);
+            }
         }
         ui.heading(&flow.name);
         if st.dirty {
@@ -630,6 +641,16 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     }
     if do_refresh {
         st.reload(cx, id, true);
+    }
+    if let Some(target) = st.confirm_leave.clone() {
+        match widgets::confirm(ui.ctx(), "flow_editor_leave", "Unsaved changes will be lost. Leave anyway?") {
+            Some(true) => {
+                st.confirm_leave = None;
+                cx.nav = target;
+            }
+            Some(false) => st.confirm_leave = None,
+            None => {}
+        }
     }
 
     let delete_key = ui.ctx().input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) && !ui.ctx().egui_wants_keyboard_input();
@@ -955,6 +976,9 @@ mod tests {
         let proj = flows::create(&c, Some(1), &json!({"name": "PF"})).unwrap();
         assert!(is_editable(&flows::get(&c, tmpl).unwrap().flow));
         assert!(!is_editable(&flows::get(&c, proj).unwrap().flow));
+        // Back returns to where the flow lives.
+        assert_eq!(back_target(&flows::get(&c, tmpl).unwrap().flow), Nav::Library);
+        assert_eq!(back_target(&flows::get(&c, proj).unwrap().flow), Nav::Project(1));
     }
 
     #[test]

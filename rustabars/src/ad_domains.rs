@@ -82,7 +82,7 @@ pub fn update(c: &Connection, id: i64, patch: &Value) -> Result<()> {
 /// checklist groups and flows. Child domains keep their parent id.
 pub fn delete(c: &Connection, id: i64) -> Result<()> {
     get(c, id)?;
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     tx.execute("UPDATE ad_domains SET deleted_at = strftime('%Y-%m-%d %H:%M:%f','now') WHERE id = ?1", [id])?;
     tx.execute("DELETE FROM project_variables WHERE ad_domain_id = ?1", [id])?;
     tx.execute("UPDATE checklist_groups SET ad_domain_id = NULL WHERE ad_domain_id = ?1", [id])?;

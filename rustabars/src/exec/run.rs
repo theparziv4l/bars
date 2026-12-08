@@ -26,6 +26,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::runtime::Handle;
@@ -37,6 +38,7 @@ const MAX_CONCURRENT: usize = 10;
 const DEFAULT_TIMEOUT_SECS: i64 = 3600;
 const EXTRACTOR_TIMEOUT: Duration = Duration::from_secs(60);
 pub(crate) const NOW: &str = "strftime('%Y-%m-%d %H:%M:%f','now')";
+const SHUTTING_DOWN: &str = "The application is shutting down; nothing new is started.";
 const CANCELLED_MSG: &str = "[Cancelled] Execution cancelled by user.";
 
 #[derive(Debug, Clone)]
@@ -93,6 +95,8 @@ pub struct Engine {
     sem: Arc<Semaphore>,
     /// Cancel flag of every live run, by execution id.
     running: Mutex<HashMap<i64, watch::Sender<bool>>>,
+    /// Set by `shutdown`: nothing new is launched afterwards.
+    shutting_down: AtomicBool,
     /// Outputs of earlier items of a sequential bulk call, by execution id, for `{id.key}` only.
     /// Kept in memory like Python's `execution_outputs`; never stored or used as variables.
     bulk_outputs: Mutex<HashMap<i64, Map<String, Value>>>,
@@ -118,6 +122,7 @@ impl Engine {
             _rt: rt,
             sem: Arc::new(Semaphore::new(MAX_CONCURRENT)),
             running: Mutex::new(HashMap::new()),
+            shutting_down: AtomicBool::new(false),
             bulk_outputs: Mutex::new(HashMap::new()),
         })
     }
@@ -149,11 +154,24 @@ impl Engine {
 
     /// `exclude` is the batch parent when launching one of its children.
     pub(crate) fn launch(self: &Arc<Self>, req: ExecRequest, exclude: Option<i64>) -> Result<(i64, JoinHandle<()>)> {
+        if self.shutting_down.load(Ordering::SeqCst) {
+            bail!(SHUTTING_DOWN);
+        }
         let c = self.conn()?;
-        let id = create_record(&c, &req, exclude)?;
+        let id = db::retry_busy(|| create_record(&c, &req, exclude))?;
         let ev = status_event(&c, id, ExecStatus::Pending)?;
         let (tx, rx) = watch::channel(false);
-        self.running.lock().expect("registry").insert(id, tx);
+        {
+            // Checked under the registry lock: `shutdown` sets the flag before it walks the
+            // registry, so a run is either seen by it or refused here.
+            let mut running = self.running.lock().expect("registry");
+            if self.shutting_down.load(Ordering::SeqCst) {
+                drop(running);
+                fail_row(&c, id, SHUTTING_DOWN)?;
+                bail!(SHUTTING_DOWN);
+            }
+            running.insert(id, tx);
+        }
         self.emit(ev);
         let engine = Arc::clone(self);
         let task = self.handle.spawn(async move { engine.run_task(id, req, rx).await });
@@ -163,6 +181,13 @@ impl Engine {
     /// Makes `{id.key}` resolve to `outputs` for runs that start from now on.
     pub(crate) fn set_bulk_output(&self, id: i64, outputs: Map<String, Value>) {
         self.bulk_outputs.lock().expect("bulk outputs").insert(id, outputs);
+    }
+
+    /// Ids of the runs that are live (pending, queued or running in this process), ascending.
+    pub fn running_ids(&self) -> Vec<i64> {
+        let mut ids: Vec<i64> = self.running.lock().expect("registry").keys().copied().collect();
+        ids.sort_unstable();
+        ids
     }
 
     pub(crate) fn clear_bulk_output(&self, id: i64) {
@@ -210,6 +235,7 @@ impl Engine {
 
     /// Cancels every running process and waits (a few seconds at most) for them to finalize.
     pub fn shutdown(&self) {
+        self.shutting_down.store(true, Ordering::SeqCst);
         for tx in self.running.lock().expect("registry").values() {
             tx.send_replace(true);
         }
@@ -223,16 +249,24 @@ impl Engine {
 
     async fn run_task(self: Arc<Self>, id: i64, req: ExecRequest, rx: watch::Receiver<bool>) {
         let _guard = RunGuard { engine: Arc::clone(&self), id };
-        if let Err(e) = self.drive(id, &req, rx).await {
-            // Whatever went wrong, the row must not stay pending or running.
-            self.fail_open(id, &format!("Background execution error: {e:#}")).await;
+        let engine = Arc::clone(&self);
+        self.supervise(id, async move { engine.drive(id, &req, rx).await }).await;
+    }
+
+    /// Runs the run's future as a task of its own. Whatever goes wrong (an error, or a panic that
+    /// would otherwise only end the task), the row must not stay pending or running.
+    async fn supervise(&self, id: i64, run: impl std::future::Future<Output = Result<()>> + Send + 'static) {
+        match tokio::spawn(run).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => self.fail_open(id, &format!("Background execution error: {e:#}")).await,
+            Err(e) => self.fail_open(id, &format!("Background execution error: run task failed: {e}")).await,
         }
     }
 
     async fn drive(self: &Arc<Self>, id: i64, req: &ExecRequest, rx: watch::Receiver<bool>) -> Result<()> {
         let (engine, request) = (Arc::clone(self), req.clone());
         let extra = self.bulk_outputs.lock().expect("bulk outputs").clone();
-        let setup = blocking(move || setup(&engine.paths, &engine.conn()?, id, &request, &extra)).await?;
+        let setup = blocking(move || db::retry_busy(|| setup(&engine.paths, &engine.conn()?, id, &request, &extra))).await?;
         self.emit_all(setup.events);
         match setup.next {
             Next::Stop => Ok(()),
@@ -574,23 +608,29 @@ fn drop_excluded(vars: &mut Map<String, Value>, excluded: &HashSet<String>) -> R
 }
 
 /// The first excluded name that `text` mentions. Matching is by substring, case-insensitive,
-/// but the neighbours of a hit must not continue the name: for an IP no `[0-9.]` (IPv6: no hex
-/// digit, `:` or `.`), for a hostname or fqdn no `[A-Za-z0-9_.-]`. So `//10.0.0.9/share`,
-/// `user@10.0.0.9`, `10.0.0.9:445` and `10.0.0.9/24` hit; `10.0.0.90` and `110.0.0.9` do not.
+/// but the neighbours of a hit must not continue the name: for an IP no digit (IPv6: no hex
+/// digit or `:`), for a hostname or fqdn no `[A-Za-z0-9_-]`; a `.` continues the name only when
+/// such a character follows it. So `//10.0.0.9/share`, `user@10.0.0.9`, `10.0.0.9:445`,
+/// `10.0.0.9/24` and `ping 10.0.0.9.` hit; `10.0.0.90`, `110.0.0.9` and `10.0.0.9.5` do not.
 fn find_excluded<'a>(text: &str, excluded: &'a HashSet<String>) -> Option<&'a str> {
     let text = text.to_lowercase();
     excluded.iter().map(String::as_str).filter(|n| !n.is_empty()).find(|name| {
         let needle = name.to_lowercase();
         let ip = needle.parse::<std::net::IpAddr>();
-        let continues = |c: char| match &ip {
-            Ok(std::net::IpAddr::V4(_)) => c.is_ascii_digit() || c == '.',
-            Ok(std::net::IpAddr::V6(_)) => c.is_ascii_hexdigit() || c == ':' || c == '.',
-            Err(_) => c.is_ascii_alphanumeric() || "_.-".contains(c),
+        let name_char = |c: char| match &ip {
+            Ok(std::net::IpAddr::V4(_)) => c.is_ascii_digit(),
+            Ok(std::net::IpAddr::V6(_)) => c.is_ascii_hexdigit() || c == ':',
+            Err(_) => c.is_ascii_alphanumeric() || "_-".contains(c),
+        };
+        // A '.' continues the name only when a name character is behind it (`10.0.0.9.` ends a
+        // sentence, `10.0.0.9.5` goes on).
+        let continues = |mut chars: std::str::Chars| match chars.next() {
+            Some('.') => chars.next().is_some_and(name_char),
+            c => c.is_some_and(name_char),
         };
         text.match_indices(&needle).any(|(i, m)| {
-            let before = text[..i].chars().next_back();
-            let after = text[i + m.len()..].chars().next();
-            !before.is_some_and(continues) && !after.is_some_and(continues)
+            let before: String = text[..i].chars().rev().take(2).collect();
+            !continues(before.chars()) && !continues(text[i + m.len()..].chars())
         })
     })
 }
@@ -861,23 +901,10 @@ fn prepare_args(tmp: &Path, vars: &Map<String, Value>, schema: &Map<String, Valu
 
 /// Runs `f` in a savepoint: its writes are all kept or all rolled back, a failure is only logged.
 fn guarded<T>(c: &Connection, id: i64, what: &str, f: impl FnOnce() -> Result<T>) -> Option<T> {
-    let name = format!("fin_{what}");
-    if let Err(e) = c.execute_batch(&format!("SAVEPOINT {name}")) {
-        eprintln!("[exec {id}] {what}: {e}");
-        return None;
-    }
-    match f() {
-        Ok(v) => match c.execute_batch(&format!("RELEASE {name}")) {
-            Ok(()) => Some(v),
-            Err(e) => {
-                eprintln!("[exec {id}] {what}: {e}");
-                let _ = c.execute_batch(&format!("ROLLBACK TO {name}; RELEASE {name}"));
-                None
-            }
-        },
+    match db::atomic(c, &format!("fin_{what}"), f) {
+        Ok(v) => Some(v),
         Err(e) => {
             eprintln!("[exec {id}] {what} failed (non-critical): {e:#}");
-            let _ = c.execute_batch(&format!("ROLLBACK TO {name}; RELEASE {name}"));
             None
         }
     }
@@ -908,7 +935,6 @@ fn run_extractor(cmd: &str, stdin: Option<&str>, cwd: Option<&Path>) -> Result<S
 /// Stores the terminal state, then the enrichment. Returns the events to send after the commits.
 fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, alerts: Vec<Alert>) -> Result<Vec<Event>> {
     let id = plan.id;
-    let mut ev = Vec::new();
 
     // The row may have been cancelled in the database only (pause, flow stop): keep that, and
     // keep the canceller's completed_at.
@@ -929,43 +955,86 @@ fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, al
 
     // Terminal state first, in its own short write: nothing below may lose it.
     let alerts_json = serde_json::to_string(&alerts)?;
-    let early = c.execute(
-        &format!(
-            "UPDATE executions SET status = ?1, completed_at = COALESCE(?2, {NOW}), exit_code = ?3, stdout = ?4,
-               stderr = ?5, alerts_triggered = ?6, updated_at = {NOW} WHERE id = ?7"
-        ),
-        params![status, completed, res.exit_code, res.stdout, res.stderr, alerts_json, id],
-    );
+    let early = db::retry_busy(|| {
+        Ok(c.execute(
+            &format!(
+                "UPDATE executions SET status = ?1, completed_at = COALESCE(?2, {NOW}), exit_code = ?3, stdout = ?4,
+                   stderr = ?5, alerts_triggered = ?6, updated_at = {NOW} WHERE id = ?7"
+            ),
+            params![status, completed, res.exit_code, res.stdout, res.stderr, alerts_json, id],
+        )?)
+    });
     if let Err(e) = early {
         eprintln!("[exec {id}] terminal write failed, retrying minimal: {e}");
-        c.execute(
-            &format!(
-                "UPDATE executions SET status = ?1, completed_at = COALESCE(?2, {NOW}), exit_code = ?3, stdout = ?4, stderr = ?5
-                 WHERE id = ?6"
-            ),
-            params![
-                status,
-                completed,
-                res.exit_code,
-                res.stdout,
-                format!("{}\n[Warning] Finalize partially failed; outputs may be incomplete.", res.stderr),
-                id
-            ],
-        )?;
+        db::retry_busy(|| {
+            Ok(c.execute(
+                &format!(
+                    "UPDATE executions SET status = ?1, completed_at = COALESCE(?2, {NOW}), exit_code = ?3, stdout = ?4, stderr = ?5
+                     WHERE id = ?6"
+                ),
+                params![
+                    status,
+                    completed,
+                    res.exit_code,
+                    res.stdout,
+                    format!("{}\n[Warning] Finalize partially failed; outputs may be incomplete.", res.stderr),
+                    id
+                ],
+            )?)
+        })?;
     }
 
+    // Everything that runs a process happens before the write lock is taken.
     let item = &plan.item;
     let mut extracted: Option<Vec<Extracted>> = None;
     if !res.stdout.is_empty() && !is_unset(&item.output_regex) {
         let ex = output::extract(&res.stdout, &item.output_regex, &|cmd, stdin| run_extractor(cmd, Some(stdin), plan.cwd.as_deref()));
-        let stored = c.execute("UPDATE executions SET parsed_output = ?1 WHERE id = ?2", params![output::parsed_output(&ex).to_string(), id]);
+        let stored = db::retry_busy(|| {
+            Ok(c.execute("UPDATE executions SET parsed_output = ?1 WHERE id = ?2", params![output::parsed_output(&ex).to_string(), id])?)
+        });
         match stored {
             Ok(_) => extracted = Some(ex),
             Err(e) => eprintln!("[exec {id}] parsed_output write failed (non-critical): {e}"),
         }
     }
+    let sync = if plan.project_id.is_none() {
+        match plan_sync(c, plan, &res.stdout) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("[exec {id}] sync to project item failed (non-critical): {e:#}");
+                None
+            }
+        }
+    } else {
+        None
+    };
 
-    if let Some(ex) = &extracted {
+    // The whole enrichment is one write transaction taken up front (`BEGIN IMMEDIATE`, retried
+    // when busy): a deferred one would fail its first write with BUSY_SNAPSHOT whenever another
+    // run committed in between, and the hosts, variables and findings would be lost. Each stage
+    // stays in its own savepoint, so one failing stage does not take the others down. Events
+    // are only kept once the commit went through.
+    let enriched = db::atomic(c, "finalize", || {
+        let mut ev = Vec::new();
+        enrich(c, plan, &res, extracted.as_deref(), &alerts, sync, &mut ev);
+        Ok(ev)
+    });
+    let mut ev = match enriched {
+        Ok(ev) => ev,
+        Err(e) => {
+            eprintln!("[exec {id}] enrichment lost (non-critical): {e:#}");
+            Vec::new()
+        }
+    };
+    ev.push(status_event(c, id, status)?);
+    Ok(ev)
+}
+
+/// The writes of the finalize phase after the terminal status. Errors are logged, never raised.
+fn enrich(c: &Connection, plan: &Plan, res: &SpawnResult, extracted: Option<&[Extracted]>, alerts: &[Alert], sync: Option<SyncPlan>, ev: &mut Vec<Event>) {
+    let id = plan.id;
+    let item = &plan.item;
+    if let Some(ex) = extracted {
         let keys = guarded(c, id, "outputs", || {
             for e in ex {
                 let value = match &e.value {
@@ -990,30 +1059,37 @@ fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, al
     // Template items (library, no project) have nowhere to put hosts, shares or findings.
     if let Some(p) = plan.project_id {
         if !res.stdout.is_empty() {
-            let share = extracted.as_deref().and_then(share_name_of);
+            let share = extracted.and_then(share_name_of);
             match discovery::persist(c, p, id, plan.host_id, &plan.command, &res.stdout, share.as_deref()) {
-                Ok(d) => discovery_events(p, &d, &mut ev),
+                Ok(d) => discovery_events(p, &d, ev),
                 Err(e) => eprintln!("[exec {id}] discovery failed (non-critical): {e:#}"),
             }
         }
         if !alerts.is_empty() {
-            let made = findings::ingest_alerts(c, p, item.id, plan.host_id, id, &alerts, &item.finding_template);
+            let made = findings::ingest_alerts(c, p, item.id, plan.host_id, id, alerts, &item.finding_template);
             match made {
                 Ok(ids) => ev.extend(ids.into_iter().map(|finding_id| Event::FindingCreated { project_id: p, finding_id })),
                 Err(e) => eprintln!("[exec {id}] finding ingest failed (non-critical): {e:#}"),
             }
         }
-    } else if let Err(e) = sync_to_project_item(c, plan, &mut ev) {
+    } else if let Some(sync) = sync
+        && let Err(e) = apply_sync(c, plan, sync, ev)
+    {
         eprintln!("[exec {id}] sync to project item failed (non-critical): {e:#}");
     }
-
-    ev.push(status_event(c, id, status)?);
-    Ok(ev)
 }
 
-/// A run of a library (template) item inside a flow: copy the result onto the project's item
-/// of the same group and item name, and run discovery and extractors there.
-fn sync_to_project_item(c: &Connection, plan: &Plan, ev: &mut Vec<Event>) -> Result<()> {
+/// What a run of a library item copies onto a project item, worked out before the write
+/// transaction (it reads, and runs the item's extractors).
+struct SyncPlan {
+    target_project: i64,
+    project_item: ChecklistItem,
+    extracted: Option<Vec<Extracted>>,
+}
+
+/// A run of a library (template) item inside a flow: finds the project's item of the same
+/// group and item name, and runs its extractors on the output. None when there is no target.
+fn plan_sync(c: &Connection, plan: &Plan, stdout: &str) -> Result<Option<SyncPlan>> {
     let id = plan.id;
     let (group_name, vars_used): (String, String) = c.query_row(
         "SELECT g.name, e.variables_used FROM executions e
@@ -1031,7 +1107,7 @@ fn sync_to_project_item(c: &Connection, plan: &Plan, ev: &mut Vec<Event>) -> Res
             None => None,
         },
     };
-    let Some(target_project) = target_project else { return Ok(()) };
+    let Some(target_project) = target_project else { return Ok(None) };
 
     let mut found = c
         .prepare(
@@ -1041,10 +1117,22 @@ fn sync_to_project_item(c: &Connection, plan: &Plan, ev: &mut Vec<Event>) -> Res
         .query_map(params![target_project, group_name, plan.item.name], ChecklistItem::from_row)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     if found.len() != 1 {
-        return Ok(());
+        return Ok(None);
     }
     let project_item = found.remove(0);
+    let extracted = if !stdout.is_empty() && !is_unset(&project_item.output_regex) {
+        // Python runs these without the project folder and without the output as stdin.
+        Some(output::extract(stdout, &project_item.output_regex, &|cmd, _| run_extractor(cmd, None, None)))
+    } else {
+        None
+    };
+    Ok(Some(SyncPlan { target_project, project_item, extracted }))
+}
 
+/// Copies the finished run onto the project item and runs discovery and injection there.
+fn apply_sync(c: &Connection, plan: &Plan, sync: SyncPlan, ev: &mut Vec<Event>) -> Result<()> {
+    let id = plan.id;
+    let SyncPlan { target_project, project_item, extracted } = sync;
     let clone_id = guarded(c, id, "sync", || {
         let version: i64 =
             c.query_row("SELECT COALESCE(MAX(version), 0) + 1 FROM executions WHERE item_id = ?1", [project_item.id], |r| r.get(0))?;
@@ -1072,9 +1160,7 @@ fn sync_to_project_item(c: &Connection, plan: &Plan, ev: &mut Vec<Event>) -> Res
         Ok(d) => discovery_events(target_project, &d, ev),
         Err(e) => eprintln!("[exec {id}] discovery on synced run failed: {e:#}"),
     }
-    if !stdout.is_empty() && !is_unset(&project_item.output_regex) {
-        // Python runs these without the project folder and without the output as stdin.
-        let ex = output::extract(&stdout, &project_item.output_regex, &|cmd, _| run_extractor(cmd, None, None));
+    if let Some(ex) = extracted {
         match variables::inject_outputs(c, target_project, host_id, &project_item, &ex) {
             Ok(keys) => ev.extend(keys.into_iter().map(|key| Event::VariableUpdated { project_id: target_project, key })),
             Err(e) => eprintln!("[exec {id}] variable injection on synced run failed: {e:#}"),
@@ -1087,6 +1173,35 @@ fn sync_to_project_item(c: &Connection, plan: &Plan, ev: &mut Vec<Event>) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A panic in the async part of a run must not leave its row running.
+    #[tokio::test]
+    async fn panic_in_the_run_task_fails_the_row() {
+        let root = std::env::temp_dir().join(format!("rustabars-run-panic-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let paths = Paths::under(&root);
+        paths.ensure().unwrap();
+        let c = db::open(&paths.db_file()).unwrap();
+        c.execute("INSERT INTO projects (name) VALUES ('P')", []).unwrap();
+        c.execute("INSERT INTO checklist_groups (project_id, name) VALUES (1, 'G')", []).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (1, 'I', 'true')", []).unwrap();
+        c.execute("INSERT INTO executions (item_id, status, command) VALUES (1, 'running', 'x')", []).unwrap();
+        let engine = Engine::new(paths, crate::events::bus());
+
+        engine
+            .supervise(1, async {
+                if true {
+                    panic!("boom");
+                }
+                Ok(())
+            })
+            .await;
+
+        let (status, stderr): (String, String) = c.query_row("SELECT status, stderr FROM executions WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        assert_eq!(status, "failed");
+        assert!(stderr.contains("boom"), "{stderr}");
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     /// A row cancelled in the database before the run starts is never run: setup stops, the row
     /// and its completed_at are untouched, no event is sent.

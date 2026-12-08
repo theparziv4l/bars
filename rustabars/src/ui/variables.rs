@@ -537,7 +537,7 @@ fn import_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, project_id
             run = ui.add_enabled(!imp.selected.is_empty(), egui::Button::new(label)).clicked();
         });
     });
-    if r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx) {
+    if widgets::modal_closed(ctx, &r) {
         close = true;
     }
     if run {

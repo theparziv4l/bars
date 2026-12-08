@@ -16,6 +16,7 @@
 //! generation (`flow_generation` in the row's variables): rows of older generations are ignored
 //! when a stage is evaluated, so rows cancelled by the pause never cancel the resumed stage.
 
+use crate::db;
 use crate::events::Event;
 use crate::exec::run::{AlreadyActive, Engine, ExecRequest, NOW, blocking, status_event};
 use crate::exec::spawn;
@@ -118,9 +119,12 @@ fn on_terminal(engine: &Arc<Engine>, execution_id: i64) -> Result<()> {
 /// Evaluates the stage under the run's lock. If that fails, nothing would ever evaluate the run
 /// again, so the run ends as failed with the error instead of staying "running" forever.
 fn evaluate_or_fail(engine: &Arc<Engine>, c: &Connection, run: &str, stage: i64) -> Result<()> {
-    let Err(e) = locked(c, run, |c| evaluate_stage(engine, c, run, stage)) else { return Ok(()) };
+    // A busy database is transient and the evaluation reads its state afresh, so it is tried
+    // again before the run is given up.
+    let Err(e) = db::retry_busy(|| locked(c, run, |c| evaluate_stage(engine, c, run, stage))) else { return Ok(()) };
     eprintln!("[flow {run}] evaluating stage {stage} failed: {e:#}");
-    locked(c, run, |c| finalize(engine, c, run, FlowStatus::Failed, Some(&format!("Flow engine error at stage {stage}: {e:#}"))))
+    let error = format!("Flow engine error at stage {stage}: {e:#}");
+    db::retry_busy(|| locked(c, run, |c| finalize(engine, c, run, FlowStatus::Failed, Some(&error))))
 }
 
 fn recheck_running(engine: &Arc<Engine>) -> Result<()> {
@@ -839,17 +843,7 @@ fn require_run(c: &Connection, id: &str) -> Result<FlowExecution> {
 
 /// Runs `f` in one write transaction on the run's rows; rolls back on error.
 fn in_transaction<T>(c: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    c.execute_batch("BEGIN IMMEDIATE")?;
-    match f() {
-        Ok(v) => {
-            c.execute_batch("COMMIT")?;
-            Ok(v)
-        }
-        Err(e) => {
-            let _ = c.execute_batch("ROLLBACK");
-            Err(e)
-        }
-    }
+    db::atomic(c, "flow_tx", f)
 }
 
 /// Pauses a running run: its active rows are cancelled and the run records the stage to
@@ -1039,6 +1033,48 @@ mod tests {
         announce_cancelled(&engine, &c, &[999, 1]);
         let ev = rx.try_recv().unwrap();
         assert!(matches!(ev, Event::ExecutionStatus { execution_id: 1, status: ExecStatus::Cancelled, .. }), "{ev:?}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A write lock held by someone else for a moment (busy with no timeout left) must not end the
+    /// run as failed: the stage is evaluated again.
+    #[test]
+    fn transient_busy_does_not_fail_the_run() {
+        let root = std::env::temp_dir().join(format!("rustabars-flow-busy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let paths = crate::db::Paths::under(&root);
+        paths.ensure().unwrap();
+        let c = db::open(&paths.db_file()).unwrap();
+        c.execute("INSERT INTO projects (name) VALUES ('P')", []).unwrap();
+        c.execute("INSERT INTO checklist_groups (project_id, name) VALUES (1, 'G')", []).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (1, 'I', 'true')", []).unwrap();
+        c.execute("INSERT INTO flows (project_id, name) VALUES (1, 'F')", []).unwrap();
+        c.execute("INSERT INTO flow_steps (flow_id, checklist_item_id, order_index) VALUES (1, 1, 0)", []).unwrap();
+        c.execute("INSERT INTO flow_executions (id, flow_id, status) VALUES ('run', 1, 'running')", []).unwrap();
+        c.execute(
+            "INSERT INTO executions (item_id, status, command, flow_execution_id, flow_step_index) VALUES (1, 'completed', 'x', 'run', 0)",
+            [],
+        )
+        .unwrap();
+        let engine = Engine::new(paths.clone(), crate::events::bus());
+        c.busy_timeout(std::time::Duration::ZERO).unwrap();
+
+        let (locked_tx, locked_rx) = std::sync::mpsc::channel();
+        let file = paths.db_file();
+        let holder = std::thread::spawn(move || {
+            let other = db::open(&file).unwrap();
+            other.execute_batch("BEGIN IMMEDIATE").unwrap();
+            locked_tx.send(()).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            other.execute_batch("COMMIT").unwrap();
+        });
+        locked_rx.recv().unwrap();
+        evaluate_or_fail(&engine, &c, "run", 0).unwrap();
+        holder.join().unwrap();
+
+        let (status, error): (String, Option<String>) =
+            c.query_row("SELECT status, error FROM flow_executions WHERE id = 'run'", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        assert_eq!((status.as_str(), error), ("completed", None));
         let _ = std::fs::remove_dir_all(root);
     }
 

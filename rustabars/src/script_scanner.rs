@@ -8,39 +8,13 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
 use crate::checklists as cl;
+use crate::discovery;
 use crate::hosts::{self, HostFilter};
 use crate::pycompat::{shlex_quote, shlex_split};
 
 const GROUP_NAME: &str = "Nmap Script Scan";
 const TIMING: i64 = 4;
 const HOST_ITEM_NAME: &str = "Host Script Scan";
-
-/// Service name (lower-cased, trimmed) to canonical host tag.
-fn tag_for(service: &str) -> Option<&'static str> {
-    Some(match service {
-        "http" | "https" => "http",
-        "ssl" => "ssl",
-        "ssh" => "ssh",
-        "smb" | "microsoft-ds" | "netbios-ssn" => "smb",
-        "ftp" => "ftp",
-        "smtp" => "smtp",
-        "mysql" => "mysql",
-        "mssql" | "ms-sql-s" => "mssql",
-        "rdp" | "ms-wbt-server" => "rdp",
-        "dns" | "domain" => "dns",
-        "snmp" => "snmp",
-        "ldap" => "ldap",
-        "nfs" => "nfs",
-        "vnc" => "vnc",
-        "telnet" => "telnet",
-        "pop3" => "pop3",
-        "imap" => "imap",
-        "kerberos" => "kerberos",
-        "msrpc" => "msrpc",
-        "ajp13" => "ajp",
-        _ => return None,
-    })
-}
 
 /// Service name (lower-cased, trimmed) to NSE script wildcard.
 fn scripts_for(service: &str) -> Option<&'static str> {
@@ -103,7 +77,7 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
         for s in row.services.iter().filter(|s| s.state == "open") {
             let name = s.name.as_deref().unwrap_or_default();
             let key = name.trim().to_lowercase();
-            if let (Some(tag), Some(scripts)) = (tag_for(&key), scripts_for(&key)) {
+            if let (Some(tag), Some(scripts)) = (discovery::service_tag(&key), scripts_for(&key)) {
                 tags.entry(tag).or_insert((scripts, BTreeSet::new())).1.insert(s.port);
             } else if !name.is_empty() && !skipped_services.iter().any(|k| k.to_lowercase() == name.to_lowercase()) {
                 skipped_services.push(name.to_owned());
@@ -166,17 +140,7 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
 
 /// Runs `f` inside a savepoint: rolled back when it fails.
 fn atomic<T>(c: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    c.execute_batch("SAVEPOINT script_scanner")?;
-    match f() {
-        Ok(v) => {
-            c.execute_batch("RELEASE script_scanner")?;
-            Ok(v)
-        }
-        Err(e) => {
-            let _ = c.execute_batch("ROLLBACK TO script_scanner; RELEASE script_scanner");
-            Err(e)
-        }
-    }
+    crate::db::atomic(c, "script_scanner", f)
 }
 
 /// The project's live "Nmap Script Scan" group, created with `description` when missing (F11).
@@ -272,7 +236,8 @@ pub fn host_script_scan_command(
     extra_args: &str,
 ) -> Result<(i64, String)> {
     let h = host_scan(c, host_id, service_names, extra_args)?;
-    let mut cmd = format!("nmap -sV --script {} -p {} {} -T{timing}", h.scripts, h.ports, h.target);
+    // The target can be a hostname taken from tool output, so it is data for the shell, not syntax.
+    let mut cmd = format!("nmap -sV --script {} -p {} {} -T{timing}", shlex_quote(&h.scripts), h.ports, shlex_quote(&h.target));
     if !h.extra_args.is_empty() {
         cmd.push(' ');
         cmd.push_str(&h.extra_args);

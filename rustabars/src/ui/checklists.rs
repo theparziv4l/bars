@@ -274,6 +274,10 @@ pub struct State {
     form: Option<Form>,
     /// Item awaiting delete confirmation.
     delete: Option<i64>,
+    /// egui frame the screen last drew in; a gap means the user left and came back.
+    seen_frame: Option<u64>,
+    /// Why the group could not be loaded (shown instead of the list).
+    load_error: Option<String>,
 }
 
 enum Act {
@@ -294,6 +298,7 @@ fn reload(st: &mut State, cx: &mut AppCtx, id: i64) -> bool {
             let items = checklists::list_items(&cx.conn, id);
             st.items = cx.report(items).unwrap_or_default();
             st.group = Some(g);
+            st.load_error = None;
             true
         }
         Err(e) if e.to_string() == "Group not found" => {
@@ -302,7 +307,7 @@ fn reload(st: &mut State, cx: &mut AppCtx, id: i64) -> bool {
             false
         }
         Err(e) => {
-            cx.toasts.push(format!("{e:#}"));
+            st.load_error = Some(format!("{e:#}"));
             st.group = None;
             false
         }
@@ -311,13 +316,29 @@ fn reload(st: &mut State, cx: &mut AppCtx, id: i64) -> bool {
 
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Group(id) = cx.nav else { return };
-    if st.group_id != Some(id) {
+    let ctx = ui.ctx().clone();
+    // Coming back to the page (even to the same group) is a fresh mount: an open form goes.
+    let frame = ctx.cumulative_frame_nr();
+    let remounted = super::widgets::remounted(st.seen_frame, frame);
+    if st.group_id != Some(id) || remounted {
         *st = State { group_id: Some(id), dirty: true, ..State::default() };
     }
-    if (st.dirty || st.loaded_gen != cx.generation) && !reload(st, cx, id) {
+    st.seen_frame = Some(frame);
+    if (st.dirty || st.loaded_gen != cx.generation) && !reload(st, cx, id) && st.load_error.is_none() {
         return;
     }
-    let ctx = ui.ctx().clone();
+    if let Some(e) = st.load_error.clone() {
+        ui.colored_label(egui::Color32::LIGHT_RED, e);
+        ui.horizontal(|ui| {
+            if ui.button("< Back").clicked() {
+                cx.nav = Nav::Library;
+            }
+            if ui.button("Retry").clicked() {
+                st.dirty = true;
+            }
+        });
+        return;
+    }
     let mut act = None;
 
     if st.form.is_some() {
@@ -975,6 +996,43 @@ mod tests {
         frames(&mut st, &mut cx, 2);
         assert_eq!(st.items.len(), 1);
         assert!(cx.toasts.iter().all(|t| t.starts_with(crate::ui::INFO_PREFIX)), "{:?}", cx.toasts);
+    }
+
+    /// C7: leaving the page and coming back drops an open form.
+    #[test]
+    fn coming_back_resets_the_open_form() {
+        let (mut cx, _rt) = test_cx("remount");
+        let gid = cl::create_group(&cx.conn, None, &json!({"name": "Tpl", "is_template": true})).unwrap();
+        cx.nav = Nav::Group(gid);
+        let mut st = State::default();
+        let ctx = egui::Context::default();
+        let run = |st: &mut State, cx: &mut AppCtx| {
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(st, cx, ui));
+            out.textures_delta.clear();
+        };
+        run(&mut st, &mut cx);
+        st.form = Some(Form::new());
+        run(&mut st, &mut cx);
+        assert!(st.form.is_some(), "a form survives the frames it is open in");
+        // Two frames elsewhere, then back.
+        for _ in 0..2 {
+            let _ = ctx.run_ui(egui::RawInput::default(), |_| {});
+        }
+        run(&mut st, &mut cx);
+        assert!(st.form.is_none());
+    }
+
+    /// C8: a load error shows on the page, with a way back, instead of a blank screen.
+    #[test]
+    fn load_error_is_shown_with_back() {
+        let (mut cx, _rt) = test_cx("loaderr");
+        cx.conn.execute_batch("ALTER TABLE checklist_groups RENAME TO checklist_groups_gone").unwrap();
+        cx.nav = Nav::Group(1);
+        let mut st = State::default();
+        frames(&mut st, &mut cx, 2);
+        assert!(st.load_error.is_some(), "the error is kept for the page");
+        assert!(cx.toasts.is_empty());
+        assert_eq!(cx.nav, Nav::Group(1), "stays so the user can read it and press Back");
     }
 
     #[test]

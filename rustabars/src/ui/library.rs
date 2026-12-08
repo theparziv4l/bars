@@ -227,6 +227,8 @@ pub struct State {
     bulk: Option<BulkDelete>,
     picker: Option<(FilePicker, Pick)>,
     job: Option<mpsc::Receiver<std::result::Result<Outcome, String>>>,
+    /// The list reload running off the UI thread.
+    load: Option<mpsc::Receiver<Result<Lists>>>,
     new_var: Option<VarForm>,
     edit_var: Option<(i64, VarForm)>,
 }
@@ -264,8 +266,9 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         st.was_unfocused = true;
     }
     if st.dirty || st.loaded != Some(cx.generation) {
-        reload(st, cx);
+        reload(st, cx, &ctx);
     }
+    poll_load(st, cx);
 
     let mut act = None;
     header(st, ui, &mut act);
@@ -325,28 +328,57 @@ fn poll_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     }
 }
 
-fn reload(st: &mut State, cx: &mut AppCtx) {
+/// The three lists of the screen.
+struct Lists {
+    groups: Vec<GroupRow>,
+    flows: Vec<FlowRow>,
+    vars: Vec<LibraryVariable>,
+}
+
+fn read_lists(c: &rusqlite::Connection) -> Result<Lists> {
+    // list_groups also returns trashed library groups; the screen hides them.
+    let groups: Vec<GroupRow> = checklists::list_groups(c, None)?
+        .into_iter()
+        .filter(|(g, _)| !g.is_trashed)
+        .map(|(group, items)| GroupRow { group, items: items.len() })
+        .collect();
+    let flows: Vec<FlowRow> = flows::list(c, None)?
+        .into_iter()
+        .map(|flow| {
+            let steps = flows::get(c, flow.id).map_or(0, |f| f.steps.len());
+            FlowRow { flow, steps }
+        })
+        .collect();
+    Ok(Lists { groups, flows, vars: variables::library_list(c)? })
+}
+
+/// Reads the lists on a blocking task (a big library has many flows to count); the result is
+/// applied by [`poll_load`]. A newer request replaces an older one still running.
+fn reload(st: &mut State, cx: &AppCtx, ctx: &egui::Context) {
     st.dirty = false;
     st.loaded = Some(cx.generation);
-    let c = &cx.conn;
-    let loaded = (|| -> Result<_> {
-        // list_groups also returns trashed library groups; the screen hides them.
-        let groups: Vec<GroupRow> = checklists::list_groups(c, None)?
-            .into_iter()
-            .filter(|(g, _)| !g.is_trashed)
-            .map(|(group, items)| GroupRow { group, items: items.len() })
-            .collect();
-        let flows: Vec<FlowRow> = flows::list(c, None)?
-            .into_iter()
-            .map(|flow| {
-                let steps = flows::get(c, flow.id).map_or(0, |f| f.steps.len());
-                FlowRow { flow, steps }
-            })
-            .collect();
-        Ok((groups, flows, variables::library_list(c)?))
-    })();
-    if let Some((groups, flows, vars)) = cx.report(loaded) {
-        (st.groups, st.flows, st.vars) = (groups, flows, vars);
+    let (tx, rx) = mpsc::channel();
+    let (db_file, ctx) = (cx.paths.db_file(), ctx.clone());
+    cx.rt.spawn_blocking(move || {
+        let _ = tx.send(rustabars::db::open(&db_file).and_then(|c| read_lists(&c)));
+        ctx.request_repaint();
+    });
+    st.load = Some(rx);
+}
+
+fn poll_load(st: &mut State, cx: &mut AppCtx) {
+    let Some(rx) = &st.load else { return };
+    match rx.try_recv() {
+        Ok(Ok(l)) => {
+            st.load = None;
+            (st.groups, st.flows, st.vars) = (l.groups, l.flows, l.vars);
+        }
+        Ok(Err(e)) => {
+            st.load = None;
+            cx.toasts.push(format!("{e:#}"));
+        }
+        Err(mpsc::TryRecvError::Disconnected) => st.load = None,
+        Err(mpsc::TryRecvError::Empty) => {}
     }
 }
 
@@ -711,7 +743,7 @@ fn prompt_modal(ctx: &egui::Context, p: &mut Prompt) -> Option<bool> {
             }
         });
     });
-    if answer.is_none() && r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx) {
+    if answer.is_none() && widgets::modal_closed(ctx, &r) {
         answer = Some(false);
     }
     answer
@@ -983,9 +1015,20 @@ mod tests {
 
     fn frames(st: &mut State, cx: &mut AppCtx, n: usize) {
         let ctx = egui::Context::default();
-        for _ in 0..n {
+        let run = |st: &mut State, cx: &mut AppCtx| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(st, cx, ui));
             out.textures_delta.clear(); // dropping unreleased textures panics in egui
+        };
+        for _ in 0..n {
+            run(st, cx);
+        }
+        // The lists load on a blocking task: let the last request land.
+        for _ in 0..200 {
+            if st.load.is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+            run(st, cx);
         }
     }
 

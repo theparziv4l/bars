@@ -238,7 +238,7 @@ fn show_viewer(st: &mut State, ctx: &egui::Context) {
                 }
             });
     });
-    if close || (r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx)) {
+    if close || (widgets::modal_closed(ctx, &r)) {
         st.viewer = None;
     }
 }

@@ -283,3 +283,38 @@ fn import_library_into_project_domain_scope() {
     let b = rows.iter().find(|v| v.key == "b").unwrap();
     assert_eq!((b.ad_domain_id, b.host_id), (Some(d), None));
 }
+
+/// A3: concurrent injections of one key must all succeed and leave exactly one row.
+#[test]
+fn upsert_survives_concurrent_writers_of_the_same_key() {
+    use rustabars::db::{self, Paths};
+    use std::sync::{Arc, Barrier};
+
+    let paths = Paths::under(&common::tmp("upsert-race"));
+    paths.ensure().unwrap();
+    let setup = db::open(&paths.db_file()).unwrap();
+    let p = common::seed_project(&setup, "P");
+    const THREADS: usize = 4;
+    const KEYS: usize = 60;
+    let barrier = Arc::new(Barrier::new(THREADS));
+    let workers: Vec<_> = (0..THREADS)
+        .map(|t| {
+            let (file, barrier) = (paths.db_file(), Arc::clone(&barrier));
+            std::thread::spawn(move || {
+                let c = db::open(&file).unwrap();
+                let mut errors = Vec::new();
+                for k in 0..KEYS {
+                    // Every thread must reach the barrier each round, also after an error.
+                    barrier.wait();
+                    if let Err(e) = upsert(&c, p, &format!("k{k}"), &json!(t), "string", None, None) {
+                        errors.push(format!("key {k}: {e:#}"));
+                    }
+                }
+                errors
+            })
+        })
+        .collect();
+    let errors: Vec<String> = workers.into_iter().flat_map(|w| w.join().unwrap()).collect();
+    assert!(errors.is_empty(), "{} failed, first: {:?}", errors.len(), errors.first());
+    assert_eq!(count(&setup, p), KEYS);
+}
