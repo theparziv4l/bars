@@ -68,16 +68,28 @@ fn scripts_for(service: &str) -> Option<&'static str> {
     })
 }
 
+/// Outcome of `generate_service_scans`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScanResult {
+    /// 0 when no open service maps to a tag.
+    pub group_id: i64,
+    pub item_ids: Vec<i64>,
+    /// Open services with no tag or script mapping, as first seen (host id, then service id order),
+    /// de-duplicated case-insensitively.
+    pub skipped_services: Vec<String>,
+}
+
 /// Creates or refreshes the project's "Nmap Script Scan" group with one item per service tag found
 /// on open services of live, in-scope hosts. `host_ids` limits the hosts considered (empty = all).
-/// Returns the group id and the ids of the created or overwritten items; `(0, [])` when no open
-/// service maps to a tag.
+/// Returns the group id and the ids of the created or overwritten items (group 0 and no items
+/// when no open service maps to a tag), plus the skipped service names.
 ///
 /// An existing live group of that name is reused (F11: a trashed one is ignored and a new group is
 /// made). An existing item of the same name is overwritten, so user edits to it are lost. The
 /// timing is the UI default, 4; `extra_args` (when non-empty) is appended to the command as is.
-pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64], extra_args: &str) -> Result<(i64, Vec<i64>)> {
+pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64], extra_args: &str) -> Result<ScanResult> {
     // tag -> (script pattern of the first service seen, ports)
+    let mut skipped_services: Vec<String> = Vec::new();
     let mut tags: BTreeMap<&str, (&str, BTreeSet<i64>)> = BTreeMap::new();
     let filter = HostFilter { excluded: Some(false), ..Default::default() };
     let mut rows = hosts::list(c, project_id, &filter)?.0;
@@ -85,14 +97,17 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
     for mut row in rows.into_iter().filter(|r| host_ids.is_empty() || host_ids.contains(&r.host.id)) {
         row.services.sort_by_key(|s| s.id);
         for s in row.services.iter().filter(|s| s.state == "open") {
-            let name = s.name.as_deref().unwrap_or_default().trim().to_lowercase();
-            if let (Some(tag), Some(scripts)) = (tag_for(&name), scripts_for(&name)) {
+            let name = s.name.as_deref().unwrap_or_default();
+            let key = name.trim().to_lowercase();
+            if let (Some(tag), Some(scripts)) = (tag_for(&key), scripts_for(&key)) {
                 tags.entry(tag).or_insert((scripts, BTreeSet::new())).1.insert(s.port);
+            } else if !name.is_empty() && !skipped_services.iter().any(|k| k.to_lowercase() == name.to_lowercase()) {
+                skipped_services.push(name.to_owned());
             }
         }
     }
     if tags.is_empty() {
-        return Ok((0, vec![]));
+        return Ok(ScanResult { group_id: 0, item_ids: vec![], skipped_services });
     }
 
     let mut template = String::from("nmap -sV --script {scripts} -p {ports} -iL {targets} -T{timing}");
@@ -158,9 +173,9 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
         Ok((group_id, ids))
     })();
     match result {
-        Ok(v) => {
+        Ok((group_id, item_ids)) => {
             c.execute_batch("RELEASE script_scanner")?;
-            Ok(v)
+            Ok(ScanResult { group_id, item_ids, skipped_services })
         }
         Err(e) => {
             let _ = c.execute_batch("ROLLBACK TO script_scanner; RELEASE script_scanner");

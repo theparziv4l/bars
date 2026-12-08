@@ -4,7 +4,7 @@ use common::{db, seed_host, seed_project};
 use rusqlite::Connection;
 use rustabars::checklists as cl;
 use rustabars::hosts;
-use rustabars::script_scanner::generate_service_scans;
+use rustabars::script_scanner::{ScanResult, generate_service_scans};
 use serde_json::json;
 
 fn svc(c: &Connection, host: i64, port: i64, name: &str, state: &str) {
@@ -33,7 +33,8 @@ fn item(c: &Connection, id: i64) -> rustabars::model::ChecklistItem {
 #[test]
 fn generates_items_per_service_tag() {
     let (c, p, _, _) = setup();
-    let (gid, ids) = generate_service_scans(&c, p, &[], "").unwrap();
+    let ScanResult { group_id: gid, item_ids: ids, skipped_services } = generate_service_scans(&c, p, &[], "").unwrap();
+    assert_eq!(skipped_services, ["weird"]);
     let g = cl::get_group(&c, gid).unwrap();
     assert_eq!((g.name.as_str(), g.project_id, g.order_index), ("Nmap Script Scan", Some(p), 0));
     assert_eq!(g.description.as_deref(), Some("Nmap NSE script scans per service type (targets resolved by host tags)"));
@@ -66,7 +67,8 @@ fn no_mapped_open_services_gives_empty_result() {
     let h = seed_host(&c, p, "10.0.0.1");
     svc(&c, h, 21, "ftp", "closed");
     svc(&c, h, 1, "weird", "open");
-    assert_eq!(generate_service_scans(&c, p, &[], "").unwrap(), (0, vec![]));
+    let r = generate_service_scans(&c, p, &[], "").unwrap();
+    assert_eq!((r.group_id, r.item_ids, r.skipped_services), (0, vec![], vec!["weird".to_string()]));
     assert!(cl::list_groups(&c, Some(p)).unwrap().is_empty());
 }
 
@@ -74,16 +76,36 @@ fn no_mapped_open_services_gives_empty_result() {
 fn excluded_and_deleted_hosts_are_ignored() {
     let (c, p, h1, h2) = setup();
     hosts::set_excluded(&c, &[h2], true).unwrap();
-    let (_, ids) = generate_service_scans(&c, p, &[], "").unwrap();
+    let ids = generate_service_scans(&c, p, &[], "").unwrap().item_ids;
     assert_eq!(item(&c, ids[0]).variables["ports"], "80,443");
     hosts::delete(&c, h1).unwrap();
-    assert_eq!(generate_service_scans(&c, p, &[], "").unwrap(), (0, vec![]));
+    let r = generate_service_scans(&c, p, &[], "").unwrap();
+    assert_eq!((r.group_id, r.item_ids.len()), (0, 0));
+}
+
+#[test]
+fn skipped_services_are_deduped_case_insensitively_in_order() {
+    let c = db();
+    let p = seed_project(&c, "P");
+    let h1 = seed_host(&c, p, "10.0.0.1");
+    let h2 = seed_host(&c, p, "10.0.0.2");
+    svc(&c, h1, 1, "Zeta", "open");
+    svc(&c, h1, 2, "alpha", "open");
+    svc(&c, h1, 3, "ssh", "open");
+    svc(&c, h1, 4, "zeta", "closed");
+    hosts::add_service(&c, h1, &json!({"port": 5, "state": "open"})).unwrap();
+    svc(&c, h2, 1, "ZETA", "open");
+    svc(&c, h2, 2, "Alpha", "open");
+    svc(&c, h2, 3, "beta", "open");
+    let r = generate_service_scans(&c, p, &[], "").unwrap();
+    assert_eq!(r.skipped_services, ["Zeta", "alpha", "beta"]);
+    assert_eq!(r.item_ids.len(), 1);
 }
 
 #[test]
 fn host_ids_restrict_the_scan() {
     let (c, p, _, h2) = setup();
-    let (_, ids) = generate_service_scans(&c, p, &[h2], "").unwrap();
+    let ids = generate_service_scans(&c, p, &[h2], "").unwrap().item_ids;
     assert_eq!(ids.len(), 1);
     let it = item(&c, ids[0]);
     assert_eq!(it.name, "NSE HTTP Scan");
@@ -93,17 +115,17 @@ fn host_ids_restrict_the_scan() {
 #[test]
 fn extra_args_appended() {
     let (c, p, _, _) = setup();
-    let (_, ids) = generate_service_scans(&c, p, &[], "--min-rate 100").unwrap();
+    let ids = generate_service_scans(&c, p, &[], "--min-rate 100").unwrap().item_ids;
     assert!(ids.iter().all(|&i| item(&c, i).command_template.ends_with(" -T{timing} --min-rate 100")));
 }
 
 #[test]
 fn rerun_reuses_group_and_overwrites_items() {
     let (c, p, h1, _) = setup();
-    let (gid, ids) = generate_service_scans(&c, p, &[], "").unwrap();
+    let ScanResult { group_id: gid, item_ids: ids, .. } = generate_service_scans(&c, p, &[], "").unwrap();
     cl::update_item(&c, ids[0], &json!({"command_template": "edited", "description": "mine"})).unwrap();
     svc(&c, h1, 8443, "https", "open");
-    let (gid2, ids2) = generate_service_scans(&c, p, &[], "-v").unwrap();
+    let ScanResult { group_id: gid2, item_ids: ids2, .. } = generate_service_scans(&c, p, &[], "-v").unwrap();
     assert_eq!((gid2, &ids2), (gid, &ids));
     let it = item(&c, ids[0]);
     assert_eq!(it.command_template, "nmap -sV --script {scripts} -p {ports} -iL {targets} -T{timing} -v");
@@ -115,9 +137,9 @@ fn rerun_reuses_group_and_overwrites_items() {
 #[test]
 fn ignores_trashed_group() {
     let (c, p, _, _) = setup();
-    let (old, _) = generate_service_scans(&c, p, &[], "").unwrap();
+    let old = generate_service_scans(&c, p, &[], "").unwrap().group_id;
     cl::delete_group(&c, old, false).unwrap();
-    let (new, ids) = generate_service_scans(&c, p, &[], "").unwrap();
+    let ScanResult { group_id: new, item_ids: ids, .. } = generate_service_scans(&c, p, &[], "").unwrap();
     assert_ne!(new, old);
     assert!(!cl::get_group(&c, new).unwrap().is_trashed);
     assert_eq!(ids.len(), 2);
