@@ -16,6 +16,7 @@ pub mod output;
 pub mod project;
 pub mod reports;
 pub mod search;
+pub mod shell;
 pub mod variables;
 pub mod widgets;
 
