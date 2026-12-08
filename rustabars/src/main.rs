@@ -73,6 +73,8 @@ fn main() -> anyhow::Result<()> {
     exec::run::startup_sweep(&conn)?;
 
     let rt = tokio::runtime::Runtime::new()?;
+    // Engine::new picks up this runtime instead of building its own.
+    let _guard = rt.enter();
     let bus = events::bus();
     let engine = exec::run::Engine::new(paths.clone(), bus.clone());
     let (tx, rx) = mpsc::channel();
