@@ -1,0 +1,412 @@
+[
+{
+"input": "hello",
+"output": "hello"
+},
+{
+"input": "",
+"output": ""
+},
+{
+"input": " ",
+"output": " "
+},
+{
+"input": "caf\u00e9",
+"output": "caf\u00e9"
+},
+{
+"input": "\u4e2d\u6587",
+"output": "\u4e2d\u6587"
+},
+{
+"input": "\ud83d\ude00",
+"output": "\ud83d\ude00"
+},
+{
+"input": "a\nb",
+"output": "a\nb"
+},
+{
+"input": "tab\there",
+"output": "tab\there"
+},
+{
+"input": "it's",
+"output": "it's"
+},
+{
+"input": "say \"hi\"",
+"output": "say \"hi\""
+},
+{
+"input": "both ' and \"",
+"output": "both ' and \""
+},
+{
+"input": "back\\slash",
+"output": "back\\slash"
+},
+{
+"input": "\u0000nul",
+"output": "\u0000nul"
+},
+{
+"input": "\u007f",
+"output": "\u007f"
+},
+{
+"input": "\u0085next",
+"output": "\u0085next"
+},
+{
+"input": "\u2028sep",
+"output": "\u2028sep"
+},
+{
+"input": "\u00a0nbsp",
+"output": "\u00a0nbsp"
+},
+{
+"input": "\u200bzwsp",
+"output": "\u200bzwsp"
+},
+{
+"input": "\ufeffbom",
+"output": "\ufeffbom"
+},
+{
+"input": "\ue000pua",
+"output": "\ue000pua"
+},
+{
+"input": "\u001b[0m",
+"output": "\u001b[0m"
+},
+{
+"input": "line\r\n",
+"output": "line\r\n"
+},
+{
+"input": "\b\f",
+"output": "\b\f"
+},
+{
+"input": true,
+"output": "True"
+},
+{
+"input": false,
+"output": "False"
+},
+{
+"input": null,
+"output": "None"
+},
+{
+"input": 0,
+"output": "0"
+},
+{
+"input": 1,
+"output": "1"
+},
+{
+"input": -1,
+"output": "-1"
+},
+{
+"input": 42,
+"output": "42"
+},
+{
+"input": 123456789012,
+"output": "123456789012"
+},
+{
+"input": 9223372036854775807,
+"output": "9223372036854775807"
+},
+{
+"input": -9223372036854775808,
+"output": "-9223372036854775808"
+},
+{
+"input": 1.0,
+"output": "1.0"
+},
+{
+"input": -1.0,
+"output": "-1.0"
+},
+{
+"input": 0.0,
+"output": "0.0"
+},
+{
+"input": -0.0,
+"output": "-0.0"
+},
+{
+"input": 0.1,
+"output": "0.1"
+},
+{
+"input": 0.5,
+"output": "0.5"
+},
+{
+"input": 2.5,
+"output": "2.5"
+},
+{
+"input": 1e+16,
+"output": "1e+16"
+},
+{
+"input": 1000000000000000.0,
+"output": "1000000000000000.0"
+},
+{
+"input": 0.0001,
+"output": "0.0001"
+},
+{
+"input": 1e-05,
+"output": "1e-05"
+},
+{
+"input": 1e-07,
+"output": "1e-07"
+},
+{
+"input": 1.5e+300,
+"output": "1.5e+300"
+},
+{
+"input": 1e+22,
+"output": "1e+22"
+},
+{
+"input": 1e+21,
+"output": "1e+21"
+},
+{
+"input": 123456789.5,
+"output": "123456789.5"
+},
+{
+"input": 0.30000000000000004,
+"output": "0.30000000000000004"
+},
+{
+"input": 100.0,
+"output": "100.0"
+},
+{
+"input": 1.2345678901234568e+16,
+"output": "1.2345678901234568e+16"
+},
+{
+"input": 1e+100,
+"output": "1e+100"
+},
+{
+"input": 5e-324,
+"output": "5e-324"
+},
+{
+"input": 1.7976931348623157e+308,
+"output": "1.7976931348623157e+308"
+},
+{
+"input": 3.14159,
+"output": "3.14159"
+},
+{
+"input": 1e+20,
+"output": "1e+20"
+},
+{
+"input": [],
+"output": "[]"
+},
+{
+"input": {},
+"output": "{}"
+},
+{
+"input": [
+1,
+2,
+3
+],
+"output": "[1, 2, 3]"
+},
+{
+"input": [
+"a",
+"b"
+],
+"output": "['a', 'b']"
+},
+{
+"input": [
+1.0,
+2.5
+],
+"output": "[1.0, 2.5]"
+},
+{
+"input": [
+true,
+false,
+null
+],
+"output": "[True, False, None]"
+},
+{
+"input": [
+[
+1,
+2
+],
+[
+3
+]
+],
+"output": "[[1, 2], [3]]"
+},
+{
+"input": [
+[
+"x",
+[
+"y"
+]
+],
+[]
+],
+"output": "[['x', ['y']], []]"
+},
+{
+"input": {
+"k": 1
+},
+"output": "{'k': 1}"
+},
+{
+"input": {
+"a": {
+"b": {
+"c": [
+1,
+{
+"d": null
+}
+]
+}
+}
+},
+"output": "{'a': {'b': {'c': [1, {'d': None}]}}}"
+},
+{
+"input": {
+"name": "caf\u00e9",
+"n": 1.0,
+"ok": true,
+"none": null,
+"list": [
+"it's",
+"q\""
+]
+},
+"output": "{'name': 'caf\u00e9', 'n': 1.0, 'ok': True, 'none': None, 'list': [\"it's\", 'q\"']}"
+},
+{
+"input": {
+"z": 1,
+"a": 2,
+"m": 3
+},
+"output": "{'z': 1, 'a': 2, 'm': 3}"
+},
+{
+"input": {
+"": ""
+},
+"output": "{'': ''}"
+},
+{
+"input": {
+"k": "v",
+"k2": [
+1,
+2
+]
+},
+"output": "{'k': 'v', 'k2': [1, 2]}"
+},
+{
+"input": [
+"it's",
+"\u00e9",
+"\n"
+],
+"output": "[\"it's\", '\u00e9', '\\n']"
+},
+{
+"input": {
+"emoji": "\ud83d\ude00",
+"cjk": "\u4e2d"
+},
+"output": "{'emoji': '\ud83d\ude00', 'cjk': '\u4e2d'}"
+},
+{
+"input": [
+1e+16,
+1e-05,
+0.1
+],
+"output": "[1e+16, 1e-05, 0.1]"
+},
+{
+"input": [
+null
+],
+"output": "[None]"
+},
+{
+"input": [
+[]
+],
+"output": "[[]]"
+},
+{
+"input": [
+{}
+],
+"output": "[{}]"
+},
+{
+"input": {
+"a": [],
+"b": {}
+},
+"output": "{'a': [], 'b': {}}"
+},
+{
+"input": "\u00ad",
+"output": "\u00ad"
+},
+{
+"input": "\u3000",
+"output": "\u3000"
+},
+{
+"input": [
+"\u2003"
+],
+"output": "['\\u2003']"
+}
+]

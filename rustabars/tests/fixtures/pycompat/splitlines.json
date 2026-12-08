@@ -1,0 +1,490 @@
+[
+{
+"input": "",
+"output": []
+},
+{
+"input": "\n",
+"output": [
+""
+]
+},
+{
+"input": "\r\n",
+"output": [
+""
+]
+},
+{
+"input": "\r",
+"output": [
+""
+]
+},
+{
+"input": "a",
+"output": [
+"a"
+]
+},
+{
+"input": "a\n",
+"output": [
+"a"
+]
+},
+{
+"input": "a\nb",
+"output": [
+"a",
+"b"
+]
+},
+{
+"input": "a\n\nb",
+"output": [
+"a",
+"",
+"b"
+]
+},
+{
+"input": "\na",
+"output": [
+"",
+"a"
+]
+},
+{
+"input": "a\r\nb\r\nc",
+"output": [
+"a",
+"b",
+"c"
+]
+},
+{
+"input": "a\rb",
+"output": [
+"a",
+"b"
+]
+},
+{
+"input": "a\r\r\nb",
+"output": [
+"a",
+"",
+"b"
+]
+},
+{
+"input": "a\n\r",
+"output": [
+"a",
+""
+]
+},
+{
+"input": "a\r\n\r\n",
+"output": [
+"a",
+""
+]
+},
+{
+"input": "\r\n\r\n",
+"output": [
+"",
+""
+]
+},
+{
+"input": "line1\nline2\n",
+"output": [
+"line1",
+"line2"
+]
+},
+{
+"input": " ",
+"output": [
+" "
+]
+},
+{
+"input": "  \n  ",
+"output": [
+"  ",
+"  "
+]
+},
+{
+"input": "x\u0085y",
+"output": [
+"x",
+"y"
+]
+},
+{
+"input": "x\u2028y\u2029z",
+"output": [
+"x",
+"y",
+"z"
+]
+},
+{
+"input": "x\u000by\fz",
+"output": [
+"x",
+"y",
+"z"
+]
+},
+{
+"input": "x\u001cy\u001dz\u001e",
+"output": [
+"x",
+"y",
+"z"
+]
+},
+{
+"input": "x\u001fy",
+"output": [
+"x\u001fy"
+]
+},
+{
+"input": "x\u200by",
+"output": [
+"x\u200by"
+]
+},
+{
+"input": "caf\u00e9\nna\u00efve",
+"output": [
+"caf\u00e9",
+"na\u00efve"
+]
+},
+{
+"input": "\ud83d\ude00\n\ud83d\ude00",
+"output": [
+"\ud83d\ude00",
+"\ud83d\ude00"
+]
+},
+{
+"input": "PORT   STATE SERVICE\r22/tcp open ssh\r80/tcp open http",
+"output": [
+"PORT   STATE SERVICE",
+"22/tcp open ssh",
+"80/tcp open http"
+]
+},
+{
+"input": "a\n\n\n",
+"output": [
+"a",
+"",
+""
+]
+},
+{
+"input": "\n\n",
+"output": [
+"",
+""
+]
+},
+{
+"input": "a\u0085",
+"output": [
+"a"
+]
+},
+{
+"input": "\u0085",
+"output": [
+""
+]
+},
+{
+"input": "\u2028",
+"output": [
+""
+]
+},
+{
+"input": "\u2029",
+"output": [
+""
+]
+},
+{
+"input": "a\u000b",
+"output": [
+"a"
+]
+},
+{
+"input": "\f",
+"output": [
+""
+]
+},
+{
+"input": "tab\tsep\nnext",
+"output": [
+"tab\tsep",
+"next"
+]
+},
+{
+"input": "end\r",
+"output": [
+"end"
+]
+},
+{
+"input": "mixed\r\nline\nbreaks\rhere\u000bnow\fdone\u001cx\u001dx\u001ex\u0085x\u2028x\u2029",
+"output": [
+"mixed",
+"line",
+"breaks",
+"here",
+"now",
+"done",
+"x",
+"x",
+"x",
+"x",
+"x"
+]
+},
+{
+"input": "a\u0000b\nc",
+"output": [
+"a\u0000b",
+"c"
+]
+},
+{
+"input": "\r\n a \r\n",
+"output": [
+"",
+" a "
+]
+},
+{
+"input": "trailing space \n next",
+"output": [
+"trailing space ",
+" next"
+]
+},
+{
+"input": "p\nq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\n\n",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\rq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\r\r",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\r\nq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\r\n\r\n",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u000bq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u000b\u000b",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\fq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\f\f",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u001cq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u001c\u001c",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u001dq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u001d\u001d",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u001eq",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u001e\u001e",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u001fq",
+"output": [
+"p\u001fq"
+]
+},
+{
+"input": "\u001f\u001f",
+"output": [
+"\u001f\u001f"
+]
+},
+{
+"input": "p\u0085q",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u0085\u0085",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u2028q",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u2028\u2028",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u2029q",
+"output": [
+"p",
+"q"
+]
+},
+{
+"input": "\u2029\u2029",
+"output": [
+"",
+""
+]
+},
+{
+"input": "p\u200bq",
+"output": [
+"p\u200bq"
+]
+},
+{
+"input": "\u200b\u200b",
+"output": [
+"\u200b\u200b"
+]
+},
+{
+"input": "p\u3000q",
+"output": [
+"p\u3000q"
+]
+},
+{
+"input": "\u3000\u3000",
+"output": [
+"\u3000\u3000"
+]
+},
+{
+"input": "p\u00a0q",
+"output": [
+"p\u00a0q"
+]
+},
+{
+"input": "\u00a0\u00a0",
+"output": [
+"\u00a0\u00a0"
+]
+}
+]

@@ -1,0 +1,836 @@
+[
+{
+"input": "",
+"output": []
+},
+{
+"input": " ",
+"output": []
+},
+{
+"input": "nmap",
+"output": [
+"nmap"
+]
+},
+{
+"input": "nmap -sV 10.0.0.1",
+"output": [
+"nmap",
+"-sV",
+"10.0.0.1"
+]
+},
+{
+"input": "  nmap   -p-  host  ",
+"output": [
+"nmap",
+"-p-",
+"host"
+]
+},
+{
+"input": "nmap\t-sV\n10.0.0.1",
+"output": [
+"nmap",
+"-sV",
+"10.0.0.1"
+]
+},
+{
+"input": "a && b",
+"output": [
+"a",
+"&&",
+"b"
+]
+},
+{
+"input": "a&&b",
+"output": [
+"a",
+"&&",
+"b"
+]
+},
+{
+"input": "a || b",
+"output": [
+"a",
+"||",
+"b"
+]
+},
+{
+"input": "a||b",
+"output": [
+"a",
+"||",
+"b"
+]
+},
+{
+"input": "a ; b",
+"output": [
+"a",
+";",
+"b"
+]
+},
+{
+"input": "a;b",
+"output": [
+"a",
+";",
+"b"
+]
+},
+{
+"input": "a | b",
+"output": [
+"a",
+"|",
+"b"
+]
+},
+{
+"input": "a|b",
+"output": [
+"a",
+"|",
+"b"
+]
+},
+{
+"input": "a > b",
+"output": [
+"a",
+">",
+"b"
+]
+},
+{
+"input": "a>b",
+"output": [
+"a",
+">",
+"b"
+]
+},
+{
+"input": "a >> b",
+"output": [
+"a",
+">>",
+"b"
+]
+},
+{
+"input": "a 2>&1",
+"output": [
+"a",
+"2",
+">&",
+"1"
+]
+},
+{
+"input": "a 2>&1 | b",
+"output": [
+"a",
+"2",
+">&",
+"1",
+"|",
+"b"
+]
+},
+{
+"input": "a >/dev/null 2>&1",
+"output": [
+"a",
+">",
+"/dev/null",
+"2",
+">&",
+"1"
+]
+},
+{
+"input": "a & b",
+"output": [
+"a",
+"&",
+"b"
+]
+},
+{
+"input": "(a; b)",
+"output": [
+"(",
+"a",
+";",
+"b",
+")"
+]
+},
+{
+"input": "(a)",
+"output": [
+"(",
+"a",
+")"
+]
+},
+{
+"input": "((a))",
+"output": [
+"((",
+"a",
+"))"
+]
+},
+{
+"input": "a;;b",
+"output": [
+"a",
+";;",
+"b"
+]
+},
+{
+"input": "a&&&b",
+"output": [
+"a",
+"&&&",
+"b"
+]
+},
+{
+"input": "a|&b",
+"output": [
+"a",
+"|&",
+"b"
+]
+},
+{
+"input": "a<b>c",
+"output": [
+"a",
+"<",
+"b",
+">",
+"c"
+]
+},
+{
+"input": "a <<< b",
+"output": [
+"a",
+"<<<",
+"b"
+]
+},
+{
+"input": "a &",
+"output": [
+"a",
+"&"
+]
+},
+{
+"input": "&& a",
+"output": [
+"&&",
+"a"
+]
+},
+{
+"input": "; a",
+"output": [
+";",
+"a"
+]
+},
+{
+"input": "echo 'hello world'",
+"output": [
+"echo",
+"hello world"
+]
+},
+{
+"input": "echo \"hello world\"",
+"output": [
+"echo",
+"hello world"
+]
+},
+{
+"input": "echo 'it'\"'\"'s'",
+"output": [
+"echo",
+"it's"
+]
+},
+{
+"input": "echo \"a \\\"b\\\" c\"",
+"output": [
+"echo",
+"a \"b\" c"
+]
+},
+{
+"input": "echo a\\ b",
+"output": [
+"echo",
+"a b"
+]
+},
+{
+"input": "echo 'a\\b'",
+"output": [
+"echo",
+"a\\b"
+]
+},
+{
+"input": "echo \"a\\b\"",
+"output": [
+"echo",
+"a\\b"
+]
+},
+{
+"input": "echo \"a\\$b\"",
+"output": [
+"echo",
+"a\\$b"
+]
+},
+{
+"input": "echo \"a\\`b\"",
+"output": [
+"echo",
+"a\\`b"
+]
+},
+{
+"input": "echo ''",
+"output": [
+"echo",
+""
+]
+},
+{
+"input": "echo \"\"",
+"output": [
+"echo",
+""
+]
+},
+{
+"input": "echo a''b",
+"output": [
+"echo",
+"ab"
+]
+},
+{
+"input": "echo 'a'b'c'",
+"output": [
+"echo",
+"abc"
+]
+},
+{
+"input": "echo \"a\"'b'",
+"output": [
+"echo",
+"ab"
+]
+},
+{
+"input": "sh -c 'nmap -sV 10.0.0.1 && echo done'",
+"output": [
+"sh",
+"-c",
+"nmap -sV 10.0.0.1 && echo done"
+]
+},
+{
+"input": "bash -c \"nmap host; ls\"",
+"output": [
+"bash",
+"-c",
+"nmap host; ls"
+]
+},
+{
+"input": "sudo -u root nmap host",
+"output": [
+"sudo",
+"-u",
+"root",
+"nmap",
+"host"
+]
+},
+{
+"input": "FOO=bar nmap host",
+"output": [
+"FOO=bar",
+"nmap",
+"host"
+]
+},
+{
+"input": "FOO='a b' cmd",
+"output": [
+"FOO=a b",
+"cmd"
+]
+},
+{
+"input": "cmd # comment",
+"output": [
+"cmd"
+]
+},
+{
+"input": "cmd #comment",
+"output": [
+"cmd"
+]
+},
+{
+"input": "cmd a#b",
+"output": [
+"cmd",
+"a"
+]
+},
+{
+"input": "# only comment",
+"output": []
+},
+{
+"input": "cmd 'a # b'",
+"output": [
+"cmd",
+"a # b"
+]
+},
+{
+"input": "cmd \"a # b\"",
+"output": [
+"cmd",
+"a # b"
+]
+},
+{
+"input": "cmd a # b\ncmd2",
+"output": [
+"cmd",
+"a",
+"cmd2"
+]
+},
+{
+"input": "cmd\n# c\ncmd2",
+"output": [
+"cmd",
+"cmd2"
+]
+},
+{
+"input": "cmd a;# c",
+"output": [
+"cmd",
+"a",
+";"
+]
+},
+{
+"input": "cmd a&&b # c",
+"output": [
+"cmd",
+"a",
+"&&",
+"b"
+]
+},
+{
+"input": "echo 'unterminated",
+"output": {
+"error": "No closing quotation"
+}
+},
+{
+"input": "echo \"unterminated",
+"output": {
+"error": "No closing quotation"
+}
+},
+{
+"input": "echo trailing\\",
+"output": {
+"error": "No escaped character"
+}
+},
+{
+"input": "echo 'a",
+"output": {
+"error": "No closing quotation"
+}
+},
+{
+"input": "'",
+"output": {
+"error": "No closing quotation"
+}
+},
+{
+"input": "\"",
+"output": {
+"error": "No closing quotation"
+}
+},
+{
+"input": "\\",
+"output": {
+"error": "No escaped character"
+}
+},
+{
+"input": "a\\",
+"output": {
+"error": "No escaped character"
+}
+},
+{
+"input": "a\"b",
+"output": {
+"error": "No closing quotation"
+}
+},
+{
+"input": "timeout 5m nmap -sV x",
+"output": [
+"timeout",
+"5m",
+"nmap",
+"-sV",
+"x"
+]
+},
+{
+"input": "proxychains4 -q nmap x",
+"output": [
+"proxychains4",
+"-q",
+"nmap",
+"x"
+]
+},
+{
+"input": "cd /tmp && ./run.sh --opt=1",
+"output": [
+"cd",
+"/tmp",
+"&&",
+"./run.sh",
+"--opt=1"
+]
+},
+{
+"input": "curl -s http://x/y?z=1&w=2",
+"output": [
+"curl",
+"-s",
+"http://x/y?z=1",
+"&",
+"w=2"
+]
+},
+{
+"input": "curl 'http://x/y?z=1&w=2'",
+"output": [
+"curl",
+"http://x/y?z=1&w=2"
+]
+},
+{
+"input": "echo ~/file *.txt a?b",
+"output": [
+"echo",
+"~/file",
+"*.txt",
+"a?b"
+]
+},
+{
+"input": "caf\u00e9 \u00e9t\u00e9",
+"output": [
+"caf\u00e9",
+"\u00e9t\u00e9"
+]
+},
+{
+"input": "\u4e2d\u6587 arg",
+"output": [
+"\u4e2d\u6587",
+"arg"
+]
+},
+{
+"input": "echo $HOME ${X} $(id) `id`",
+"output": [
+"echo",
+"$HOME",
+"${X}",
+"$",
+"(",
+"id",
+")",
+"`id`"
+]
+},
+{
+"input": "a=b c=d",
+"output": [
+"a=b",
+"c=d"
+]
+},
+{
+"input": "--flag=value -x",
+"output": [
+"--flag=value",
+"-x"
+]
+},
+{
+"input": "a\u0000b",
+"output": [
+"a\u0000b"
+]
+},
+{
+"input": "a  \t  b",
+"output": [
+"a",
+"b"
+]
+},
+{
+"input": "echo a\\\nb",
+"output": [
+"echo",
+"a\nb"
+]
+},
+{
+"input": "a\\ \\ b",
+"output": [
+"a  b"
+]
+},
+{
+"input": "a'\\'b",
+"output": [
+"a\\b"
+]
+},
+{
+"input": "a\"'\"b",
+"output": [
+"a'b"
+]
+},
+{
+"input": "a`b",
+"output": [
+"a`b"
+]
+},
+{
+"input": "a$b",
+"output": [
+"a$b"
+]
+},
+{
+"input": "nmap -oN out.txt 10.0.0.0/24 -p 1-1000",
+"output": [
+"nmap",
+"-oN",
+"out.txt",
+"10.0.0.0/24",
+"-p",
+"1-1000"
+]
+},
+{
+"input": "nxc smb nmap_hosts.txt",
+"output": [
+"nxc",
+"smb",
+"nmap_hosts.txt"
+]
+},
+{
+"input": "ssh user@host 'ls -la; whoami'",
+"output": [
+"ssh",
+"user@host",
+"ls -la; whoami"
+]
+},
+{
+"input": "echo a|b;c&d(e)f<g>h",
+"output": [
+"echo",
+"a",
+"|",
+"b",
+";",
+"c",
+"&",
+"d",
+"(",
+"e",
+")",
+"f",
+"<",
+"g",
+">",
+"h"
+]
+},
+{
+"input": "a|",
+"output": [
+"a",
+"|"
+]
+},
+{
+"input": "|a",
+"output": [
+"|",
+"a"
+]
+},
+{
+"input": "a>",
+"output": [
+"a",
+">"
+]
+},
+{
+"input": ">a",
+"output": [
+">",
+"a"
+]
+},
+{
+"input": "2>&1",
+"output": [
+"2",
+">&",
+"1"
+]
+},
+{
+"input": ">&2",
+"output": [
+">&",
+"2"
+]
+},
+{
+"input": "a ; ; b",
+"output": [
+"a",
+";",
+";",
+"b"
+]
+},
+{
+"input": "a  ;  b",
+"output": [
+"a",
+";",
+"b"
+]
+},
+{
+"input": "a;  b",
+"output": [
+"a",
+";",
+"b"
+]
+},
+{
+"input": "a  ;b",
+"output": [
+"a",
+";",
+"b"
+]
+},
+{
+"input": "x'y z'w",
+"output": [
+"xy zw"
+]
+},
+{
+"input": "x\"y z\"w",
+"output": [
+"xy zw"
+]
+},
+{
+"input": "\u00df\u00e0 \u00ff",
+"output": [
+"\u00df\u00e0",
+"\u00ff"
+]
+},
+{
+"input": "\u00d7 \u00f7",
+"output": [
+"\u00d7",
+"\u00f7"
+]
+},
+{
+"input": "a,b c:d e+f g%h @i",
+"output": [
+"a,b",
+"c:d",
+"e+f",
+"g%h",
+"@i"
+]
+},
+{
+"input": "a~b a-b a.b a/b a*b a?b a=b",
+"output": [
+"a~b",
+"a-b",
+"a.b",
+"a/b",
+"a*b",
+"a?b",
+"a=b"
+]
+}
+]
