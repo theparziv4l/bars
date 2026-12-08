@@ -11,11 +11,11 @@
 //! those escapes are rewritten by [`rx`]. `\d` is written as `[0-9]`: Python also
 //! accepts other Unicode decimal digits, which no tool prints.
 
-use crate::pycompat::{shlex_split, split_ws, strip_ansi};
+use crate::parse::service::{NETEXEC_NAMES, command_executables};
+use crate::pycompat::strip_ansi;
 use regex::{Regex, RegexBuilder};
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
 use std::sync::LazyLock;
 
 // ------------------------------------------------------------------ types
@@ -268,15 +268,23 @@ pub fn parse_shares(output: &str, tool: Option<&str>, host_ip: &str) -> Vec<Shar
 static SMBMAP_IP: LazyLock<Regex> = LazyLock::new(|| rx(r"\[\+\]\s+IP:\s+([0-9.]+):[0-9]+\s+Name:\s*(\S*)", false, false));
 static SMBMAP_HEADER: LazyLock<Regex> = LazyLock::new(|| rx(r"Disk\s+Permissions\s+Comment", true, false));
 static SMBMAP_SEPARATOR: LazyLock<Regex> = LazyLock::new(|| rx(r"^\s*-+\s+-+", false, false));
-static SMBMAP_LEAVE: LazyLock<Regex> = LazyLock::new(|| rx(r"^\s*\./", false, false));
+static SMBMAP_LISTING: LazyLock<Regex> = LazyLock::new(|| rx(r"^\s*\./", false, false));
 static SMBMAP_FILE_LIKE: LazyLock<Regex> = LazyLock::new(|| rx(r"^\s+[fdr][rwx-]{2,}", false, false));
 static SMBMAP_SHARE: LazyLock<Regex> = LazyLock::new(|| {
-    rx(r"^\s+(.+?)(?:\s{2,}(NO ACCESS|READ ONLY|READ,?\s*WRITE|WRITE ONLY|READ|WRITE))?(?:\s{2,}(.*))?\s*$", true, false)
+    // F31: a column separator is 2+ whitespace chars or a single tab (smbmap's real
+    // rows are `\t{name.ljust(50)}\t{privs}\t{comment}`).
+    rx(
+        r"^\s+(.+?)(?:(?:\s{2,}|\t)(NO ACCESS|READ ONLY|READ,?\s*WRITE|WRITE ONLY|READ|WRITE))?(?:(?:\s{2,}|\t)(.*))?\s*$",
+        true,
+        false,
+    )
 });
 
 /// smbmap: `[+] IP:` sets the current host, the `Disk Permissions Comment`
-/// header starts the share table, a `./` line leaves it (scanning continues for
-/// further hosts).
+/// header starts the share table. With `-r`, smbmap interleaves every share row
+/// with its `./Share` listing; those lines are skipped and share rows after them
+/// still parse (F33: Python left the table at the first `./` line and dropped
+/// every later share).
 fn parse_smbmap(output: &str) -> Vec<ShareInfo> {
     let mut shares = Vec::new();
     let (mut current_ip, mut current_host) = (String::new(), String::new());
@@ -295,8 +303,7 @@ fn parse_smbmap(output: &str) -> Vec<ShareInfo> {
         if SMBMAP_SEPARATOR.is_match(line) {
             continue;
         }
-        if SMBMAP_LEAVE.is_match(line) {
-            in_share_section = false;
+        if SMBMAP_LISTING.is_match(line) {
             continue;
         }
         if !in_share_section || strip(line).is_empty() || SMBMAP_FILE_LIKE.is_match(line) {
@@ -401,11 +408,11 @@ fn parse_smbclient_shares(output: &str) -> Vec<ShareInfo> {
 }
 
 static SHOWMOUNT_HEADER: LazyLock<Regex> = LazyLock::new(|| rx(r"Export list for ([0-9.]+):", false, false));
-static SHOWMOUNT_EXPORT: LazyLock<Regex> = LazyLock::new(|| rx(r"^(/\S+)(?:\s+(.+))?\s*$", false, true));
+static SHOWMOUNT_EXPORT: LazyLock<Regex> = LazyLock::new(|| rx(r"^(/\S+)(?:[\s--\n]+(.+))?[\s--\n]*$", false, true));
 
 /// showmount -e: every line starting with `/` is an export; the optional client
-/// column is `allowed_hosts`. (`\s+` may span a newline, so a bare path followed
-/// by another line swallows it, exactly as in Python.)
+/// column is `allowed_hosts`. F32: the separator must not cross a newline (Python's
+/// `\s+` did, so a bare path swallowed the next line as `allowed_hosts`).
 fn parse_showmount(output: &str) -> Vec<ShareInfo> {
     let host_ip = SHOWMOUNT_HEADER.captures(output).map_or("", |c| group(&c, 1));
     SHOWMOUNT_EXPORT
@@ -595,57 +602,17 @@ pub fn to_discovered_file_data(entry: &FileEntry, share_name: &str, path: &str) 
 
 // ------------------------------------------------------------------ routing
 
-const SHARE_TOOLS: [&str; 6] = ["smbmap", "nxc", "netexec", "crackmapexec", "showmount", "enum4linux"];
 const FILE_LISTING_TOOLS: [&str; 3] = ["ls", "ftp", "dir"];
-const WRAPPERS: [&str; 12] =
-    ["sudo", "env", "proxychains", "proxychains4", "proxychains-ng", "nohup", "time", "timeout", "stdbuf", "nice", "command", "exec"];
-const SHELLS: [&str; 4] = ["sh", "bash", "zsh", "dash"];
 
-static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| rx(r"^[A-Za-z_]\w*=", false, false));
-static DURATION: LazyLock<Regex> = LazyLock::new(|| rx(r"^[0-9]+[smhd]?$", false, false));
-
-fn basename_lower(token: &str) -> String {
-    token.rsplit('/').next().unwrap_or("").to_lowercase()
-}
-
-/// Basenames of the programs a shell command line runs (`service_parser.py:
-/// _command_executables`): splits on `&& || ; |`, skips `VAR=val`, flags and
-/// wrapper words (sudo, proxychains, ...), and looks inside `sh -c '...'`.
-fn command_executables(command: &str) -> HashSet<String> {
-    let tokens: Vec<String> = shlex_split(command).unwrap_or_else(|_| split_ws(command).into_iter().map(String::from).collect());
-    let mut exes = HashSet::new();
-    let mut segment: Vec<&str> = Vec::new();
-    let boundary = ";".to_string();
-    for tok in tokens.iter().chain(std::iter::once(&boundary)) {
-        if tok.is_empty() || !tok.chars().all(|c| "();<>|&".contains(c)) {
-            segment.push(tok);
-            continue;
-        }
-        let skip = |t: &str| {
-            ASSIGNMENT.is_match(t) || t.starts_with('-') || DURATION.is_match(t) || WRAPPERS.contains(&basename_lower(t).as_str())
-        };
-        if let Some(i) = segment.iter().position(|t| !skip(t)) {
-            let exe = basename_lower(segment[i]);
-            let c_flag = segment[i + 1..].iter().position(|t| *t == "-c").map(|p| i + 1 + p);
-            match c_flag {
-                Some(j) if SHELLS.contains(&exe.as_str()) => {
-                    if let Some(script) = segment.get(j + 1) {
-                        exes.extend(command_executables(script));
-                    }
-                }
-                _ => {
-                    exes.insert(exe);
-                }
-            }
-        }
-        segment.clear();
-    }
-    exes
+/// An executable name as the tools are matched: `smbmap.py` is `smbmap`.
+fn tool_name(exe: &str) -> &str {
+    exe.strip_suffix(".py").unwrap_or(exe)
 }
 
 /// Parse one execution's output for shares and files, routing by the
-/// executable in `command` (F17; Python matched substrings of the whole line):
-/// share tools (smbmap, nxc, netexec, crackmapexec, showmount, enum4linux, and
+/// executable in `command` (F17; Python matched substrings of the whole line, so
+/// the variants `enum4linux-ng`, `smbmap.py`, `smbclient.py` and `cme` still match):
+/// share tools (smbmap, the netexec family, showmount, enum4linux, and
 /// `smbclient -L`) give `shares`; `smbmap` with `-r`/`--depth` also gives
 /// `files_by_share`; otherwise smbclient (no `-L`), ls, ftp and dir give `files`.
 /// Share host IPs are left empty for shares without their own IP; the caller
@@ -654,11 +621,13 @@ pub fn parse(command: &str, output: &str) -> ShareParse {
     let stdout = strip_ansi(output);
     let lower = command.to_lowercase();
     let exes = command_executables(command);
-    let runs = |tools: &[&str]| tools.iter().any(|t| exes.contains(*t));
+    let runs = |tools: &[&str]| exes.iter().any(|e| tools.contains(&tool_name(e)));
 
     let smbclient = runs(&["smbclient"]);
     let smbclient_share_listing = smbclient && lower.contains("-l");
-    let is_share_discovery = runs(&SHARE_TOOLS) || smbclient_share_listing;
+    let is_share_discovery = runs(&["smbmap", "showmount", "enum4linux", "enum4linux-ng"])
+        || runs(&NETEXEC_NAMES)
+        || smbclient_share_listing;
     let is_smbmap_recursive = runs(&["smbmap"]) && (lower.contains("-r") || lower.contains("--depth"));
     let is_file_listing = (smbclient && !smbclient_share_listing) || runs(&FILE_LISTING_TOOLS);
 

@@ -179,7 +179,7 @@ fn port_num(s: &str) -> Option<i64> {
 
 // ------------------------------------------------------------------ dispatch
 
-const NETEXEC_NAMES: [&str; 4] = ["netexec", "nxc", "crackmapexec", "cme"];
+pub(crate) const NETEXEC_NAMES: [&str; 4] = ["netexec", "nxc", "crackmapexec", "cme"];
 
 /// Detect the tool from the command line's executables and parse its output.
 /// `default_ip` is the target host, used when the output has no IP of its own
