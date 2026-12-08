@@ -53,7 +53,10 @@ pub struct AppCtx {
     pub nav: Nav,
     /// Bumped on every bus event; screens compare it to refresh cached queries.
     pub generation: u64,
-    /// Live output per execution id, appended from Output events.
+    /// One-shot hint for the Project page: which tab to open on the next visit
+    /// (e.g. "assets" when coming back from a host). The Project page takes it.
+    pub open_tab: Option<&'static str>,
+    /// Live output per execution id, appended from Output events (one line each).
     pub live: HashMap<i64, String>,
     /// Messages shown to the user (errors, confirmations).
     pub toasts: Vec<String>,

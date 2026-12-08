@@ -16,9 +16,13 @@ struct App {
 impl eframe::App for App {
     fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
         for ev in self.rx.try_iter() {
+            // Output lines only feed the live buffer; bumping the generation for them
+            // would make every screen re-query the DB once per output line.
             if let events::Event::Output { execution_id, line, .. } = &ev {
                 let buf = self.cx.live.entry(*execution_id).or_default();
                 buf.push_str(line);
+                buf.push('\n');
+                continue;
             }
             self.cx.generation += 1;
         }
@@ -110,6 +114,7 @@ fn main() -> anyhow::Result<()> {
                 engine,
                 nav: Nav::Dashboard,
                 generation: 0,
+                open_tab: None,
                 live: Default::default(),
                 toasts: Vec::new(),
             };
