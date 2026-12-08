@@ -17,7 +17,6 @@ const SNIPPET_CONTEXT_CHARS: usize = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
-    All,
     Logs,
     Files,
     Hosts,
@@ -31,23 +30,49 @@ pub struct SearchResults {
 }
 
 impl SearchResults {
-    /// Number of result rows: matching executions (not fields), files and hosts.
+    /// Number of result rows: matching executions, files and hosts.
     pub fn total(&self) -> usize {
-        let mut executions = self.logs.iter().map(|l| l.execution_id).collect::<Vec<_>>();
-        executions.dedup();
-        executions.len() + self.files.len() + self.hosts.len()
+        self.logs.len() + self.files.len() + self.hosts.len()
     }
 }
 
-/// Matches of one execution in one field (`command`, `stdout` or `stderr`).
-/// Plain mode: first occurrence only, with a 40-char window. Regex mode: every match as its
-/// whole line. At most 10 snippets per execution across its fields.
+/// One matching line or snippet. Plain mode: 40-char window around the first occurrence in the
+/// field. Regex mode: the whole line of each match.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LogMatch {
+    pub field: String,
+    pub text: String,
+}
+
+/// One execution with its matches (field order command, stdout, stderr; at most 10 in total).
 #[derive(Debug, Clone)]
 pub struct LogHit {
     pub execution_id: i64,
+    pub item_id: i64,
     pub item_name: String,
-    pub field: String,
-    pub snippets: Vec<String>,
+    pub host_id: Option<i64>,
+    pub command: String,
+    pub matches: Vec<LogMatch>,
+}
+
+/// Parses a CSV scope list ("logs,files"): entries trimmed, empties dropped, unknown name is an
+/// error. An empty string gives an empty list (search then returns nothing).
+pub fn parse_scopes(csv: &str) -> Result<Vec<Scope>> {
+    let mut scopes = Vec::new();
+    let mut unknown = Vec::new();
+    for name in csv.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        match name {
+            "logs" => scopes.push(Scope::Logs),
+            "files" => scopes.push(Scope::Files),
+            "hosts" => scopes.push(Scope::Hosts),
+            other => unknown.push(other),
+        }
+    }
+    if !unknown.is_empty() {
+        unknown.sort_unstable();
+        bail!("Unknown search scope: {unknown:?}");
+    }
+    Ok(scopes)
 }
 
 enum Matcher {
@@ -112,8 +137,9 @@ impl Matcher {
     }
 }
 
-/// Project search. `q` is 1..=200 chars (not trimmed), `limit` 1..=2000 (per bucket).
-pub fn search(c: &Connection, project_id: i64, q: &str, scope: Scope, regex: bool, limit: i64) -> Result<SearchResults> {
+/// Project search over the given scopes (empty = empty results). `q` is 1..=200 chars (not
+/// trimmed), `limit` 1..=2000 (per bucket).
+pub fn search(c: &Connection, project_id: i64, q: &str, scopes: &[Scope], regex: bool, limit: i64) -> Result<SearchResults> {
     let n = q.chars().count();
     if n == 0 || n > MAX_QUERY_CHARS {
         bail!("Query must be 1 to {MAX_QUERY_CHARS} characters");
@@ -123,13 +149,13 @@ pub fn search(c: &Connection, project_id: i64, q: &str, scope: Scope, regex: boo
     }
     let m = Matcher::new(q, regex)?;
     let mut out = SearchResults::default();
-    if matches!(scope, Scope::All | Scope::Logs) {
+    if scopes.contains(&Scope::Logs) {
         out.logs = search_logs(c, project_id, &m, limit)?;
     }
-    if matches!(scope, Scope::All | Scope::Files) {
+    if scopes.contains(&Scope::Files) {
         out.files = search_files(c, project_id, &m, limit)?;
     }
-    if matches!(scope, Scope::All | Scope::Hosts) {
+    if scopes.contains(&Scope::Hosts) {
         out.hosts = search_hosts(c, project_id, &m, limit)?;
     }
     Ok(out)
@@ -163,7 +189,7 @@ fn search_logs(c: &Connection, project_id: i64, m: &Matcher, limit: i64) -> Resu
     // Items/groups in the trash and soft-deleted executions are hidden (F24); executions of
     // deleted hosts or without a host stay searchable.
     let sql = format!(
-        "SELECT e.id, e.command, e.stdout, e.stderr, i.name
+        "SELECT e.id, e.item_id, i.name, e.host_id, e.command, e.stdout, e.stderr
          FROM executions e
          JOIN checklist_items i ON i.id = e.item_id
          JOIN checklist_groups g ON g.id = i.group_id
@@ -172,61 +198,44 @@ fn search_logs(c: &Connection, project_id: i64, m: &Matcher, limit: i64) -> Resu
          ORDER BY e.id DESC LIMIT ?3",
         m.sql_cond("executions_fts", "e.id", &["e.command", "e.stdout", "e.stderr"])
     );
-    // One group of hits per execution; flattened below.
-    let per_execution = collect(c, &sql, project_id, m, limit, |r| {
-        let command: String = r.get(1)?;
-        let stdout: Option<String> = r.get(2)?;
-        let stderr: Option<String> = r.get(3)?;
-        let fields = [("command", Some(command)), ("stdout", stdout), ("stderr", stderr)];
-        let found = log_matches(m, &fields);
-        if found.is_empty() {
+    collect(c, &sql, project_id, m, limit, |r| {
+        let command: String = r.get(4)?;
+        let fields = [("command", Some(command.clone())), ("stdout", r.get(5)?), ("stderr", r.get(6)?)];
+        let matches = log_matches(m, &fields);
+        if matches.is_empty() {
             return Ok(None);
         }
-        let (id, item_name): (i64, String) = (r.get(0)?, r.get(4)?);
-        Ok(Some(group_by_field(id, &item_name, found)))
-    })?;
-    Ok(per_execution.into_iter().flatten().collect())
+        Ok(Some(LogHit {
+            execution_id: r.get(0)?,
+            item_id: r.get(1)?,
+            item_name: r.get(2)?,
+            host_id: r.get(3)?,
+            command,
+            matches,
+        }))
+    })
 }
 
-/// (field, snippet) pairs in field order, at most 10 in total.
-fn log_matches(m: &Matcher, fields: &[(&'static str, Option<String>)]) -> Vec<(&'static str, String)> {
+/// Matches in field order, at most 10 in total.
+fn log_matches(m: &Matcher, fields: &[(&str, Option<String>)]) -> Vec<LogMatch> {
     let mut found = Vec::new();
     for (field, content) in fields {
         let Some(content) = content.as_deref().filter(|s| !s.is_empty()) else { continue };
         let room = MAX_SNIPPETS_PER_EXECUTION - found.len();
-        match m {
-            Matcher::Regex(re) => {
-                for hit in re.find_iter(content).take(room) {
-                    found.push((*field, whole_line(content, hit.start(), hit.end())));
-                }
-            }
-            Matcher::Plain { query, .. } => {
-                if let Some(s) = plain_snippet(content, query) {
-                    found.push((*field, s));
-                }
-            }
-        }
+        let texts: Vec<String> = match m {
+            Matcher::Regex(re) => re
+                .find_iter(content)
+                .take(room)
+                .map(|hit| whole_line(content, hit.start(), hit.end()))
+                .collect(),
+            Matcher::Plain { query, .. } => plain_snippet(content, query).into_iter().collect(),
+        };
+        found.extend(texts.into_iter().map(|text| LogMatch { field: field.to_string(), text }));
         if found.len() >= MAX_SNIPPETS_PER_EXECUTION {
             break;
         }
     }
     found
-}
-
-fn group_by_field(execution_id: i64, item_name: &str, found: Vec<(&'static str, String)>) -> Vec<LogHit> {
-    let mut hits: Vec<LogHit> = Vec::new();
-    for (field, snippet) in found {
-        match hits.last_mut() {
-            Some(last) if last.field == field => last.snippets.push(snippet),
-            _ => hits.push(LogHit {
-                execution_id,
-                item_name: item_name.to_string(),
-                field: field.to_string(),
-                snippets: vec![snippet],
-            }),
-        }
-    }
-    hits
 }
 
 /// The full line(s) containing the match, trimmed.
