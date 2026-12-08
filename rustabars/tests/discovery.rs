@@ -73,7 +73,7 @@ impl Setup {
 
     fn run(&self, command: &str, stdout: &str) -> Discovered {
         let ex = self.execution(command, stdout);
-        discovery::persist(&self.c, self.project, ex, Some(self.host), command, stdout).unwrap()
+        discovery::persist(&self.c, self.project, ex, Some(self.host), command, stdout, None).unwrap()
     }
 
     fn host_by_ip(&self, ip: &str) -> Option<i64> {
@@ -377,7 +377,7 @@ fn soft_deleted_host_not_reused() {
     c.execute("UPDATE hosts SET deleted_at = '2026-01-01 00:00:00.000' WHERE id = ?1", params![ghost]).unwrap();
     c.execute("INSERT INTO executions (item_id, command, stdout) VALUES (?1, 'nmap -sV 10.0.0.5', ?2)", params![item, NMAP]).unwrap();
     let ex = c.last_insert_rowid();
-    let out = discovery::persist(&c, project, ex, None, "nmap -sV 10.0.0.5", NMAP).unwrap();
+    let out = discovery::persist(&c, project, ex, None, "nmap -sV 10.0.0.5", NMAP, None).unwrap();
     let live: Vec<i64> = c
         .prepare("SELECT id FROM hosts WHERE ip_address = '10.0.0.5' AND deleted_at IS NULL")
         .unwrap()
@@ -405,7 +405,7 @@ fn host_insert_race_reselects() {
 fn empty_stdout_does_nothing() {
     let s = setup("10.0.0.5");
     let ex = s.execution("nmap -sV 10.0.0.5", "");
-    let out = discovery::persist(&s.c, s.project, ex, Some(s.host), "nmap -sV 10.0.0.5", "").unwrap();
+    let out = discovery::persist(&s.c, s.project, ex, Some(s.host), "nmap -sV 10.0.0.5", "", None).unwrap();
     assert_eq!(out, Discovered::default());
     assert!(services(&s.c, s.host).is_empty());
 }
@@ -421,7 +421,7 @@ fn failure_rolls_back_discovery_only() {
     s.c.execute_batch("BEGIN").unwrap();
     s.c.execute("UPDATE hosts SET notes = 'outer' WHERE id = ?1", params![s.host]).unwrap();
     let ex = s.execution("nmap -sV 10.0.0.5", NMAP);
-    let err = discovery::persist(&s.c, s.project, ex, Some(s.host), "nmap -sV 10.0.0.5", NMAP);
+    let err = discovery::persist(&s.c, s.project, ex, Some(s.host), "nmap -sV 10.0.0.5", NMAP, None);
     assert!(err.is_err());
     s.c.execute_batch("COMMIT").unwrap();
     // The caller's own write survives; the services parsed before the failure do not.
@@ -483,7 +483,7 @@ fn share_discovery_ansi_and_guard() {
     let item = seed_item(&c, Some(project), "cmd");
     c.execute("INSERT INTO executions (item_id, command, stdout) VALUES (?1, 'x', 'y')", params![item]).unwrap();
     let ex = c.last_insert_rowid();
-    let out = discovery::persist(&c, project, ex, None, "nxc smb 10.0.0.1 --shares", NXC_SHARES).unwrap();
+    let out = discovery::persist(&c, project, ex, None, "nxc smb 10.0.0.1 --shares", NXC_SHARES, None).unwrap();
     assert!(out.shares.is_empty());
     assert!(shares(&c).is_empty());
 }
@@ -626,6 +626,16 @@ fn share_name_from_parsed_value_list_takes_first() {
     .unwrap();
     s.run(LS_CMD, &format!("share-first share-second\n{SMBCLIENT_LS}"));
     assert!(files(&s.c).iter().all(|f| f.0 == "share-first"));
+}
+
+#[test]
+fn share_name_given_by_the_engine_wins() {
+    let s = setup("10.0.0.1");
+    let ex = s.execution(LS_CMD, SMBCLIENT_LS);
+    discovery::persist(&s.c, s.project, ex, Some(s.host), LS_CMD, SMBCLIENT_LS, Some("from-cmd")).unwrap();
+    let f = files(&s.c);
+    assert_eq!(f.len(), 2);
+    assert!(f.iter().all(|f| f.0 == "from-cmd"), "{f:?}");
 }
 
 #[test]
