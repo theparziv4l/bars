@@ -1,0 +1,230 @@
+[
+{
+"input": {
+"output": ""
+},
+"output": "unknown"
+},
+{
+"input": {
+"output": "nothing recognisable here\n"
+},
+"output": "unknown"
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445\tName: dc01\tStatus: Authenticated\n"
+},
+"output": "smbmap"
+},
+{
+"input": {
+"output": "    Disk                Permissions     Comment\n"
+},
+"output": "smbmap"
+},
+{
+"input": {
+"output": "Disk\u001cPermissions\u001cComment\n"
+},
+"output": "smbmap"
+},
+{
+"input": {
+"output": "[+]\u001cIP:\u001c192.0.2.10:445\n"
+},
+"output": "smbmap"
+},
+{
+"input": {
+"output": "SMB  192.0.2.5 445  HOST  [*] Enumerated shares\n"
+},
+"output": "netexec"
+},
+{
+"input": {
+"output": "NXC  192.0.2.5 445  HOST  [*] hello\n"
+},
+"output": "netexec"
+},
+{
+"input": {
+"output": "smb  192.0.2.5 445  host  lowercase\n"
+},
+"output": "netexec"
+},
+{
+"input": {
+"output": "CrackMapExec 5.4 started\n"
+},
+"output": "netexec"
+},
+{
+"input": {
+"output": "$ nxc smb 192.0.2.5 --shares\n"
+},
+"output": "netexec"
+},
+{
+"input": {
+"output": "enum4linux -a 192.0.2.20\n"
+},
+"output": "enum4linux"
+},
+{
+"input": {
+"output": "\tSharename       Type      Comment\n"
+},
+"output": "enum4linux"
+},
+{
+"input": {
+"output": "[+] Enumerating users\n"
+},
+"output": "enum4linux"
+},
+{
+"input": {
+"output": "  notes.txt                           A       45  Mon Jan 20 10:00:00 2025\n"
+},
+"output": "smbclient"
+},
+{
+"input": {
+"output": "smb: \\> ls\n"
+},
+"output": "unknown"
+},
+{
+"input": {
+"output": "smb:\\\\> ls\n"
+},
+"output": "smbclient"
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\n"
+},
+"output": "showmount"
+},
+{
+"input": {
+"output": "/home        *\n"
+},
+"output": "showmount"
+},
+{
+"input": {
+"output": "/path foo bar\n"
+},
+"output": "showmount"
+},
+{
+"input": {
+"output": "drwxr-xr-x    2 ftp      ftp          4096 Jan 20 10:00 pub\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "-rw-r--r--    1 ftp      ftp          4096 Jan 20 10:00 pub\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "total 24\nsomething else\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "total   8\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "d---------\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445\tName: dc01.corp.local\tStatus: Authenticated\n\tDisk                                                  \tPermissions\tComment\n\t----                                                  \t-----------\t-------\n\tADMIN$                                            \tNO ACCESS\tRemote Admin\n\tC$                                                \tNO ACCESS\tDefault share\n\tIPC$                                              \tREAD ONLY\tRemote IPC\n\tNETLOGON                                          \tREAD ONLY\tLogon server share \n\tSYSVOL                                            \tREAD ONLY\tLogon server share \n\tpublic                                            \tREAD, WRITE\nSMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n"
+},
+"output": "smbmap"
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\nStarting enum4linux v0.9.1 ( http://labs.portcullis.co.uk/application/enum4linux/ )\n ==================================( Target Information )==================================\nTarget ........... 192.0.2.20\n ==========================( Share Enumeration on 192.0.2.20 )==========================\n\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tbackup          Disk      Nightly backups\n\tIPC$            IPC       IPC Service (Samba 4.9.5)\n\n[+] Attempting to map shares on 192.0.2.20\n//192.0.2.20/ADMIN$\tMapping: DENIED, Listing: N/A\n//192.0.2.20/backup\tMapping: OK, Listing: OK\n"
+},
+"output": "netexec"
+},
+{
+"input": {
+"output": "Starting enum4linux v0.9.1 ( http://labs.portcullis.co.uk/application/enum4linux/ )\n ==================================( Target Information )==================================\nTarget ........... 192.0.2.20\n ==========================( Share Enumeration on 192.0.2.20 )==========================\n\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tbackup          Disk      Nightly backups\n\tIPC$            IPC       IPC Service (Samba 4.9.5)\n\n[+] Attempting to map shares on 192.0.2.20\n//192.0.2.20/ADMIN$\tMapping: DENIED, Listing: N/A\n//192.0.2.20/backup\tMapping: OK, Listing: OK\n  .                                   D        0  Mon Jan 20 10:00:00 2025\n  ..                                  D        0  Mon Jan 20 10:00:00 2025\n  Documents                           D        0  Mon Jan 20 10:00:00 2025\n  my document.txt                     A      123  Mon Jan 20 10:00:00 2025\n  passwords.txt                       A      123  Mon Jan 20 10:00:00 2025\n  .hiddenfile                        AH       45  Tue Jan 21 11:02:03 2025\n  boot.sys                          ASHR    8192  Wed Jan 22 12:00:00 2025\n  readonly.cfg                       AR        9  Wed Jan 22 12:00:00 2025\n\n\t\t12345 blocks of size 4096. 6789 blocks available\nsmb: \\> \n"
+},
+"output": "enum4linux"
+},
+{
+"input": {
+"output": "  .                                   D        0  Mon Jan 20 10:00:00 2025\n  ..                                  D        0  Mon Jan 20 10:00:00 2025\n  Documents                           D        0  Mon Jan 20 10:00:00 2025\n  my document.txt                     A      123  Mon Jan 20 10:00:00 2025\n  passwords.txt                       A      123  Mon Jan 20 10:00:00 2025\n  .hiddenfile                        AH       45  Tue Jan 21 11:02:03 2025\n  boot.sys                          ASHR    8192  Wed Jan 22 12:00:00 2025\n  readonly.cfg                       AR        9  Wed Jan 22 12:00:00 2025\n\n\t\t12345 blocks of size 4096. 6789 blocks available\nsmb: \\> \nExport list for 192.0.2.30:\n/home        *\n/backup      198.51.100.0/24\n/nfs/public  (everyone)\n/srv/solo\n"
+},
+"output": "smbclient"
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\n/home        *\n/backup      198.51.100.0/24\n/nfs/public  (everyone)\n/srv/solo\ntotal 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n"
+},
+"output": "showmount"
+},
+{
+"input": {
+"output": "\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  [*] Enumerated shares\n\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  Share  Permissions  Remark\n\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  -----  -----------  ------\n\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  data   READ\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  [*] Enumerated shares\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  Share  Permissions  Remark\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  -----  -----------  ------\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  data   READ,WRITE\n"
+},
+"output": "unknown"
+},
+{
+"input": {
+"output": "\u001b[1;34mSMB\u001b[0m  10.0.0.1 445  H1  data   READ\n"
+},
+"output": "unknown"
+},
+{
+"input": {
+"output": "\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tC$              Disk      Default share\n\tIPC$            IPC       Remote IPC\n\tdocs            Disk      \n\tPrinter Queue   Printer   Office printer\n\tLocal Disk C prose line\nSMB1 disabled -- no workgroup available\nReconnecting with SMB1 for workgroup listing.\n\n\tServer               Comment\n\t---------            -------\n\n\tWorkgroup            Master\n\t---------            -------\n"
+},
+"output": "enum4linux"
+},
+{
+"input": {
+"output": "Starting enum4linux v0.9.1 ( http://labs.portcullis.co.uk/application/enum4linux/ )\n ==================================( Target Information )==================================\nTarget ........... 192.0.2.20\n ==========================( Share Enumeration on 192.0.2.20 )==========================\n\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tbackup          Disk      Nightly backups\n\tIPC$            IPC       IPC Service (Samba 4.9.5)\n\n[+] Attempting to map shares on 192.0.2.20\n//192.0.2.20/ADMIN$\tMapping: DENIED, Listing: N/A\n//192.0.2.20/backup\tMapping: OK, Listing: OK\n"
+},
+"output": "enum4linux"
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\n/home        *\n/backup      198.51.100.0/24\n/nfs/public  (everyone)\n/srv/solo\n"
+},
+"output": "showmount"
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "227 Entering Passive Mode (192,0,2,40,200,10).\n150 Here comes the directory listing.\ndrwxr-xr-x    2 ftp      ftp          4096 Jan 20 10:00 pub\n-rw-r--r--    1 ftp      ftp           512 Jan 20 10:00 readme.txt\n-rw-r--r--    1 ftp      ftp          1024 Jan 20 10:00 db backup.sql\n226 Directory send OK.\n"
+},
+"output": "ftp"
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\n[|] Checking for open ports...\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n    Disk                Permissions     Comment\n    ----                -----------     -------\n    IPC$                READ ONLY       Remote IPC\n    test                READ, WRITE\n    Public Docs         WRITE ONLY      Shared docs\n    Secret              NO ACCESS\n    ./IPC$\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\n    ./test\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\n    ./test//sub dir\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\n    ./Public Docs//a/b\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\n    ./test\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\n"
+},
+"output": "smbmap"
+}
+]

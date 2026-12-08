@@ -1,0 +1,448 @@
+[
+{
+"input": {
+"output": "    ./test\n    dw--w--w--                0 Sun Feb  8 18:18:02 2026\t.\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tro.txt\n"
+},
+"output": {
+"test": [
+{
+"name": "writable.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "fw--w--w--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "ro.txt",
+"file_type": "file",
+"size": null,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+}
+]
+}
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\n[|] Checking for open ports...\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n    Disk                Permissions     Comment\n    ----                -----------     -------\n    IPC$                READ ONLY       Remote IPC\n    test                READ, WRITE\n    Public Docs         WRITE ONLY      Shared docs\n    Secret              NO ACCESS\n    ./IPC$\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\n    ./test\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\n    ./test//sub dir\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\n    ./Public Docs//a/b\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\n    ./test\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\n"
+},
+"output": {
+"IPC$": [
+{
+"name": "InitShutdown",
+"file_type": "file",
+"size": 3,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Dec 31 19:03:58 1600",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+}
+],
+"test": [
+{
+"name": "empty.txt",
+"file_type": "file",
+"size": null,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 120,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "writable.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "fw--w--w--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": ".hidden file.conf",
+"file_type": "file",
+"size": 77,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "sub dir",
+"file_type": "directory",
+"size": null,
+"permissions": "dr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 4096,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Mon Mar  9 10:11:12 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/sub dir"
+}
+},
+{
+"name": "more.txt",
+"file_type": "file",
+"size": 300,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Mon Mar  9 10:11:12 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+}
+],
+"Public Docs": [
+{
+"name": "backup.bak",
+"file_type": "file",
+"size": 1500,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Mon Mar  9 10:11:12 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/a/b"
+}
+}
+]
+}
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\r\n[|] Checking for open ports...\r\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\r\n    Disk                Permissions     Comment\r\n    ----                -----------     -------\r\n    IPC$                READ ONLY       Remote IPC\r\n    test                READ, WRITE\r\n    Public Docs         WRITE ONLY      Shared docs\r\n    Secret              NO ACCESS\r\n    ./IPC$\r\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\r\n    ./test\r\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\r\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\r\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\r\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\r\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\r\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\r\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\r\n    ./test//sub dir\r\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\r\n    ./Public Docs//a/b\r\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\r\n    ./test\r\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\r\n"
+},
+"output": {
+"IPC$\r": [
+{
+"name": "InitShutdown",
+"file_type": "file",
+"size": 3,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Dec 31 19:03:58 1600",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+}
+],
+"test\r": [
+{
+"name": "empty.txt",
+"file_type": "file",
+"size": null,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 120,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "writable.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "fw--w--w--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": ".hidden file.conf",
+"file_type": "file",
+"size": 77,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "sub dir",
+"file_type": "directory",
+"size": null,
+"permissions": "dr--r--r--",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "more.txt",
+"file_type": "file",
+"size": 300,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Mon Mar  9 10:11:12 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+}
+],
+"test": [
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 4096,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Mon Mar  9 10:11:12 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/sub dir\r"
+}
+}
+],
+"Public Docs": [
+{
+"name": "backup.bak",
+"file_type": "file",
+"size": 1500,
+"permissions": "fr--r--r--",
+"owner": "",
+"group": "",
+"date": "Mon Mar  9 10:11:12 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"share_path": "/a/b\r"
+}
+}
+]
+}
+},
+{
+"input": {
+"output": "[+] IP: 10.0.0.1:445\tName: H1  Status: Authenticated\n\tDisk                Permissions     Comment\n\tShareA              READ ONLY\n\t./ShareA\n\tdr--r--r--     0 Sun Feb  8 18:18:02 2026\t.\n[+] IP: 10.0.0.2:445\tName: H2  Status: Authenticated\n\tDisk                Permissions     Comment\n\tShareB              READ ONLY\n"
+},
+"output": {
+"ShareA": []
+}
+},
+{
+"input": {
+"output": "fr--r--r--  1 Sun Feb  8 00:28:11 2026\torphan.txt\n./late\nfr--r--r--  1 Sun Feb  8 00:28:11 2026\tkept.txt\n"
+},
+"output": {
+"late": []
+}
+},
+{
+"input": {
+"output": "./a/b\nfr--r--r--  7 Sun Feb  8 00:28:11 2026\tx\n./a/b//c//d\nfr--r--r--  8 Sun Feb  8 00:28:11 2026\ty\n"
+},
+"output": {
+"a/b": []
+}
+},
+{
+"input": {
+"output": "./empty share\n"
+},
+"output": {
+"empty share": []
+}
+},
+{
+"input": {
+"output": "./s\n l--r--r--  7 Sun Feb  8 00:28:11 2026\tlinkish\n -r--r--r--  7 Sun Feb  8 00:28:11 2026\twrong first char\n"
+},
+"output": {
+"s": []
+}
+},
+{
+"input": {
+"output": "./s\nfr--r--r--  7 Sun Feb  8 00:28:11 2026\t  padded name  \nfr--r--r--  7 Sun Feb  8 00:28:11 2026\t \n"
+},
+"output": {
+"s": []
+}
+},
+{
+"input": {
+"output": "    ./s\n    f---------  5 Sun Feb  8 00:28:11 2026\tnoperm\n    drwxrwxrwx  0 Sun Feb  8 00:28:11 2026\tfull\n"
+},
+"output": {
+"s": [
+{
+"name": "noperm",
+"file_type": "file",
+"size": 5,
+"permissions": "f---------",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": false,
+"extra_data": {
+"share_path": "/"
+}
+},
+{
+"name": "full",
+"file_type": "directory",
+"size": null,
+"permissions": "drwxrwxrwx",
+"owner": "",
+"group": "",
+"date": "Sun Feb  8 00:28:11 2026",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {
+"share_path": "/"
+}
+}
+]
+}
+},
+{
+"input": {
+"output": "\u001b[1m./s\u001b[0m\nfr--r--r--  7 Sun Feb  8 00:28:11 2026\tcolored\n"
+},
+"output": {
+"s": []
+}
+},
+{
+"input": {
+"output": "./s\nfr--r--r--\u001c7\u001cSun Feb  8 00:28:11 2026\tctl-sep\n"
+},
+"output": {
+"s": []
+}
+},
+{
+"input": {
+"output": ""
+},
+"output": {}
+}
+]

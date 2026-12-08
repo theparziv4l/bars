@@ -1,0 +1,1595 @@
+[
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445\tName: dc01.corp.local\tStatus: Authenticated\n\tDisk                                                  \tPermissions\tComment\n\t----                                                  \t-----------\t-------\n\tADMIN$                                            \tNO ACCESS\tRemote Admin\n\tC$                                                \tNO ACCESS\tDefault share\n\tIPC$                                              \tREAD ONLY\tRemote IPC\n\tNETLOGON                                          \tREAD ONLY\tLogon server share \n\tSYSVOL                                            \tREAD ONLY\tLogon server share \n\tpublic                                            \tREAD, WRITE\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "NO ACCESS\tRemote Admin",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "NO ACCESS\tDefault share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tRemote IPC",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tLogon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "SYSVOL",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tLogon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445\tName: dc01.corp.local\tStatus: Authenticated\n\tDisk                                                  \tPermissions\tComment\n\t----                                                  \t-----------\t-------\n\tADMIN$                                            \tNO ACCESS\tRemote Admin\n\tC$                                                \tNO ACCESS\tDefault share\n\tIPC$                                              \tREAD ONLY\tRemote IPC\n\tNETLOGON                                          \tREAD ONLY\tLogon server share \n\tSYSVOL                                            \tREAD ONLY\tLogon server share \n\tpublic                                            \tREAD, WRITE\n",
+"tool": "smbmap",
+"host_ip": "192.0.2.10"
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "NO ACCESS\tRemote Admin",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "NO ACCESS\tDefault share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tRemote IPC",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tLogon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "SYSVOL",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tLogon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 192.168.1.1:445\tName: DC01  Status: Authenticated\n\tDisk                Permissions     Comment\n\t----                -----------     -------\n\tFile Server         READ ONLY       Corp files\n\ttest                READ, WRITE\n",
+"tool": null,
+"host_ip": "192.168.1.1"
+},
+"output": [
+{
+"share_name": "File Server",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Corp files",
+"host_ip": "192.168.1.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "test",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.168.1.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 10.0.0.1:445\tName: H1  Status: Authenticated\n\tDisk                Permissions     Comment\n\tShareA              READ ONLY\n\t./ShareA\n\tdr--r--r--     0 Sun Feb  8 18:18:02 2026\t.\n[+] IP: 10.0.0.2:445\tName: H2  Status: Authenticated\n\tDisk                Permissions     Comment\n\tShareB              READ ONLY\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ShareA",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H1"
+}
+},
+{
+"share_name": "ShareB",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.2",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H2"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 10.0.0.1:445\tName: H1  Status: Authenticated\n\tDisk                Permissions     Comment\n\tShareA              READ ONLY\n\t./ShareA\n\tdr--r--r--     0 Sun Feb  8 18:18:02 2026\t.\n[+] IP: 10.0.0.2:445\tName: H2  Status: Authenticated\n\tDisk                Permissions     Comment\n\tShareB              READ ONLY\n",
+"tool": "smbmap",
+"host_ip": "10.0.0.1"
+},
+"output": [
+{
+"share_name": "ShareA",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H1"
+}
+},
+{
+"share_name": "ShareB",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.2",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H2"
+}
+}
+]
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\n[|] Checking for open ports...\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n    Disk                Permissions     Comment\n    ----                -----------     -------\n    IPC$                READ ONLY       Remote IPC\n    test                READ, WRITE\n    Public Docs         WRITE ONLY      Shared docs\n    Secret              NO ACCESS\n    ./IPC$\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\n    ./test\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\n    ./test//sub dir\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\n    ./Public Docs//a/b\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\n    ./test\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+},
+{
+"share_name": "test",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+},
+{
+"share_name": "Public Docs",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "Shared docs",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+},
+{
+"share_name": "Secret",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+}
+]
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\r\n[|] Checking for open ports...\r\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\r\n    Disk                Permissions     Comment\r\n    ----                -----------     -------\r\n    IPC$                READ ONLY       Remote IPC\r\n    test                READ, WRITE\r\n    Public Docs         WRITE ONLY      Shared docs\r\n    Secret              NO ACCESS\r\n    ./IPC$\r\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\r\n    ./test\r\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\r\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\r\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\r\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\r\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\r\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\r\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\r\n    ./test//sub dir\r\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\r\n    ./Public Docs//a/b\r\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\r\n    ./test\r\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\r\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+},
+{
+"share_name": "test",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+},
+{
+"share_name": "Public Docs",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "Shared docs",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+},
+{
+"share_name": "Secret",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "",
+"host_ip": "198.51.100.7",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "fs01.corp.local"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445   Name: dc01.corp.local   Status: Authenticated\n   Disk                                                     Permissions   Comment\n   ----                                                     -----------   -------\n   ADMIN$                                               NO ACCESS   Remote Admin\n   C$                                                   NO ACCESS   Default share\n   IPC$                                                 READ ONLY   Remote IPC\n   NETLOGON                                             READ ONLY   Logon server share \n   SYSVOL                                               READ ONLY   Logon server share \n   public                                               READ, WRITE\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Default share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Logon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "SYSVOL",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Logon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445\tName: dc01\n\tDisk  Permissions  Comment\n\tODD NAME  with comment only\n\tx\n\n\t  \n\tlast  WRITE\n",
+"tool": "smbmap",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ODD NAME",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "with comment only",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01"
+}
+},
+{
+"share_name": "x",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01"
+}
+},
+{
+"share_name": "last",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01"
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.10:445\n\tDisk  Permissions  Comment\n\tshare  READ ONLY  c1  c2\n",
+"tool": "smbmap",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "share",
+"share_type": "smb",
+"access_level": "read",
+"comment": "c1  c2",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": ""
+}
+}
+]
+},
+{
+"input": {
+"output": "[+] IP: 192.0.2.11:445  Name:\n\tDisk  Permissions  Comment\n\tshare  READ\n",
+"tool": "smbmap",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "share",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "192.0.2.11",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": ""
+}
+}
+]
+},
+{
+"input": {
+"output": "    Disk\u001cPermissions\u001cComment\n    s1  READ\n",
+"tool": "smbmap",
+"host_ip": "192.0.2.1"
+},
+"output": [
+{
+"share_name": "s1",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "192.0.2.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": ""
+}
+}
+]
+},
+{
+"input": {
+"output": "    share  READ\n",
+"tool": "smbmap",
+"host_ip": ""
+},
+"output": []
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Default share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Logon server share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Shared Files",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "Team files",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Users",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n",
+"tool": "netexec",
+"host_ip": "203.0.113.5"
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Default share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Logon server share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Shared Files",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "Team files",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Users",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\nSMB         10.0.0.5   445    DC01             -----           -----------     ------\nSMB         10.0.0.5   445    DC01             ADMIN$                          Remote Admin\nSMB         10.0.0.5   445    DC01             IPC$            READ            Remote IPC\nSMB         10.0.0.5   445    DC01             [*] Enumerated domain user(s)\nSMB         10.0.0.5   445    DC01             corp.local\\Administrator                  Built-in account\nSMB         10.0.0.5   445    DC01             corp.local\\krbtgt                         Key Distribution Center\nSMB         10.0.0.5   445    DC01             [+] Dumping password info for domain: CORP\nSMB         10.0.0.5   445    DC01             Minimum password length: 7\n",
+"tool": "netexec",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "10.0.0.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "10.0.0.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB         10.0.0.5   445    DC01             [*] Windows Server 2019 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         10.0.0.5   445    DC01             [+] corp.local\\admin:Passw0rd!\nSMB         10.0.0.5   445    DC01             [*] Enumerated shares\nSMB         10.0.0.5   445    DC01             Share           Permissions     Remark\nSMB         10.0.0.5   445    DC01             -----           -----------     ------\nSMB         10.0.0.5   445    DC01             ADMIN$                          Remote Admin\nSMB         10.0.0.5   445    DC01             IPC$            READ            Remote IPC\nSMB         10.0.0.5   445    DC01             [*] Enumerated domain user(s)\nSMB         10.0.0.5   445    DC01             corp.local\\Administrator                  Built-in account\nSMB         10.0.0.5   445    DC01             corp.local\\krbtgt                         Key Distribution Center\nSMB         10.0.0.5   445    DC01             [+] Dumping password info for domain: CORP\nSMB         10.0.0.5   445    DC01             Minimum password length: 7\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "10.0.0.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "10.0.0.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB  10.0.0.1 445  H1  [*] Enumerated shares\nSMB  10.0.0.1 445  H1  Share  Permissions  Remark\nSMB  10.0.0.1 445  H1  -----  -----------  ------\nSMB  10.0.0.1 445  H1  data   READ\nSMB  10.0.0.2 445  H2  [*] Enumerated shares\nSMB  10.0.0.2 445  H2  Share  Permissions  Remark\nSMB  10.0.0.2 445  H2  -----  -----------  ------\nSMB  10.0.0.2 445  H2  data   READ,WRITE\n",
+"tool": null,
+"host_ip": "10.0.0.1"
+},
+"output": [
+{
+"share_name": "data",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H1"
+}
+},
+{
+"share_name": "data",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "10.0.0.2",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H2"
+}
+}
+]
+},
+{
+"input": {
+"output": "\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  [*] Enumerated shares\n\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  Share  Permissions  Remark\n\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  -----  -----------  ------\n\u001b[1;34mSMB\u001b[0m 10.0.0.1 445  H1  data   READ\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  [*] Enumerated shares\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  Share  Permissions  Remark\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  -----  -----------  ------\n\u001b[1;34mSMB\u001b[0m 10.0.0.2 445  H2  data   READ,WRITE\n",
+"tool": null,
+"host_ip": "10.0.0.1"
+},
+"output": [
+{
+"share_name": "data",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H1"
+}
+},
+{
+"share_name": "data",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "10.0.0.2",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H2"
+}
+}
+]
+},
+{
+"input": {
+"output": "\u001b[1mSMB\u001b[0m  192.168.1.5  445  HOST  [*] Enumerated shares\n\u001b[1mSMB\u001b[0m  192.168.1.5  445  HOST  Share           Permissions     Remark\nSMB  192.168.1.5  445  HOST  Data            READ, WRITE     data share\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "Data",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "data share",
+"host_ip": "192.168.1.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "HOST"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB  10.0.0.1 445  H1  Share  Permissions  Remark\nSMB  10.0.0.1 445  H1  data   READ\nWINRM  10.0.0.1 5985  H1  [+] corp.local\\u:p\nSMB  10.0.0.2 445  H2  loose line here\nNXC  10.0.0.3 445  H3  Share  Permissions  Remark\nSMB  10.0.0.3 445  H3  [-] corp.local\\u:p STATUS_LOGON_FAILURE\nSMB  10.0.0.3 445  H3  after   READ\n",
+"tool": "netexec",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "data",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "10.0.0.1",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H1"
+}
+},
+{
+"share_name": "loose line here",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "",
+"host_ip": "10.0.0.2",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "H2"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\r\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\r\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\r\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\r\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\r\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\r\nSMB         203.0.113.5     445    DC01             C$                              Default share\r\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\r\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \r\nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \r\nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\r\nSMB         203.0.113.5     445    DC01             Users           READ\r\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Default share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Logon server share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Shared Files",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "Team files",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Users",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "SMB  192.0.2.5 445  HOST  Share  Permissions  Remark\nSMB  192.0.2.5 445  HOST  share  UNKNOWN  odd\n",
+"tool": "netexec",
+"host_ip": ""
+},
+"output": []
+},
+{
+"input": {
+"output": "SMB  192.0.2.5 445  HOST  Share  Permissions  Remark\nSMB  192.0.2.5 445  HOST  Share   -----\nSMB  192.0.2.5 445  HOST  -----  -----\nSMB  192.0.2.5 445  HOST  \n",
+"tool": "netexec",
+"host_ip": ""
+},
+"output": []
+},
+{
+"input": {
+"output": "\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tC$              Disk      Default share\n\tIPC$            IPC       Remote IPC\n\tdocs            Disk      \n\tPrinter Queue   Printer   Office printer\n\tLocal Disk C prose line\nSMB1 disabled -- no workgroup available\nReconnecting with SMB1 for workgroup listing.\n\n\tServer               Comment\n\t---------            -------\n\n\tWorkgroup            Master\n\t---------            -------\n",
+"tool": null,
+"host_ip": "192.0.2.50"
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Remote Admin",
+"host_ip": "192.0.2.50",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Default share",
+"host_ip": "192.0.2.50",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Remote IPC",
+"host_ip": "192.0.2.50",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "ipc"
+}
+},
+{
+"share_name": "docs",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Printer Queue   Printer   Office printer",
+"host_ip": "192.0.2.50",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+}
+]
+},
+{
+"input": {
+"output": "\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tC$              Disk      Default share\n\tIPC$            IPC       Remote IPC\n\tdocs            Disk      \n\tPrinter Queue   Printer   Office printer\n\tLocal Disk C prose line\nSMB1 disabled -- no workgroup available\nReconnecting with SMB1 for workgroup listing.\n\n\tServer               Comment\n\t---------            -------\n\n\tWorkgroup            Master\n\t---------            -------\n",
+"tool": "smbclient",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Remote Admin",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Default share",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Remote IPC",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "ipc"
+}
+},
+{
+"share_name": "docs",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Printer Queue   Printer   Office printer",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+}
+]
+},
+{
+"input": {
+"output": "Starting enum4linux v0.9.1 ( http://labs.portcullis.co.uk/application/enum4linux/ )\n ==================================( Target Information )==================================\nTarget ........... 192.0.2.20\n ==========================( Share Enumeration on 192.0.2.20 )==========================\n\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tbackup          Disk      Nightly backups\n\tIPC$            IPC       IPC Service (Samba 4.9.5)\n\n[+] Attempting to map shares on 192.0.2.20\n//192.0.2.20/ADMIN$\tMapping: DENIED, Listing: N/A\n//192.0.2.20/backup\tMapping: OK, Listing: OK\n",
+"tool": null,
+"host_ip": "192.0.2.20"
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Remote Admin",
+"host_ip": "192.0.2.20",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "backup",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Nightly backups",
+"host_ip": "192.0.2.20",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "IPC Service (Samba 4.9.5)",
+"host_ip": "192.0.2.20",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "ipc"
+}
+}
+]
+},
+{
+"input": {
+"output": "Starting enum4linux v0.9.1 ( http://labs.portcullis.co.uk/application/enum4linux/ )\n ==================================( Target Information )==================================\nTarget ........... 192.0.2.20\n ==========================( Share Enumeration on 192.0.2.20 )==========================\n\n\tSharename       Type      Comment\n\t---------       ----      -------\n\tADMIN$          Disk      Remote Admin\n\tbackup          Disk      Nightly backups\n\tIPC$            IPC       IPC Service (Samba 4.9.5)\n\n[+] Attempting to map shares on 192.0.2.20\n//192.0.2.20/ADMIN$\tMapping: DENIED, Listing: N/A\n//192.0.2.20/backup\tMapping: OK, Listing: OK\n",
+"tool": "enum4linux",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Remote Admin",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "backup",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "Nightly backups",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "disk"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "IPC Service (Samba 4.9.5)",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {
+"share_class": "ipc"
+}
+}
+]
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\n/home        *\n/backup      198.51.100.0/24\n/nfs/public  (everyone)\n/srv/solo\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "/home",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "*",
+"extra_data": {}
+},
+{
+"share_name": "/backup",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "198.51.100.0/24",
+"extra_data": {}
+},
+{
+"share_name": "/nfs/public",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "(everyone)",
+"extra_data": {}
+},
+{
+"share_name": "/srv/solo",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "",
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\n/home        *\n/backup      198.51.100.0/24\n/nfs/public  (everyone)\n/srv/solo\n",
+"tool": "showmount",
+"host_ip": "192.0.2.99"
+},
+"output": [
+{
+"share_name": "/home",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "*",
+"extra_data": {}
+},
+{
+"share_name": "/backup",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "198.51.100.0/24",
+"extra_data": {}
+},
+{
+"share_name": "/nfs/public",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "(everyone)",
+"extra_data": {}
+},
+{
+"share_name": "/srv/solo",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "",
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "Export list for 10.0.0.9:\n/data\n/more   *\nnoise line\n/tail\n",
+"tool": "showmount",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "/data",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "10.0.0.9",
+"allowed_hosts": "/more   *",
+"extra_data": {}
+},
+{
+"share_name": "/tail",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "10.0.0.9",
+"allowed_hosts": "",
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "/exports/one   *\n/exports/two\n",
+"tool": "showmount",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "/exports/one",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "",
+"allowed_hosts": "*",
+"extra_data": {}
+},
+{
+"share_name": "/exports/two",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "",
+"allowed_hosts": "",
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\n/home\t*(rw,sync)  \n",
+"tool": "showmount",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "/home",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "*(rw,sync)",
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "Export list for 192.0.2.30:\r\n/home        *\r\n/backup      198.51.100.0/24\r\n/nfs/public  (everyone)\r\n/srv/solo\r\n",
+"tool": "showmount",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "/home",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "*",
+"extra_data": {}
+},
+{
+"share_name": "/backup",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "198.51.100.0/24",
+"extra_data": {}
+},
+{
+"share_name": "/nfs/public",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "(everyone)",
+"extra_data": {}
+},
+{
+"share_name": "/srv/solo",
+"share_type": "nfs",
+"access_level": "unknown",
+"comment": "",
+"host_ip": "192.0.2.30",
+"allowed_hosts": "",
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": "ftp",
+"host_ip": "192.0.2.1"
+},
+"output": []
+},
+{
+"input": {
+"output": "227 Entering Passive Mode (192,0,2,40,200,10).\n150 Here comes the directory listing.\ndrwxr-xr-x    2 ftp      ftp          4096 Jan 20 10:00 pub\n-rw-r--r--    1 ftp      ftp           512 Jan 20 10:00 readme.txt\n-rw-r--r--    1 ftp      ftp          1024 Jan 20 10:00 db backup.sql\n226 Directory send OK.\n",
+"tool": null,
+"host_ip": "192.0.2.1"
+},
+"output": []
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n",
+"tool": "nonsense",
+"host_ip": "192.0.2.1"
+},
+"output": []
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n",
+"tool": "",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Remote Admin",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "no_access",
+"comment": "Default share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Remote IPC",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "read",
+"comment": "Logon server share",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Shared Files",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "Team files",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+},
+{
+"share_name": "Users",
+"share_type": "smb",
+"access_level": "read",
+"comment": "",
+"host_ip": "203.0.113.5",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "DC01"
+}
+}
+]
+},
+{
+"input": {
+"output": "",
+"tool": null,
+"host_ip": "192.0.2.1"
+},
+"output": []
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n[+] IP: 192.0.2.10:445\tName: dc01.corp.local\tStatus: Authenticated\n\tDisk                                                  \tPermissions\tComment\n\t----                                                  \t-----------\t-------\n\tADMIN$                                            \tNO ACCESS\tRemote Admin\n\tC$                                                \tNO ACCESS\tDefault share\n\tIPC$                                              \tREAD ONLY\tRemote IPC\n\tNETLOGON                                          \tREAD ONLY\tLogon server share \n\tSYSVOL                                            \tREAD ONLY\tLogon server share \n\tpublic                                            \tREAD, WRITE\n",
+"tool": "smbmap",
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "ADMIN$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "NO ACCESS\tRemote Admin",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "C$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "NO ACCESS\tDefault share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "IPC$",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tRemote IPC",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "NETLOGON",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tLogon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "SYSVOL",
+"share_type": "smb",
+"access_level": "unknown",
+"comment": "READ ONLY\tLogon server share",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+},
+{
+"share_name": "public",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01.corp.local"
+}
+}
+]
+},
+{
+"input": {
+"output": "\u001b[32m[+] IP: 192.0.2.10:445\tName: dc01\u001b[0m\n\u001b[1m\tDisk  Permissions  Comment\u001b[0m\n\ttest  READ, WRITE\n",
+"tool": null,
+"host_ip": ""
+},
+"output": [
+{
+"share_name": "test",
+"share_type": "smb",
+"access_level": "read_write",
+"comment": "",
+"host_ip": "192.0.2.10",
+"allowed_hosts": "",
+"extra_data": {
+"hostname": "dc01"
+}
+}
+]
+}
+]
