@@ -493,7 +493,7 @@ fn open_exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
         let (tx, rx) = mpsc::channel();
         let (db_file, ctx) = (cx.paths.db_file(), ctx.clone());
         cx.rt.spawn_blocking(move || {
-            let _ = tx.send(rustabars::db::open(&db_file).map_err(Into::into).and_then(|c| load_choices(&c, project)));
+            let _ = tx.send(rustabars::db::open(&db_file).and_then(|c| load_choices(&c, project)));
             ctx.request_repaint();
         });
         rx

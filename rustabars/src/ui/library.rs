@@ -743,7 +743,7 @@ fn prompt_modal(ctx: &egui::Context, p: &mut Prompt) -> Option<bool> {
             }
         });
     });
-    if answer.is_none() && r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx) {
+    if answer.is_none() && widgets::modal_closed(ctx, &r) {
         answer = Some(false);
     }
     answer

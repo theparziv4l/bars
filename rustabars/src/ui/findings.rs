@@ -4,7 +4,7 @@
 //! React shows the expanded details inside the card. A virtualized table has fixed-height
 //! rows, so the details of the selected finding are shown in a panel under the table.
 
-use super::widgets::{FilePicker, PickResult, confirm, esc_pressed, severity_badge, severity_colors};
+use super::widgets::{FilePicker, PickResult, confirm, modal_closed, severity_badge, severity_colors};
 use super::{AppCtx, Nav};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
@@ -703,7 +703,7 @@ fn text_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             }
         });
     });
-    if r.is_top_modal && !r.any_popup_open && esc_pressed(ctx) {
+    if modal_closed(ctx, &r) {
         cancel = true;
     }
     if attach {
@@ -759,7 +759,7 @@ fn new_finding_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: 
             }
         });
     });
-    if r.is_top_modal && !r.any_popup_open && esc_pressed(ctx) {
+    if modal_closed(ctx, &r) {
         cancel = true;
     }
     if submit {
