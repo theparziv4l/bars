@@ -370,11 +370,11 @@ pub fn delete(c: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
-/// First item id per name among a project's non-template items in one domain scope.
+/// First item id per name among a project's live (not trashed) non-template items in one domain scope.
 fn project_clone_items(c: &Connection, project_id: i64, ad_domain_id: Option<i64>) -> Result<HashMap<String, i64>> {
     let mut st = c.prepare(
         "SELECT i.name, i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
-         WHERE g.project_id = ?1 AND g.is_template = 0 AND g.ad_domain_id IS ?2
+         WHERE g.project_id = ?1 AND g.is_template = 0 AND g.ad_domain_id IS ?2 AND g.is_trashed = 0 AND i.is_trashed = 0
          ORDER BY g.order_index, i.order_index, i.id",
     )?;
     let mut map = HashMap::new();

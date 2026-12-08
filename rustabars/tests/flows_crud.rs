@@ -405,6 +405,28 @@ fn clone_remaps_items() {
     assert!(flows::clone_into_project(&c, 9999, p, None).is_err());
 }
 
+/// A trashed project item (or an item of a trashed group) is not a clone target.
+#[test]
+fn clone_skips_trashed_items_and_groups() {
+    let c = common::db();
+    let p = common::seed_project(&c, "p");
+    let lib_a = item(&c, None, None, "A");
+    let lib_b = item(&c, None, None, "B");
+    let trashed_item = item(&c, Some(p), None, "A");
+    c.execute("UPDATE checklist_items SET is_trashed = 1 WHERE id = ?1", [trashed_item]).unwrap();
+    let in_trashed_group = item(&c, Some(p), None, "B");
+    c.execute("UPDATE checklist_groups SET is_trashed = 1 WHERE id = (SELECT group_id FROM checklist_items WHERE id = ?1)", [in_trashed_group])
+        .unwrap();
+    let tpl = flows::create(
+        &c,
+        None,
+        &json!({"name": "tpl", "is_template": true, "steps": [{"checklist_item_id": lib_a, "order_index": 0}, {"checklist_item_id": lib_b, "order_index": 1}]}),
+    )
+    .unwrap();
+    let new_id = flows::clone_into_project(&c, tpl, p, None).unwrap();
+    assert_eq!(item_ids(&c, new_id), vec![lib_a, lib_b], "both fall back to the template items");
+}
+
 #[test]
 fn export_shape_roundtrips() {
     let mut c = common::db();
