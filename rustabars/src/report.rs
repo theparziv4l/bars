@@ -317,9 +317,5 @@ fn py_str(v: &Value) -> String {
 
 /// Python printed `matched_text`; alerts written by this app carry the matching `line` instead.
 fn alert_text(alert: &Value) -> String {
-    ["matched_text", "line"]
-        .iter()
-        .find_map(|k| alert.get(k).and_then(Value::as_str))
-        .unwrap_or("Unknown")
-        .to_string()
+    alert.get("matched_text").and_then(Value::as_str).unwrap_or("Unknown").to_string()
 }

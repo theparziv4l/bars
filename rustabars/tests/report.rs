@@ -247,7 +247,7 @@ fn include_logs_toggle() {
 }
 
 #[test]
-fn alert_line_falls_back_to_line_then_unknown() {
+fn alert_text_is_matched_text_else_unknown() {
     let c = common::db();
     let pid = common::seed_project(&c, "Corp");
     let host = common::seed_host(&c, pid, "10.0.0.1");
@@ -258,7 +258,7 @@ fn alert_line_falls_back_to_line_then_unknown() {
     )
     .unwrap();
     let md = report::markdown(&c, pid).unwrap();
-    assert!(md.contains("  - ⚠️ Alert: M\n  - ⚠️ Alert: L\n  - ⚠️ Alert: Unknown"), "{md}");
+    assert!(md.contains("  - ⚠️ Alert: M\n  - ⚠️ Alert: Unknown\n  - ⚠️ Alert: Unknown"), "{md}");
 }
 
 #[test]
