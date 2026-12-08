@@ -465,4 +465,18 @@ async fn bulk_sequential_chains_batch_parent_output() {
     assert_eq!(e.status(ids[1]), ExecStatus::Completed, "{}", e.col::<String>(ids[1], "command"));
     let out = e.col::<String>(ids[1], "stdout");
     assert!(out.contains("10.0.5.1") && out.contains("10.0.5.2"), "{out}");
+
+    // The aggregate was never stored: no rows for the parent, and nothing leaks to later runs.
+    assert_eq!(e.count("SELECT COUNT(*) FROM execution_outputs WHERE execution_id = 1"), 0);
+    let fresh = e.item("echo fresh:{got}");
+    let id = e.engine.execute(e.req(fresh, json!({}))).await.unwrap();
+    // Children's rows belong to their hosts and the parent has none, so `{got}` stays unresolved.
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    let err = e.col::<String>(id, "stderr");
+    assert!(err.contains("Unresolved variables: {got}"), "{err}");
+    // And the in-memory entry is gone once the bulk call is over.
+    let again = e.item("echo again:{1.got}");
+    let id = e.engine.execute(e.req(again, json!({}))).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    assert!(e.col::<String>(id, "stderr").contains("Unresolved variables: {1.got}"));
 }

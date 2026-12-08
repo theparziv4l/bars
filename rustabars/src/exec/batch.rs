@@ -7,7 +7,7 @@
 use crate::events::Event;
 use crate::exec::run::{Engine, ExecRequest, NOW, blocking, status_event};
 use crate::model::ExecStatus;
-use crate::pycompat::{json_dumps, py_str};
+use crate::pycompat::py_str;
 use crate::variables::is_unset;
 use anyhow::{Result, anyhow, bail};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
@@ -383,24 +383,29 @@ async fn abort(engine: &Arc<Engine>, parent: i64, error: &anyhow::Error, total: 
 }
 
 /// Python hands a sequential bulk item's `parsed_output` to the later items, batch parents
-/// included, so `{<parent id>.key}` resolves to the list of the children's values. Later items
-/// read stored outputs, so the parent's aggregate is stored as `list` output rows.
-fn publish_batch_output(c: &Connection, id: i64) -> Result<()> {
+/// included, so `{<parent id>.key}` resolves to the aggregate of the children's values. A batch
+/// parent stores no output rows, so its aggregate is kept in memory only (like Python's dict).
+/// Other items need nothing: their stored output rows are read by the later items.
+fn batch_aggregate(c: &Connection, id: i64) -> Result<Option<Map<String, Value>>> {
     let (used, parsed): (Option<String>, Option<String>) =
         c.query_row("SELECT variables_used, parsed_output FROM executions WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?;
     let is_parent = used.and_then(|u| serde_json::from_str::<Value>(&u).ok()).is_some_and(|u| u["is_batch_parent"] == json!(true));
-    let Some(Value::Object(aggregate)) = parsed.and_then(|p| serde_json::from_str(&p).ok()) else { return Ok(()) };
-    if !is_parent {
-        return Ok(());
+    match parsed.and_then(|p| serde_json::from_str(&p).ok()) {
+        Some(Value::Object(aggregate)) if is_parent => Ok(Some(aggregate)),
+        _ => Ok(None),
     }
-    for (key, wrapper) in aggregate {
-        let list = wrapper.get("value").cloned().unwrap_or(Value::Null);
-        c.execute(
-            "INSERT INTO execution_outputs (execution_id, \"key\", value, data_type) VALUES (?1, ?2, ?3, 'list')",
-            params![id, key, json_dumps(&list)],
-        )?;
+}
+
+/// Removes the in-memory outputs of a sequential bulk call on every way out.
+struct BulkOutputs {
+    engine: Arc<Engine>,
+    ids: Vec<i64>,
+}
+
+impl Drop for BulkOutputs {
+    fn drop(&mut self) {
+        self.ids.iter().for_each(|&id| self.engine.clear_bulk_output(id));
     }
-    Ok(())
 }
 
 /// Pending or running children of a batch parent.
@@ -436,11 +441,17 @@ impl Engine {
         }
         if sequential {
             let mut ids = Vec::with_capacity(reqs.len());
+            let mut kept = BulkOutputs { engine: Arc::clone(self), ids: Vec::new() };
             for req in reqs {
                 let id = self.execute(req).await?;
                 let engine = Arc::clone(self);
-                if let Err(e) = blocking(move || publish_batch_output(&engine.conn()?, id)).await {
-                    eprintln!("[bulk {id}] could not publish batch output: {e:#}");
+                match blocking(move || batch_aggregate(&engine.conn()?, id)).await {
+                    Ok(Some(outputs)) => {
+                        self.set_bulk_output(id, outputs);
+                        kept.ids.push(id);
+                    }
+                    Ok(None) => {}
+                    Err(e) => eprintln!("[bulk {id}] could not read the batch output: {e:#}"),
                 }
                 ids.push(id);
             }
