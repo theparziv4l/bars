@@ -1,7 +1,7 @@
 mod common;
 
 use common::{db, seed_host, seed_project};
-use rusqlite::Connection;
+use rusqlite::{Connection, params};
 use rustabars::checklists as cl;
 use rustabars::hosts;
 use rustabars::script_scanner::{ScanResult, generate_service_scans, host_script_scan_command, host_script_scan_item};
@@ -180,11 +180,11 @@ fn host_scan_item_ignores_trashed_item_and_group() {
 fn host_scan_command_build() {
     let (c, p, h1, _) = setup();
     // Scripts sorted and unique across services, ports sorted numerically.
-    assert_eq!(host_script_scan_command(&c, h1, None, 4, "").unwrap(), (p, "nmap -sV --script http*,ssh*,ssl* -p 22,80,443 10.0.0.1 -T4".to_string()));
-    assert_eq!(cmd(&c, h1, "--min-rate 100").unwrap(), "nmap -sV --script http*,ssh*,ssl* -p 22,80,443 10.0.0.1 -T4 --min-rate 100");
+    assert_eq!(host_script_scan_command(&c, h1, None, 4, "").unwrap(), (p, "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4".to_string()));
+    assert_eq!(cmd(&c, h1, "--min-rate 100").unwrap(), "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4 --min-rate 100");
     let names = ["HTTP".to_string()];
     let (_, c2) = host_script_scan_command(&c, h1, Some(&names), 2, "").unwrap();
-    assert_eq!(c2, "nmap -sV --script http* -p 80 10.0.0.1 -T2");
+    assert_eq!(c2, "nmap -sV --script 'http*' -p 80 10.0.0.1 -T2");
 }
 
 #[test]
@@ -194,6 +194,17 @@ fn host_scan_target_falls_back_to_hostname_then_id() {
     assert!(cmd(&c, h1, "").unwrap().contains(" web.local -T4"));
     c.execute("UPDATE hosts SET hostname = '' WHERE id = ?1", [h1]).unwrap();
     assert!(cmd(&c, h1, "").unwrap().contains(&format!(" -p 22,80,443 {h1} -T4")));
+}
+
+/// B1: a hostname learned from tool output must stay data in the `sh -c` command.
+#[test]
+fn host_scan_quotes_the_target() {
+    let (c, _, h1, _) = setup();
+    c.execute("UPDATE hosts SET ip_address = NULL, hostname = ?1 WHERE id = ?2", params!["web;touch /tmp/x`id`", h1]).unwrap();
+    let command = cmd(&c, h1, "").unwrap();
+    assert!(command.contains(" -p 22,80,443 'web;touch /tmp/x`id`' -T4"), "{command}");
+    // The script wildcards are quoted too, so the shell never globs them against the cwd.
+    assert!(command.contains("--script 'http*,ssh*,ssl*' "), "{command}");
 }
 
 #[test]
@@ -211,7 +222,7 @@ fn host_scan_guards() {
 #[test]
 fn host_scan_extra_args_are_tokenized_and_requoted() {
     let (c, _, h1, _) = setup();
-    let base = "nmap -sV --script http*,ssh*,ssl* -p 22,80,443 10.0.0.1 -T4";
+    let base = "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4";
     assert_eq!(cmd(&c, h1, "  --min-rate   100  ").unwrap(), format!("{base} --min-rate 100"));
     assert_eq!(cmd(&c, h1, "-oN 'my file.txt'").unwrap(), format!("{base} -oN 'my file.txt'"));
     // Metacharacters inside quotes stay data, requoted so the shell sees them literally.
