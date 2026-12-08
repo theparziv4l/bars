@@ -411,3 +411,72 @@ async fn bulk_already_active_error_is_typed() {
     assert!(err.downcast_ref::<AlreadyActive>().is_some(), "{err}");
     assert_eq!(e.active_count(), 0);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn batch_progress_events() {
+    let mut e = env();
+    let item = e.item("test {target} != 10.0.4.2");
+    let parent = e.engine.execute(e.req(item, json!({"target": "10.0.4.1 10.0.4.2 10.0.4.3"}))).await.unwrap();
+    let events = e.events();
+
+    // Parent status events: pending, one running at the start, then the final one.
+    assert_eq!(status_events(&events, parent), [ExecStatus::Pending, ExecStatus::Running, ExecStatus::Failed]);
+    let progress: Vec<(usize, usize, usize, String)> = events
+        .iter()
+        .filter_map(|ev| match ev {
+            Event::BatchProgress { execution_id, completed, success, total, current_target } if *execution_id == parent => {
+                Some((*completed, *success, *total, current_target.clone()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(progress.len(), 3);
+    assert_eq!(progress.iter().map(|p| p.0).collect::<Vec<_>>(), [1, 2, 3]);
+    assert!(progress.iter().all(|p| p.2 == 3));
+    assert_eq!(progress[2].1, 2);
+    let mut targets: Vec<&str> = progress.iter().map(|p| p.3.as_str()).collect();
+    targets.sort();
+    assert_eq!(targets, ["10.0.4.1", "10.0.4.2", "10.0.4.3"]);
+    // Progress is sent after the child's own terminal event and before the parent's end.
+    let last_progress = events.iter().rposition(|ev| matches!(ev, Event::BatchProgress { .. })).unwrap();
+    let parent_done = events
+        .iter()
+        .position(|ev| matches!(ev, Event::ExecutionStatus { execution_id, status: ExecStatus::Failed, .. } if *execution_id == parent))
+        .unwrap();
+    assert!(last_progress < parent_done);
+    let first_progress = events.iter().position(|ev| matches!(ev, Event::BatchProgress { .. })).unwrap();
+    let kid_ends = events
+        .iter()
+        .position(|ev| matches!(ev, Event::ExecutionStatus { status: ExecStatus::Completed | ExecStatus::Failed, execution_id, .. } if *execution_id != parent))
+        .unwrap();
+    assert!(kid_ends < first_progress);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn bulk_sequential_chains_batch_parent_output() {
+    let e = env();
+    let scan = e.item("echo got:{target}");
+    e.c.execute("UPDATE checklist_items SET output_regex = ?1 WHERE id = ?2", params![json!({"got": "got:(\\S+)"}).to_string(), scan]).unwrap();
+    let next = e.item("echo seen:{1.got}");
+    // Item 1 fans out; the parent (id 1) holds the aggregated list, which item 2 reads.
+    let reqs = vec![e.req(scan, json!({"target": "10.0.5.1 10.0.5.2"})), e.req(next, json!({}))];
+    let ids = e.engine.execute_bulk(reqs, true).await.unwrap();
+    assert_eq!(ids[0], 1);
+    assert_eq!(e.status(ids[1]), ExecStatus::Completed, "{}", e.col::<String>(ids[1], "command"));
+    let out = e.col::<String>(ids[1], "stdout");
+    assert!(out.contains("10.0.5.1") && out.contains("10.0.5.2"), "{out}");
+
+    // The aggregate was never stored: no rows for the parent, and nothing leaks to later runs.
+    assert_eq!(e.count("SELECT COUNT(*) FROM execution_outputs WHERE execution_id = 1"), 0);
+    let fresh = e.item("echo fresh:{got}");
+    let id = e.engine.execute(e.req(fresh, json!({}))).await.unwrap();
+    // Children's rows belong to their hosts and the parent has none, so `{got}` stays unresolved.
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    let err = e.col::<String>(id, "stderr");
+    assert!(err.contains("Unresolved variables: {got}"), "{err}");
+    // And the in-memory entry is gone once the bulk call is over.
+    let again = e.item("echo again:{1.got}");
+    let id = e.engine.execute(e.req(again, json!({}))).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Failed);
+    assert!(e.col::<String>(id, "stderr").contains("Unresolved variables: {1.got}"));
+}

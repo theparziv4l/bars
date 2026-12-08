@@ -37,8 +37,7 @@ struct Batch {
     base: Map<String, Value>,
     /// Where child hosts are bound or created.
     project_id: Option<i64>,
-    /// Sent after each child so the UI can refresh the batch progress.
-    running: Event,
+    total: usize,
     slots: Arc<Semaphore>,
     cancel: watch::Receiver<bool>,
     progress: Arc<Mutex<Progress>>,
@@ -95,7 +94,7 @@ async fn run_batch(
         }
         Start::Go { project_id, running } => (project_id, running),
     };
-    engine.emit(running.clone());
+    engine.emit(running);
 
     let batch = Arc::new(Batch {
         engine: Arc::clone(engine),
@@ -103,7 +102,7 @@ async fn run_batch(
         req: req.clone(),
         base,
         project_id,
-        running,
+        total,
         slots: Arc::new(Semaphore::new(BATCH_CONCURRENCY)),
         cancel: engine.cancel_receiver(parent_id).unwrap_or_else(|| watch::channel(false).1),
         progress: Arc::clone(progress),
@@ -199,12 +198,20 @@ async fn run_target(b: Arc<Batch>, target: Value, _slot: OwnedSemaphorePermit) {
             false
         }
     };
-    {
+    let (completed, success) = {
         let mut p = b.progress.lock().expect("progress");
         p.completed += 1;
         p.success += usize::from(ok);
-    }
-    b.engine.emit(b.running.clone());
+        (p.completed, p.success)
+    };
+    // The child's row is final by now, so this is sent after its commit.
+    b.engine.emit(Event::BatchProgress {
+        execution_id: b.parent,
+        completed,
+        success,
+        total: b.total,
+        current_target: py_str(&target),
+    });
 }
 
 /// True when the child ended COMPLETED. A child skipped after a cancel counts as ended, not
@@ -216,8 +223,10 @@ async fn run_child(b: &Batch, target: &Value) -> Result<bool> {
     let engine = &b.engine;
     let host_id = match b.project_id {
         Some(project_id) => {
-            let (eng, ip) = (Arc::clone(engine), py_str(target));
-            let (host_id, created) = blocking(move || bind_host(&eng.conn()?, project_id, &ip)).await?;
+            let (eng, ip, cancel) = (Arc::clone(engine), py_str(target), b.cancel.clone());
+            let bound = blocking(move || bind_host(&eng.conn()?, project_id, &ip, || *cancel.borrow())).await?;
+            // Cancelled right before a host would have been created: nothing was left behind.
+            let Some((host_id, created)) = bound else { return Ok(false) };
             if created {
                 engine.emit(Event::HostCreated { project_id, host_id });
             }
@@ -246,7 +255,8 @@ async fn run_child(b: &Batch, target: &Value) -> Result<bool> {
 }
 
 /// The project's live host with this ip (oldest first), or a new one. True when created.
-fn bind_host(c: &Connection, project_id: i64, ip: &str) -> Result<(i64, bool)> {
+/// None when `cancelled` says so just before a host would be created.
+fn bind_host(c: &Connection, project_id: i64, ip: &str, cancelled: impl Fn() -> bool) -> Result<Option<(i64, bool)>> {
     let find = || -> Result<Option<i64>> {
         Ok(c.query_row(
             "SELECT id FROM hosts WHERE project_id = ?1 AND ip_address = ?2 AND deleted_at IS NULL ORDER BY id LIMIT 1",
@@ -256,7 +266,10 @@ fn bind_host(c: &Connection, project_id: i64, ip: &str) -> Result<(i64, bool)> {
         .optional()?)
     };
     if let Some(id) = find()? {
-        return Ok((id, false));
+        return Ok(Some((id, false)));
+    }
+    if cancelled() {
+        return Ok(None);
     }
     let extra = json!({"discovery_method": "batch_execution_target"}).to_string();
     let n = c.execute(
@@ -264,10 +277,10 @@ fn bind_host(c: &Connection, project_id: i64, ip: &str) -> Result<(i64, bool)> {
         params![project_id, ip, extra],
     )?;
     if n > 0 {
-        return Ok((c.last_insert_rowid(), true));
+        return Ok(Some((c.last_insert_rowid(), true)));
     }
     // Lost a race with another writer that created the same host.
-    find()?.map(|id| (id, false)).ok_or_else(|| anyhow!("could not create a host for {ip}"))
+    find()?.map(|id| Some((id, false))).ok_or_else(|| anyhow!("could not create a host for {ip}"))
 }
 
 /// Terminal state of the parent and the aggregate of its children's parsed output.
@@ -369,6 +382,32 @@ async fn abort(engine: &Arc<Engine>, parent: i64, error: &anyhow::Error, total: 
     }
 }
 
+/// Python hands a sequential bulk item's `parsed_output` to the later items, batch parents
+/// included, so `{<parent id>.key}` resolves to the aggregate of the children's values. A batch
+/// parent stores no output rows, so its aggregate is kept in memory only (like Python's dict).
+/// Other items need nothing: their stored output rows are read by the later items.
+fn batch_aggregate(c: &Connection, id: i64) -> Result<Option<Map<String, Value>>> {
+    let (used, parsed): (Option<String>, Option<String>) =
+        c.query_row("SELECT variables_used, parsed_output FROM executions WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let is_parent = used.and_then(|u| serde_json::from_str::<Value>(&u).ok()).is_some_and(|u| u["is_batch_parent"] == json!(true));
+    match parsed.and_then(|p| serde_json::from_str(&p).ok()) {
+        Some(Value::Object(aggregate)) if is_parent => Ok(Some(aggregate)),
+        _ => Ok(None),
+    }
+}
+
+/// Removes the in-memory outputs of a sequential bulk call on every way out.
+struct BulkOutputs {
+    engine: Arc<Engine>,
+    ids: Vec<i64>,
+}
+
+impl Drop for BulkOutputs {
+    fn drop(&mut self) {
+        self.ids.iter().for_each(|&id| self.engine.clear_bulk_output(id));
+    }
+}
+
 /// Pending or running children of a batch parent.
 fn active_children(c: &Connection, parent: i64) -> Result<Vec<i64>> {
     let ids = c
@@ -402,8 +441,19 @@ impl Engine {
         }
         if sequential {
             let mut ids = Vec::with_capacity(reqs.len());
+            let mut kept = BulkOutputs { engine: Arc::clone(self), ids: Vec::new() };
             for req in reqs {
-                ids.push(self.execute(req).await?);
+                let id = self.execute(req).await?;
+                let engine = Arc::clone(self);
+                match blocking(move || batch_aggregate(&engine.conn()?, id)).await {
+                    Ok(Some(outputs)) => {
+                        self.set_bulk_output(id, outputs);
+                        kept.ids.push(id);
+                    }
+                    Ok(None) => {}
+                    Err(e) => eprintln!("[bulk {id}] could not read the batch output: {e:#}"),
+                }
+                ids.push(id);
             }
             return Ok(ids);
         }
@@ -520,5 +570,19 @@ mod tests {
         let rows: i64 = c.query_row("SELECT COUNT(*) FROM executions", [], |r| r.get(0)).unwrap();
         assert_eq!(rows, 0);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A cancel seen right before a host would be created leaves no host; an existing host is
+    /// still found.
+    #[test]
+    fn bind_host_checks_cancel_before_creating() {
+        let c = db::open_memory().unwrap();
+        c.execute("INSERT INTO projects (name) VALUES ('P')", []).unwrap();
+        c.execute("INSERT INTO hosts (project_id, ip_address) VALUES (1, '10.0.0.1')", []).unwrap();
+        assert_eq!(bind_host(&c, 1, "10.0.0.9", || true).unwrap(), None);
+        let hosts: i64 = c.query_row("SELECT COUNT(*) FROM hosts", [], |r| r.get(0)).unwrap();
+        assert_eq!(hosts, 1);
+        assert_eq!(bind_host(&c, 1, "10.0.0.1", || true).unwrap(), Some((1, false)));
+        assert_eq!(bind_host(&c, 1, "10.0.0.9", || false).unwrap(), Some((2, true)));
     }
 }
