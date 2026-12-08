@@ -1015,7 +1015,7 @@ mod tests {
 
     fn frames(st: &mut State, cx: &mut AppCtx, n: usize) {
         let ctx = egui::Context::default();
-        let mut run = |st: &mut State, cx: &mut AppCtx| {
+        let run = |st: &mut State, cx: &mut AppCtx| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(st, cx, ui));
             out.textures_delta.clear(); // dropping unreleased textures panics in egui
         };

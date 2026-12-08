@@ -1133,8 +1133,10 @@ fn flow_card(ui: &mut egui::Ui, f: &FlowCard, nav: &mut Option<Nav>, delete: &mu
         ui.set_width(300.0);
         ui.horizontal(|ui| {
             let title = ui.add(egui::Label::new(RichText::new(&f.flow.name).strong().size(15.0)).truncate().sense(egui::Sense::click()));
-            if title.on_hover_text("Open").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                *nav = Some(open_flow_nav(f));
+            if let Some(target) = open_flow_nav(f)
+                && title.on_hover_text("Open the latest run").on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+            {
+                *nav = Some(target);
             }
             if let Some(d) = &f.domain {
                 chip(ui, d, PURPLE);
@@ -1148,11 +1150,14 @@ fn flow_card(ui: &mut egui::Ui, f: &FlowCard, nav: &mut Option<Nav>, delete: &mu
             ui.weak(format!("Updated {}", date_part(&f.flow.updated_at)));
         });
         ui.horizontal(|ui| {
-            if ui.small_button("Open").on_hover_text(if f.latest_run.is_some() { "Open the latest run" } else { "Open the flow" }).clicked() {
-                *nav = Some(open_flow_nav(f));
-            }
-            if ui.small_button("Edit").clicked() {
-                *nav = Some(Nav::FlowEdit(f.flow.id));
+            let target = open_flow_nav(f);
+            let open = ui.add_enabled(target.is_some(), egui::Button::new("Open").small());
+            if let Some(target) = target {
+                if open.on_hover_text("Open the latest run").clicked() {
+                    *nav = Some(target);
+                }
+            } else {
+                open.on_disabled_hover_text("No runs yet");
             }
             if ui.add(egui::Button::new(RichText::new("Run flow").color(SUCCESS)).small()).on_hover_text("Execute this flow").clicked() {
                 *run = Some(f.flow.id);
@@ -1166,12 +1171,10 @@ fn flow_card(ui: &mut egui::Ui, f: &FlowCard, nav: &mut Option<Nav>, delete: &mu
     });
 }
 
-/// A flow with a run opens its latest run; one without opens the editor.
-fn open_flow_nav(f: &FlowCard) -> Nav {
-    match &f.latest_run {
-        Some(run) => Nav::FlowRun(run.clone()),
-        None => Nav::FlowEdit(f.flow.id),
-    }
+/// A flow with a run opens its latest run. One that never ran has nothing to open: the editor only
+/// takes library templates, and the flow is started with "Run flow".
+fn open_flow_nav(f: &FlowCard) -> Option<Nav> {
+    f.latest_run.as_ref().map(|run| Nav::FlowRun(run.clone()))
 }
 
 // ------------------------------------------------------------------ run flow
@@ -2352,12 +2355,12 @@ mod tests {
         let f = flows::create(&cx.conn, Some(pid), &json!({"name": "Flow A", "steps": [{"checklist_item_id": i}]})).unwrap();
         let d = load(&cx.conn, pid).unwrap();
         assert_eq!((d.flows.len(), d.flows[0].steps, d.flows[0].latest_run.clone()), (1, 1, None));
-        assert_eq!(open_flow_nav(&d.flows[0]), Nav::FlowEdit(f));
+        assert_eq!(open_flow_nav(&d.flows[0]), None, "a flow that never ran has nothing to open");
         cx.conn.execute("INSERT INTO flow_executions (id, flow_id) VALUES ('run-1', ?1)", [f]).unwrap();
         cx.conn.execute("INSERT INTO flow_executions (id, flow_id) VALUES ('run-2', ?1)", [f]).unwrap();
         let d = load(&cx.conn, pid).unwrap();
         assert_eq!(d.flows[0].latest_run.as_deref(), Some("run-2"));
-        assert_eq!(open_flow_nav(&d.flows[0]), Nav::FlowRun("run-2".into()));
+        assert_eq!(open_flow_nav(&d.flows[0]), Some(Nav::FlowRun("run-2".into())));
         assert_eq!(date_part("2026-12-08 10:11:12.345"), "2026-12-08");
         // The tab renders, and the delete flow confirm path deletes through the lib.
         cx.nav = Nav::Project(pid);
