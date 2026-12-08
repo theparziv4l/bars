@@ -1,0 +1,345 @@
+{
+  "input": {
+    "project": {
+      "name": "Corp Internal / Q1 2026",
+      "status": "active",
+      "created_at": "2026-01-05 09:30:00",
+      "scope": {
+        "ips": [
+          "10.0.0.1",
+          "10.0.0.2"
+        ],
+        "cidrs": [
+          "10.0.0.0/24"
+        ],
+        "fqdns": [
+          "corp.local"
+        ],
+        "exclusions": [
+          "10.0.0.250"
+        ]
+      }
+    },
+    "hosts": [
+      {
+        "ip_address": "10.0.0.1",
+        "hostname": "dc01",
+        "fqdn": "dc01.corp.local",
+        "os_info": "Windows Server 2019",
+        "status": "up"
+      },
+      {
+        "ip_address": "10.0.0.2",
+        "status": "unknown"
+      },
+      {
+        "ip_address": "10.0.0.3",
+        "hostname": "gone",
+        "status": "up",
+        "deleted": true
+      },
+      {
+        "ip_address": "10.0.0.4",
+        "hostname": "web01",
+        "os_info": "Ubuntu 22.04",
+        "status": "up"
+      },
+      {
+        "fqdn": "files.corp.local",
+        "status": "down"
+      }
+    ],
+    "services": [
+      {
+        "host": 0,
+        "port": 445,
+        "protocol": "tcp",
+        "name": "microsoft-ds",
+        "version": "Windows Server 2019"
+      },
+      {
+        "host": 0,
+        "port": 88,
+        "protocol": "tcp",
+        "name": "kerberos-sec"
+      },
+      {
+        "host": 0,
+        "port": 389,
+        "protocol": "tcp",
+        "name": "ldap",
+        "version": "AD LDAP"
+      },
+      {
+        "host": 0,
+        "port": 53,
+        "protocol": "udp"
+      },
+      {
+        "host": 2,
+        "port": 22,
+        "protocol": "tcp",
+        "name": "ssh",
+        "version": "OpenSSH 8.9"
+      },
+      {
+        "host": 3,
+        "port": 443,
+        "protocol": "tcp",
+        "name": "https",
+        "version": "nginx 1.18"
+      }
+    ],
+    "findings": [
+      {
+        "title": "SMB Signing Not Required",
+        "severity": "medium",
+        "status": "confirmed",
+        "host": 0,
+        "cvss_score": 5.3,
+        "cwe": "CWE-300",
+        "description": "SMB signing is not enforced on the host.",
+        "remediation": "Enable and require SMB signing via Group Policy.",
+        "references": [
+          "https://example.com/smb-signing",
+          "MS-SMB2"
+        ]
+      },
+      {
+        "title": "Directory Listing Enabled",
+        "severity": "medium",
+        "status": "open",
+        "host": 3,
+        "cvss_score": 0.0,
+        "description": "The web root lists directory contents."
+      },
+      {
+        "title": "cleartext HTTP login",
+        "severity": "medium",
+        "status": "open",
+        "host": null
+      },
+      {
+        "title": "SQL Injection in Login Form",
+        "severity": "critical",
+        "status": "confirmed",
+        "host": 3,
+        "cvss_score": 9.8,
+        "cwe": "CWE-89",
+        "cve": "CVE-2024-0001",
+        "occurrences": 3,
+        "description": "The username parameter is concatenated into a SQL query.",
+        "evidence_text": "\n  GET /login?user=' OR 1=1-- HTTP/1.1\n  Host: web01\n\n",
+        "remediation": "Use parameterised queries."
+      },
+      {
+        "title": "Anonymous FTP Access",
+        "severity": "high",
+        "status": "open",
+        "host": 2,
+        "cvss_score": 7.5,
+        "description": "Host removed from the report, finding stays."
+      },
+      {
+        "title": "Weak Password Policy",
+        "severity": "high",
+        "status": "remediated",
+        "host": 0,
+        "cvss_score": 8.0,
+        "cve": "CVE-2023-9999",
+        "occurrences": 1
+      },
+      {
+        "title": "TLS 1.0 Enabled",
+        "severity": "low",
+        "status": "accepted",
+        "host": 3,
+        "cvss_score": 10.0
+      },
+      {
+        "title": "Server Banner Disclosure",
+        "severity": "info",
+        "status": "open",
+        "host": 3,
+        "description": "Banner shows nginx version.",
+        "references": []
+      },
+      {
+        "title": "Noisy scanner artefact",
+        "severity": "high",
+        "status": "false_positive",
+        "host": 0
+      },
+      {
+        "title": "Deleted finding",
+        "severity": "critical",
+        "status": "open",
+        "host": 0,
+        "deleted": true
+      }
+    ],
+    "evidence": [
+      {
+        "finding": 3,
+        "kind": "screenshot",
+        "caption": "Login bypass",
+        "local_path": "/data/ev/shot1.png",
+        "filename": "shot1.png"
+      },
+      {
+        "finding": 3,
+        "kind": "screenshot",
+        "local_path": "/data/ev/shot2.png",
+        "filename": "shot2.png"
+      },
+      {
+        "finding": 3,
+        "kind": "output_excerpt",
+        "caption": "sqlmap output",
+        "content": "\n[INFO] parameter 'user' is vulnerable\n"
+      },
+      {
+        "finding": 3,
+        "kind": "text",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "finding": 3,
+        "kind": "file",
+        "caption": "Full dump",
+        "filename": "dump.txt"
+      },
+      {
+        "finding": 3,
+        "kind": "file",
+        "filename": "notes.txt"
+      },
+      {
+        "finding": 3,
+        "kind": "file"
+      },
+      {
+        "finding": 3,
+        "kind": "file",
+        "caption": "Deleted evidence",
+        "filename": "old.txt",
+        "deleted": true
+      },
+      {
+        "finding": 0,
+        "kind": "screenshot",
+        "caption": "No local path",
+        "filename": "ghost.png",
+        "content": "text wins when local_path is missing"
+      },
+      {
+        "finding": 8,
+        "kind": "file",
+        "caption": "Belongs to false positive",
+        "filename": "fp.txt"
+      },
+      {
+        "finding": null,
+        "kind": "file",
+        "caption": "Orphan",
+        "filename": "orphan.txt"
+      }
+    ],
+    "executions": [
+      {
+        "host": 0,
+        "command": "nmap -sV 10.0.0.1",
+        "version": 1,
+        "status": "completed",
+        "exit_code": 0,
+        "created_at": "2026-01-10 10:00:00"
+      },
+      {
+        "host": 0,
+        "command": "nmap -sV -sC -p- --min-rate 5000 -oA /tmp/scan-corp-local 10.0.0.1 10.0.0.2",
+        "version": 2,
+        "status": "completed",
+        "exit_code": 0,
+        "created_at": "2026-01-08 08:00:00",
+        "alerts": [
+          {
+            "matched_text": "Password: hunter2",
+            "severity": "critical"
+          },
+          {
+            "severity": "info"
+          }
+        ]
+      },
+      {
+        "host": 0,
+        "command": "smbclient -L //10.0.0.1",
+        "version": 1,
+        "status": "failed",
+        "exit_code": 1,
+        "created_at": "2026-01-09 09:00:00"
+      },
+      {
+        "host": 0,
+        "command": "nmap -p 445 10.0.0.1",
+        "version": 1,
+        "status": "completed",
+        "exit_code": 2,
+        "created_at": "2026-01-11 11:00:00"
+      },
+      {
+        "host": 0,
+        "command": "ping -c 1 10.0.0.1",
+        "version": 3,
+        "status": "cancelled",
+        "created_at": "2026-01-12 12:00:00"
+      },
+      {
+        "host": 0,
+        "command": "nmap -sV -p 1-1000 --open -T4 10.0.0.1 -oN out.txt",
+        "version": 1,
+        "status": "completed",
+        "exit_code": 0,
+        "created_at": "2026-01-13 13:00:00"
+      },
+      {
+        "host": 0,
+        "command": "rm-me deleted run",
+        "version": 1,
+        "status": "completed",
+        "exit_code": 0,
+        "created_at": "2026-01-14 14:00:00",
+        "deleted": true,
+        "alerts": [
+          {
+            "matched_text": "from a deleted run"
+          }
+        ]
+      },
+      {
+        "host": 2,
+        "command": "nmap 10.0.0.3",
+        "version": 1,
+        "status": "completed",
+        "exit_code": 0,
+        "created_at": "2026-01-10 10:00:00"
+      },
+      {
+        "host": 3,
+        "command": "whatweb 10.0.0.4",
+        "version": 1,
+        "status": "running",
+        "created_at": "2026-01-10 10:30:00"
+      },
+      {
+        "host": null,
+        "command": "global command without host",
+        "version": 1,
+        "status": "completed",
+        "exit_code": 0,
+        "created_at": "2026-01-10 11:00:00"
+      }
+    ]
+  },
+  "output": "# Penetration Test Report: Corp Internal / Q1 2026\n\n**Generated:** 2026-01-15 12:00:00 UTC\n**Project Created:** 2026-01-05\n**Status:** active\n\n---\n\n## Executive Summary\n\nThe penetration test of Corp Internal / Q1 2026 identified **8** findings (1 critical, 2 high, 3 medium, 1 low, 1 informational). **3** of these are rated Critical or High and warrant prompt remediation, as they present a direct path to compromise of the environment.\n\n### Findings by Severity\n\n| Critical | High | Medium | Low | Info | Total |\n|----------|------|--------|-----|------|-------|\n| 1 | 2 | 3 | 1 | 1 | 8 |\n\n---\n\n## Scope\n\n### IP Addresses\n- 10.0.0.1\n- 10.0.0.2\n\n### Network Ranges\n- 10.0.0.0/24\n\n### Domains\n- corp.local\n\n### Exclusions (Out of Scope)\n- 10.0.0.250\n\n---\n\n## Findings\n\n### [Critical] SQL Injection in Login Form\n\n**Severity:** Critical · **Status:** confirmed · **Affected:** web01 · **CVSS:** 9.8 · **CWE-89** · **CVE-2024-0001** · **Occurrences:** 3\n\nThe username parameter is concatenated into a SQL query.\n\n**Evidence:**\n\n```\nGET /login?user=' OR 1=1-- HTTP/1.1\n  Host: web01\n```\n\n**Remediation:**\n\nUse parameterised queries.\n\n**Evidence Attachments:**\n\n- 🖼️ Login bypass (`shot1.png`)\n- 🖼️ shot2.png (`shot2.png`)\n- sqlmap output:\n\n```\n[INFO] parameter 'user' is vulnerable\n```\n- excerpt:\n\n```\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n- 📎 Full dump\n- 📎 notes.txt\n- 📎 attachment\n\n\n### [High] Weak Password Policy\n\n**Severity:** High · **Status:** remediated · **Affected:** dc01 · **CVSS:** 8.0 · **CVE-2023-9999**\n\n\n### [High] Anonymous FTP Access\n\n**Severity:** High · **Status:** open · **CVSS:** 7.5\n\nHost removed from the report, finding stays.\n\n\n### [Medium] cleartext HTTP login\n\n**Severity:** Medium · **Status:** open\n\n\n### [Medium] SMB Signing Not Required\n\n**Severity:** Medium · **Status:** confirmed · **Affected:** dc01 · **CVSS:** 5.3 · **CWE-300**\n\nSMB signing is not enforced on the host.\n\n**Remediation:**\n\nEnable and require SMB signing via Group Policy.\n\n**References:** https://example.com/smb-signing, MS-SMB2\n\n**Evidence Attachments:**\n\n- No local path:\n\n```\ntext wins when local_path is missing\n```\n\n\n### [Medium] Directory Listing Enabled\n\n**Severity:** Medium · **Status:** open · **Affected:** web01\n\nThe web root lists directory contents.\n\n\n### [Low] TLS 1.0 Enabled\n\n**Severity:** Low · **Status:** accepted · **Affected:** web01 · **CVSS:** 10.0\n\n\n### [Informational] Server Banner Disclosure\n\n**Severity:** Informational · **Status:** open · **Affected:** web01\n\nBanner shows nginx version.\n\n\n---\n\n## Discovered Hosts\n\n### dc01\n\n- **IP:** 10.0.0.1\n- **Hostname:** dc01\n- **OS:** Windows Server 2019\n- **Status:** up\n\n#### Services\n\n| Port | Protocol | Service | Version |\n|------|----------|---------|---------|\n| 53 | udp | - | - |\n| 88 | tcp | kerberos-sec | - |\n| 389 | tcp | ldap | AD LDAP |\n| 445 | tcp | microsoft-ds | Windows Server 2019 |\n\n#### Execution History\n\n- ✅ **nmap -sV -sC -p- --min-rate 5000 -oA /tmp/scan-cor...** (v2)\n  - ⚠️ Alert: Password: hunter2\n  - ⚠️ Alert: Unknown\n- ❌ **smbclient -L //10.0.0.1...** (v1)\n- ✅ **nmap -sV 10.0.0.1...** (v1)\n- ❌ **nmap -p 445 10.0.0.1...** (v1)\n- ❌ **ping -c 1 10.0.0.1...** (v3)\n- ✅ **nmap -sV -p 1-1000 --open -T4 10.0.0.1 -oN out.txt...** (v1)\n- ✅ **rm-me deleted run...** (v1)\n  - ⚠️ Alert: from a deleted run\n\n### 10.0.0.2\n\n- **IP:** 10.0.0.2\n- **Status:** unknown\n\n### web01\n\n- **IP:** 10.0.0.4\n- **Hostname:** web01\n- **OS:** Ubuntu 22.04\n- **Status:** up\n\n#### Services\n\n| Port | Protocol | Service | Version |\n|------|----------|---------|---------|\n| 443 | tcp | https | nginx 1.18 |\n\n#### Execution History\n\n- ❌ **whatweb 10.0.0.4...** (v1)\n\n### files.corp.local\n\n- **Status:** down\n\n---\n\n## Recommendations\n\nPer-finding remediation guidance is provided inline in the **Findings** section above, prioritized by severity. Address Critical and High findings first.\n\n---\n\n*Report generated by Bars v0.1.0*"
+}
