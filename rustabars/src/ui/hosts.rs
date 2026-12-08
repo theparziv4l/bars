@@ -16,6 +16,7 @@ use egui_extras::{Column, TableBuilder};
 use rusqlite::Connection;
 use rustabars::db::Paths;
 use rustabars::events::Event;
+use rustabars::exec::run::ExecRequest;
 use rustabars::files;
 use rustabars::hosts::{self, HostFilter, HostRow};
 use rustabars::model::{ExecStatus, Execution, ip_sort_key};
@@ -928,7 +929,7 @@ fn script_scan_state(r: &HostRow, busy: bool) -> Result<&'static str, &'static s
     } else if busy {
         Err("Script scan is starting")
     } else {
-        Ok("Create NSE script scan items for this host's services")
+        Ok("Run NSE script scan for this host")
     }
 }
 
@@ -1256,22 +1257,35 @@ fn dashboard_header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, id: i64)
         cx.open_tab = Some("assets");
     }
     if run_scan {
-        // The engine is not available to screens yet, so this creates the host's
-        // service-scan checklist items instead of running a scan (see the task report).
         st.scan_busy = true;
-        match script_scanner::generate_service_scans(&cx.conn, project_id, &[id], "") {
-            Ok(res) => {
-                let skipped =
-                    if res.skipped_services.is_empty() { String::new() } else { format!(" ({} skipped)", plural(res.skipped_services.len(), "service", "services")) };
-                cx.info(format!("Created {} Service Scan items{skipped}", res.item_ids.len()));
-                for item_id in res.item_ids {
-                    let _ = cx.bus.send(Event::ItemUpdated { item_id });
-                }
+        match start_script_scan(cx, project_id, id) {
+            Ok(exec_id) => {
+                cx.info("Script scan started");
+                st.load_timeline(cx, id);
+                st.tab = Tab::Timeline;
+                st.select_execution(cx, exec_id);
             }
             Err(e) => toast(cx, format!("Failed to start script scan: {e:#}")),
         }
         st.scan_busy = false;
     }
+}
+
+/// Python `launch_host_script_scan`: runs the project's "Host Script Scan" item on this host
+/// with the per-host nmap command as override (timing 4, no extra args). Returns the run id.
+fn start_script_scan(cx: &AppCtx, project_id: i64, host_id: i64) -> anyhow::Result<i64> {
+    let item_id = script_scanner::host_script_scan_item(&cx.conn, project_id)?;
+    let (_, command) = script_scanner::host_script_scan_command(&cx.conn, host_id, None, 4, "")?;
+    cx.engine.start(ExecRequest {
+        item_id,
+        host_id: Some(host_id),
+        variables: Map::new(),
+        stdin: None,
+        flow_execution_id: None,
+        flow_step_index: None,
+        timeout_override: None,
+        command_override: Some(command),
+    })
 }
 
 fn overview_tab(st: &mut State, ui: &mut egui::Ui) {
