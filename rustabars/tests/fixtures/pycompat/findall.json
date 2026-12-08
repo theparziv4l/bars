@@ -1,0 +1,906 @@
+[
+{
+"input": {
+"pattern": "\\d+",
+"flags": "",
+"text": "a1 b22 c333"
+},
+"output": [
+"1",
+"22",
+"333"
+]
+},
+{
+"input": {
+"pattern": "\\d+",
+"flags": "",
+"text": "none"
+},
+"output": []
+},
+{
+"input": {
+"pattern": "\\d+",
+"flags": "",
+"text": ""
+},
+"output": []
+},
+{
+"input": {
+"pattern": "\\w+",
+"flags": "",
+"text": "hello world"
+},
+"output": [
+"hello",
+"world"
+]
+},
+{
+"input": {
+"pattern": "port (\\d+)$",
+"flags": "mi",
+"text": "Port 22\nport 80\nport 8080 open"
+},
+"output": [
+"22",
+"80"
+]
+},
+{
+"input": {
+"pattern": "^\\w+",
+"flags": "mi",
+"text": "one\ntwo\nthree"
+},
+"output": [
+"one",
+"two",
+"three"
+]
+},
+{
+"input": {
+"pattern": "^\\w+",
+"flags": "",
+"text": "one\ntwo"
+},
+"output": [
+"one"
+]
+},
+{
+"input": {
+"pattern": "foo",
+"flags": "mi",
+"text": "Foo FOO foo"
+},
+"output": [
+"Foo",
+"FOO",
+"foo"
+]
+},
+{
+"input": {
+"pattern": "foo",
+"flags": "",
+"text": "Foo FOO foo"
+},
+"output": [
+"foo"
+]
+},
+{
+"input": {
+"pattern": "[a-f0-9]{4}",
+"flags": "",
+"text": "dead beef cafe 12"
+},
+"output": [
+"dead",
+"beef",
+"cafe"
+]
+},
+{
+"input": {
+"pattern": "\\b\\w",
+"flags": "",
+"text": "ab cd"
+},
+"output": [
+"a",
+"c"
+]
+},
+{
+"input": {
+"pattern": "\\bfoo\\b",
+"flags": "",
+"text": "foo foobar foo"
+},
+"output": [
+"foo",
+"foo"
+]
+},
+{
+"input": {
+"pattern": "\\d+\\.\\d+\\.\\d+\\.\\d+",
+"flags": "",
+"text": "10.0.0.1 and 192.168.1.254 end"
+},
+"output": [
+"10.0.0.1",
+"192.168.1.254"
+]
+},
+{
+"input": {
+"pattern": "https?://[^\\s]+",
+"flags": "",
+"text": "see http://a.b/c and https://d.e"
+},
+"output": [
+"http://a.b/c",
+"https://d.e"
+]
+},
+{
+"input": {
+"pattern": ".",
+"flags": "",
+"text": "ab\ncd"
+},
+"output": [
+"a",
+"b",
+"c",
+"d"
+]
+},
+{
+"input": {
+"pattern": ".+",
+"flags": "",
+"text": "ab\ncd"
+},
+"output": [
+"ab",
+"cd"
+]
+},
+{
+"input": {
+"pattern": "$",
+"flags": "mi",
+"text": "a\nb"
+},
+"output": [
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "port (\\d+)",
+"flags": "mi",
+"text": "PORT 22 port 80"
+},
+"output": [
+"22",
+"80"
+]
+},
+{
+"input": {
+"pattern": "(\\d+)",
+"flags": "",
+"text": "a1 b22"
+},
+"output": [
+"1",
+"22"
+]
+},
+{
+"input": {
+"pattern": "user=(\\w+)",
+"flags": "",
+"text": "user=bob user=alice"
+},
+"output": [
+"bob",
+"alice"
+]
+},
+{
+"input": {
+"pattern": "(a)?b",
+"flags": "",
+"text": "b ab b"
+},
+"output": [
+"",
+"a",
+""
+]
+},
+{
+"input": {
+"pattern": "(\\w+)@",
+"flags": "",
+"text": "x@y.z a@b"
+},
+"output": [
+"x",
+"a"
+]
+},
+{
+"input": {
+"pattern": "(\\d+)?x",
+"flags": "",
+"text": "x 1x"
+},
+"output": [
+"",
+"1"
+]
+},
+{
+"input": {
+"pattern": "(?:ab)+(c)",
+"flags": "",
+"text": "ababc abc"
+},
+"output": [
+"c",
+"c"
+]
+},
+{
+"input": {
+"pattern": "(?P<n>\\d+)",
+"flags": "",
+"text": "1 22"
+},
+"output": [
+"1",
+"22"
+]
+},
+{
+"input": {
+"pattern": "(\\w*)",
+"flags": "",
+"text": "ab cd"
+},
+"output": [
+"ab",
+"",
+"cd",
+""
+]
+},
+{
+"input": {
+"pattern": "(.*)",
+"flags": "",
+"text": "ab\ncd"
+},
+"output": [
+"ab",
+"",
+"cd",
+""
+]
+},
+{
+"input": {
+"pattern": "([a-z]+)\\s*=\\s*(?:\\\")?",
+"flags": "",
+"text": "k = \"v"
+},
+"output": [
+"k"
+]
+},
+{
+"input": {
+"pattern": "(x)|y",
+"flags": "",
+"text": "x y x"
+},
+"output": [
+"x",
+"",
+"x"
+]
+},
+{
+"input": {
+"pattern": "(\\d+)/(tcp|udp)",
+"flags": "",
+"text": "22/tcp 53/udp 80/tcp"
+},
+"output": [
+[
+"22",
+"tcp"
+],
+[
+"53",
+"udp"
+],
+[
+"80",
+"tcp"
+]
+]
+},
+{
+"input": {
+"pattern": "(\\w+)=(\\w+)",
+"flags": "",
+"text": "a=b c=d"
+},
+"output": [
+[
+"a",
+"b"
+],
+[
+"c",
+"d"
+]
+]
+},
+{
+"input": {
+"pattern": "(a)|(b)",
+"flags": "",
+"text": "a b a"
+},
+"output": [
+[
+"a",
+""
+],
+[
+"",
+"b"
+],
+[
+"a",
+""
+]
+]
+},
+{
+"input": {
+"pattern": "(a)(b)?",
+"flags": "",
+"text": "ab a ab"
+},
+"output": [
+[
+"a",
+"b"
+],
+[
+"a",
+""
+],
+[
+"a",
+"b"
+]
+]
+},
+{
+"input": {
+"pattern": "(\\w)(\\d)?(\\s)?",
+"flags": "",
+"text": "a1 b c2"
+},
+"output": [
+[
+"a",
+"1",
+" "
+],
+[
+"b",
+"",
+" "
+],
+[
+"c",
+"2",
+""
+]
+]
+},
+{
+"input": {
+"pattern": "(a)(b)(c)",
+"flags": "",
+"text": "abc abc"
+},
+"output": [
+[
+"a",
+"b",
+"c"
+],
+[
+"a",
+"b",
+"c"
+]
+]
+},
+{
+"input": {
+"pattern": "(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)",
+"flags": "",
+"text": "10.0.0.1"
+},
+"output": [
+[
+"10",
+"0",
+"0",
+"1"
+]
+]
+},
+{
+"input": {
+"pattern": "(?P<k>\\w+): (?P<v>.*)",
+"flags": "mi",
+"text": "Host: a\nUser: b"
+},
+"output": [
+[
+"Host",
+"a"
+],
+[
+"User",
+"b"
+]
+]
+},
+{
+"input": {
+"pattern": "(x)?(y)?",
+"flags": "",
+"text": "xy"
+},
+"output": [
+[
+"x",
+"y"
+],
+[
+"",
+""
+]
+]
+},
+{
+"input": {
+"pattern": "((a)b)",
+"flags": "",
+"text": "ab"
+},
+"output": [
+[
+"ab",
+"a"
+]
+]
+},
+{
+"input": {
+"pattern": "(\\d+)(?:/)(\\w+)",
+"flags": "",
+"text": "1/a 2/b"
+},
+"output": [
+[
+"1",
+"a"
+],
+[
+"2",
+"b"
+]
+]
+},
+{
+"input": {
+"pattern": "\\d*",
+"flags": "",
+"text": "a1"
+},
+"output": [
+"",
+"1",
+""
+]
+},
+{
+"input": {
+"pattern": "\\d*",
+"flags": "",
+"text": "12ab34"
+},
+"output": [
+"12",
+"",
+"",
+"34",
+""
+]
+},
+{
+"input": {
+"pattern": "\\d*",
+"flags": "",
+"text": ""
+},
+"output": [
+""
+]
+},
+{
+"input": {
+"pattern": "x*",
+"flags": "",
+"text": "axxb"
+},
+"output": [
+"",
+"xx",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "a*",
+"flags": "",
+"text": "baac"
+},
+"output": [
+"",
+"aa",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "\\b",
+"flags": "",
+"text": "ab cd"
+},
+"output": [
+"",
+"",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "^",
+"flags": "mi",
+"text": "a\nb"
+},
+"output": [
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "",
+"flags": "",
+"text": "abc"
+},
+"output": [
+"",
+"",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "",
+"flags": "",
+"text": ""
+},
+"output": [
+""
+]
+},
+{
+"input": {
+"pattern": "(\\d*)",
+"flags": "",
+"text": "a1"
+},
+"output": [
+"",
+"1",
+""
+]
+},
+{
+"input": {
+"pattern": "(\\d*)(x?)",
+"flags": "",
+"text": "1xa"
+},
+"output": [
+[
+"1",
+"x"
+],
+[
+"",
+""
+],
+[
+"",
+""
+]
+]
+},
+{
+"input": {
+"pattern": "\\s*",
+"flags": "",
+"text": "a b"
+},
+"output": [
+"",
+" ",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "(?:)",
+"flags": "",
+"text": "ab"
+},
+"output": [
+"",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "a?",
+"flags": "",
+"text": "aab"
+},
+"output": [
+"a",
+"a",
+"",
+""
+]
+},
+{
+"input": {
+"pattern": "[a-z]*",
+"flags": "",
+"text": "ab1cd"
+},
+"output": [
+"ab",
+"",
+"cd",
+""
+]
+},
+{
+"input": {
+"pattern": "\\w*?x",
+"flags": "",
+"text": "aaxbx"
+},
+"output": [
+"aax",
+"bx"
+]
+},
+{
+"input": {
+"pattern": "\\w+",
+"flags": "",
+"text": "caf\u00e9 na\u00efve"
+},
+"output": [
+"caf\u00e9",
+"na\u00efve"
+]
+},
+{
+"input": {
+"pattern": "(\\w)(\\w)",
+"flags": "",
+"text": "\u00e9\u00e8 ab"
+},
+"output": [
+[
+"\u00e9",
+"\u00e8"
+],
+[
+"a",
+"b"
+]
+]
+},
+{
+"input": {
+"pattern": "\\d+",
+"flags": "",
+"text": "\u0661\u0662 12"
+},
+"output": [
+"\u0661\u0662",
+"12"
+]
+},
+{
+"input": {
+"pattern": ".",
+"flags": "",
+"text": "\ud83d\ude00a"
+},
+"output": [
+"\ud83d\ude00",
+"a"
+]
+},
+{
+"input": {
+"pattern": "\u00e9+",
+"flags": "",
+"text": "\u00e9\u00e9 e"
+},
+"output": [
+"\u00e9\u00e9"
+]
+},
+{
+"input": {
+"pattern": "(?i)stra\u00dfe",
+"flags": "",
+"text": "STRA\u00dfE"
+},
+"output": [
+"STRA\u00dfE"
+]
+},
+{
+"input": {
+"pattern": "[^\\x00-\\x7f]+",
+"flags": "",
+"text": "ab\u00e9\u00e8cd\u4e2d"
+},
+"output": [
+"\u00e9\u00e8",
+"\u4e2d"
+]
+},
+{
+"input": {
+"pattern": "^(\\d+)/tcp\\s+(\\w+)",
+"flags": "mi",
+"text": "22/tcp open\n80/tcp closed\nx"
+},
+"output": [
+[
+"22",
+"open"
+],
+[
+"80",
+"closed"
+]
+]
+},
+{
+"input": {
+"pattern": "(?m)^a$",
+"flags": "",
+"text": "a\nb\na"
+},
+"output": [
+"a",
+"a"
+]
+},
+{
+"input": {
+"pattern": "a|ab",
+"flags": "",
+"text": "abab"
+},
+"output": [
+"a",
+"a"
+]
+},
+{
+"input": {
+"pattern": "ab|a",
+"flags": "",
+"text": "abab"
+},
+"output": [
+"ab",
+"ab"
+]
+},
+{
+"input": {
+"pattern": "(a|ab)(c|bcd)",
+"flags": "",
+"text": "abcd"
+},
+"output": [
+[
+"a",
+"bcd"
+]
+]
+},
+{
+"input": {
+"pattern": "\\r?\\n",
+"flags": "",
+"text": "a\r\nb\nc"
+},
+"output": [
+"\r\n",
+"\n"
+]
+},
+{
+"input": {
+"pattern": "[\\r\\n]+",
+"flags": "",
+"text": "a\r\n\nb"
+},
+"output": [
+"\r\n\n"
+]
+},
+{
+"input": {
+"pattern": "\\x1b\\[[0-9;]*m",
+"flags": "",
+"text": "\u001b[31mred\u001b[0m"
+},
+"output": [
+"\u001b[31m",
+"\u001b[0m"
+]
+}
+]

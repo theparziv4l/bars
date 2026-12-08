@@ -1,0 +1,222 @@
+[
+{
+"input": "",
+"output": ""
+},
+{
+"input": "plain",
+"output": "plain"
+},
+{
+"input": "\u001b[0m",
+"output": ""
+},
+{
+"input": "\u001b[31mred\u001b[0m",
+"output": "red"
+},
+{
+"input": "\u001b[1;32mgreen\u001b[0m text",
+"output": "green text"
+},
+{
+"input": "\u001b[?25l",
+"output": ""
+},
+{
+"input": "\u001b[?25h",
+"output": ""
+},
+{
+"input": "\u001b[2K\u001b[1G",
+"output": ""
+},
+{
+"input": "\u001b[38;5;196mx",
+"output": "x"
+},
+{
+"input": "\u001b[38;2;1;2;3mx",
+"output": "x"
+},
+{
+"input": "\u001b]0;title\u0007rest",
+"output": "rest"
+},
+{
+"input": "\u001b]0;title\u0007",
+"output": ""
+},
+{
+"input": "\u001b]8;;http://x\u0007link\u001b]8;;\u0007",
+"output": "link"
+},
+{
+"input": "a\u001b]0;t\u0007b\u001b[0mc",
+"output": "abc"
+},
+{
+"input": "\u001b[",
+"output": "\u001b["
+},
+{
+"input": "\u001b[0",
+"output": "\u001b[0"
+},
+{
+"input": "\u001b[0;",
+"output": "\u001b[0;"
+},
+{
+"input": "\u001b",
+"output": "\u001b"
+},
+{
+"input": "\u001b]",
+"output": "\u001b]"
+},
+{
+"input": "\u001b]0;unterminated",
+"output": "\u001b]0;unterminated"
+},
+{
+"input": "\u001b]0;multi\nline\u0007tail",
+"output": "tail"
+},
+{
+"input": "\u001b[K",
+"output": ""
+},
+{
+"input": "\u001b[1A\u001b[2K",
+"output": ""
+},
+{
+"input": "\u001b[m",
+"output": ""
+},
+{
+"input": "\u001b[31;1;4m",
+"output": ""
+},
+{
+"input": "\u001b[?1049h",
+"output": ""
+},
+{
+"input": "\u001b[>c",
+"output": "\u001b[>c"
+},
+{
+"input": "\u001b[0 q",
+"output": "\u001b[0 q"
+},
+{
+"input": "\u001b(B",
+"output": "\u001b(B"
+},
+{
+"input": "\u001b[0m\u001b[0m\u001b[0m",
+"output": ""
+},
+{
+"input": "\u001b[31m\u001b]0;t\u0007\u001b[0m",
+"output": ""
+},
+{
+"input": "\u001b[999999m",
+"output": ""
+},
+{
+"input": "\u001b[Z",
+"output": ""
+},
+{
+"input": "\u001b[z",
+"output": ""
+},
+{
+"input": "\u001b[0Mx",
+"output": "x"
+},
+{
+"input": "\u001b[;m",
+"output": ""
+},
+{
+"input": "\u001b[?m",
+"output": ""
+},
+{
+"input": "\u001b[1;2;3;4;5;6;7;8;9;0m",
+"output": ""
+},
+{
+"input": "\u001b[1:2m",
+"output": "\u001b[1:2m"
+},
+{
+"input": "\u001b[ m",
+"output": "\u001b[ m"
+},
+{
+"input": "\u001b\u001b[0m",
+"output": "\u001b"
+},
+{
+"input": "\u001b[\u001b[0m",
+"output": "\u001b["
+},
+{
+"input": "caf\u00e9 \u001b[31m\u00e9\u001b[0m",
+"output": "caf\u00e9 \u00e9"
+},
+{
+"input": "\u0007bell",
+"output": "\u0007bell"
+},
+{
+"input": "\u001b]\u0007",
+"output": ""
+},
+{
+"input": "\u001b]a\u0007\u001b]b\u0007",
+"output": ""
+},
+{
+"input": "\u001b]a\u0007b\u0007",
+"output": "b\u0007"
+},
+{
+"input": "line1\r\u001b[0mline2",
+"output": "line1\rline2"
+},
+{
+"input": "port 22\u001b[0m",
+"output": "port 22"
+},
+{
+"input": "PORT \u001b[32m22/tcp\u001b[0m open",
+"output": "PORT 22/tcp open"
+},
+{
+"input": "\ud83d\ude00\u001b[0m",
+"output": "\ud83d\ude00"
+},
+{
+"input": "x\u001b[0my\u001b[1mz",
+"output": "xyz"
+},
+{
+"input": "\u009b31m",
+"output": "\u009b31m"
+},
+{
+"input": "\u001b[31 m",
+"output": "\u001b[31 m"
+},
+{
+"input": "[31m",
+"output": "[31m"
+}
+]
