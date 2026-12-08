@@ -1063,6 +1063,8 @@ struct TreeData {
 pub struct State {
     host_id: Option<i64>,
     generation: u64,
+    /// egui frame the screen last drew in; a gap means the user left and came back.
+    seen_frame: Option<u64>,
     host: Option<HostRow>,
     tab: Tab,
     timeline: Vec<TimelineItem>,
@@ -1088,7 +1090,7 @@ pub struct State {
 impl State {
     fn reset(&mut self, id: i64) {
         let (downloads, uploads) = (std::mem::take(&mut self.downloads), std::mem::take(&mut self.uploads));
-        *self = State { host_id: Some(id), generation: self.generation, downloads, uploads, ..Default::default() };
+        *self = State { host_id: Some(id), generation: self.generation, downloads, uploads, seen_frame: self.seen_frame, ..Default::default() };
     }
 
     fn load_host(&mut self, cx: &mut AppCtx, id: i64) {
@@ -1136,10 +1138,14 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Nav::Host(id) = cx.nav else { return };
     let ctx = ui.ctx().clone();
 
-    let new_host = st.host_id != Some(id);
+    // Coming back to the page (even to the same host) is a fresh mount: open forms and modals go.
+    let frame = ctx.cumulative_frame_nr();
+    let remounted = widgets::remounted(st.seen_frame, frame);
+    let new_host = st.host_id != Some(id) || remounted;
     if new_host {
         st.reset(id);
     }
+    st.seen_frame = Some(frame);
     // Reload on a new host or whenever the bus saw anything (cx.generation).
     if new_host || st.generation != cx.generation {
         st.generation = cx.generation;

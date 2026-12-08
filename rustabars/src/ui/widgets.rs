@@ -187,6 +187,13 @@ pub fn valid_file_name(name: &str) -> bool {
     !n.is_empty() && n != "." && n != ".." && !n.contains(['/', '\0'])
 }
 
+/// True when a screen was away for at least a frame: `seen` is the egui frame it last drew in
+/// (`ctx.cumulative_frame_nr()`), `frame` the current one. Coming back is a fresh mount, so the
+/// screen resets its forms and modals. One frame of slack covers a repaint pass.
+pub fn remounted(seen: Option<u64>, frame: u64) -> bool {
+    seen.is_some_and(|f| frame > f + 1)
+}
+
 /// "2026-12-08 12:34:56.789" -> "2026-12-08 12:34" (UTC, as stored).
 pub fn short_time(ts: &str) -> &str {
     ts.get(..16).unwrap_or(ts)
@@ -458,6 +465,13 @@ impl FilePicker {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn remount_needs_a_gap_of_frames() {
+        assert!(!remounted(None, 10));
+        assert!(!remounted(Some(10), 10) && !remounted(Some(10), 11));
+        assert!(remounted(Some(10), 12));
+    }
+
     #[test]
     fn short_time_trims_fraction() {
         assert_eq!(short_time("2026-12-08 12:34:56.789"), "2026-12-08 12:34");

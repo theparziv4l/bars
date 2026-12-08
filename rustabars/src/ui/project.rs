@@ -556,7 +556,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     // Coming back to the page (even to the same project) is a fresh mount: reload, reset
     // the selection, tab and modals.
     let frame = ctx.cumulative_frame_nr();
-    let remounted = st.seen_frame.is_some_and(|f| frame > f + 1);
+    let remounted = widgets::remounted(st.seen_frame, frame);
     st.seen_frame = Some(frame);
     if st.pid != Some(pid) || remounted {
         st.reset(pid);
