@@ -49,6 +49,30 @@ Commands use the same `{placeholder}` syntax as Bars, with these differences:
 - `{N.key}` inside a flow refers to stage N's output (F7).
 - The `{item_id.key}` form is not supported.
 
+Caveats:
+
+- Because `}}` means a literal `}`, shell or JSON that really needs two closing braces in a row,
+  such as `${x:-{}}`, `'{"a":{"b":1}}'` or awk's `}}`, loses one. Write such braces as `}}}}`, or
+  move that part into a script file.
+- Shell quoting of a value follows the quote state around its placeholder (bare, '…' or "…"),
+  the same way Bars does. The tracker does not understand nesting, so a placeholder inside
+  `"$(cmd '{x}')"`, or any placeholder after a `'` inside a `# comment`, can be quoted for the
+  wrong context. Keep placeholders out of command substitutions.
+- Braces inside "extra args" fields go through the same engine.
+
+## Scope exclusion
+
+Excluded hosts (Assets tab) are enforced before every run: on the run's variables, on the variables
+the command template references, and on the fully rendered command. Matching is case-insensitive
+and boundary-aware, so `//10.0.0.9/share`, `user@10.0.0.9` or `10.0.0.9:445` are refused while
+`10.0.0.90` is not. Three consequences:
+
+- A run is refused when any variable the template uses contains an excluded address, for example a
+  stored list of live hosts. Remove the host from that list or re-include it.
+- Very short excluded hostnames (for example `dc`) can refuse commands that use the same word.
+- A CIDR range that contains an excluded host (for example `nmap 10.0.0.0/24`) is not caught, the
+  same as in Bars.
+
 ## Development
 
 ```sh
