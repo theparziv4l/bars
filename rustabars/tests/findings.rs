@@ -5,8 +5,8 @@ use rustabars::findings;
 use rustabars::model::{Alert, FindingStatus, Severity};
 use serde_json::{Value, json};
 
-fn alert(severity: Severity, line: &str) -> Alert {
-    Alert { severity, pattern: "p".into(), line: line.into() }
+fn alert(severity: Severity, matched: &str) -> Alert {
+    Alert { severity, pattern: "p".into(), matched_text: matched.into(), context_line: (!matched.is_empty()).then(|| format!("line: {matched}")) }
 }
 
 /// Project plus one item (named 'Item') with an optional finding template.
@@ -93,11 +93,18 @@ fn ingest_dedupes_and_counts() {
     assert_eq!(fd.evidence_text.as_deref(), Some("two"));
     let ex_latest: i64 = f.c.query_row("SELECT MAX(id) FROM executions", [], |r| r.get(0)).unwrap();
     assert_eq!(fd.execution_id, Some(ex_latest));
-    // An empty match keeps the previous evidence.
+    // An empty match and no context line keeps the previous evidence.
     ingest(&f, Some(host), &[alert(Severity::Medium, "")]);
     let fd = findings::get(&f.c, first[0]).unwrap();
     assert_eq!(fd.occurrences, 3);
     assert_eq!(fd.evidence_text.as_deref(), Some("two"));
+    // An empty match falls back to the context line (findings.py: matched_text or context_line).
+    let mut a = alert(Severity::Medium, "");
+    a.context_line = Some("whole line".into());
+    ingest(&f, Some(host), &[a]);
+    let fd = findings::get(&f.c, first[0]).unwrap();
+    assert_eq!(fd.occurrences, 4);
+    assert_eq!(fd.evidence_text.as_deref(), Some("whole line"));
 }
 
 #[test]

@@ -240,7 +240,9 @@ fn ingest_inner(
     let mut ordered: Vec<&Alert> = alerts.iter().collect();
     ordered.sort_by_key(|a| std::cmp::Reverse(severity_of(a)));
     let alert = ordered[0];
-    let (severity, matched) = (severity_of(alert), alert.line.as_str());
+    // findings.py: `matched_text or context_line or ""`.
+    let matched = if alert.matched_text.is_empty() { alert.context_line.as_deref().unwrap_or("") } else { alert.matched_text.as_str() };
+    let severity = severity_of(alert);
 
     let existing = c
         .query_row(

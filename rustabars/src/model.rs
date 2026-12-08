@@ -74,7 +74,10 @@ impl FlowStatus {
 pub struct Alert {
     pub severity: Severity,
     pub pattern: String,
-    pub line: String,
+    /// The match (first group when the pattern has groups); may be empty.
+    pub matched_text: String,
+    /// The stripped line containing `matched_text`; `None` when the match spans a newline.
+    pub context_line: Option<String>,
 }
 
 /// Sort key for IP-ish strings (F22): IPv4 first, then IPv6, numerically; anything else after, as text.

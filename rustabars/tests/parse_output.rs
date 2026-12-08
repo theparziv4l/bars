@@ -58,13 +58,24 @@ fn output_goldens() {
         let i = &c["input"];
         let got: Vec<Value> = alerts(i["stdout"].as_str().unwrap(), &i["alert_patterns"])
             .iter()
-            .map(|a| json!({"severity": severity_name(a.severity), "pattern": a.pattern, "evidence": a.line}))
+            .map(|a| {
+                let evidence = if a.matched_text.is_empty() { a.context_line.clone().unwrap_or_default() } else { a.matched_text.clone() };
+                json!({
+                    "severity": severity_name(a.severity), "pattern": a.pattern,
+                    "matched_text": a.matched_text, "line": a.context_line, "evidence": evidence,
+                })
+            })
             .collect();
         let want: Vec<Value> = c["output"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|a| json!({"severity": a["severity"], "pattern": a["pattern"], "evidence": a["evidence"]}))
+            .map(|a| {
+                json!({
+                    "severity": a["severity"], "pattern": a["pattern"],
+                    "matched_text": a["matched_text"], "line": a["line"], "evidence": a["evidence"],
+                })
+            })
             .collect();
         if got != want {
             failures.push(format!("alerts {}: got {}, want {}", i["id"], json!(got), json!(want)));

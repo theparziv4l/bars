@@ -78,9 +78,10 @@ pub fn parsed_output(ex: &[Extracted]) -> Value {
 }
 
 /// Alerts for a command's stdout, as the live stream produced them: every line
-/// plus a `\n` is one chunk. Severities go through `coerce_severity`; `line`
-/// is the matched text (first group when the pattern has groups), or the
-/// stripped line when that is empty, which is what findings and reports used.
+/// plus a `\n` is one chunk. Severities go through `coerce_severity`;
+/// `matched_text` is the match (first group when the pattern has groups) and
+/// `context_line` the stripped first line containing it (`None` when the match
+/// spans a newline), as `detect_alerts` returns them.
 ///
 /// An invalid pattern (or a non-list pattern entry) makes Python raise on
 /// every chunk, so nothing is returned. The alert path does not strip ANSI.
@@ -106,8 +107,9 @@ pub fn alerts(stdout: &str, alert_patterns: &Value) -> Vec<Alert> {
                     Value::Array(a) => a[0].as_str().unwrap_or_default().to_string(),
                     _ => unreachable!("findall yields strings or arrays of strings"),
                 };
-                let line = if matched.is_empty() { py_strip(line).to_string() } else { matched };
-                out.push(Alert { severity: *severity, pattern: pattern.to_string(), line });
+                // Python looks through `chunk.split('\n')`, i.e. `line` and "".
+                let context_line = line.contains(matched.as_str()).then(|| py_strip(line).to_string());
+                out.push(Alert { severity: *severity, pattern: pattern.to_string(), matched_text: matched, context_line });
             }
         }
     }
