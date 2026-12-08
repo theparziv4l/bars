@@ -209,20 +209,26 @@ pub fn library_import(c: &Connection, data: &Value) -> Result<usize> {
     Ok(count)
 }
 
-/// Python `import_library_variables`: copy the library variables with these keys into the
-/// project's global scope (no host, no domain), overwriting value and var_type of an existing
-/// one. Unknown keys are skipped. Returns how many library variables were copied.
-pub fn import_library_into_project(c: &Connection, project_id: i64, keys: &[String]) -> Result<usize> {
+/// Python `import_library_variables`: copy the library variables with these ids into the project,
+/// in the AD domain scope when `ad_domain_id` is given, else the global scope (never a host
+/// scope). An existing variable of that scope with the same key gets the library value and
+/// var_type. Unknown ids are skipped, a repeated id counts once. Returns how many were copied.
+pub fn import_library_into_project(
+    c: &Connection,
+    project_id: i64,
+    variable_ids: &[i64],
+    ad_domain_id: Option<i64>,
+) -> Result<usize> {
     let tx = c.unchecked_transaction()?;
     let mut count = 0;
-    for key in keys.iter().collect::<std::collections::BTreeSet<_>>() {
+    for id in variable_ids.iter().collect::<std::collections::BTreeSet<_>>() {
         let found = tx
-            .query_row("SELECT value, var_type FROM library_variables WHERE \"key\" = ?1", params![key], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            .query_row("SELECT \"key\", value, var_type FROM library_variables WHERE id = ?1", params![id], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
             })
             .optional()?;
-        let Some((value, var_type)) = found else { continue };
-        upsert_unchecked(&tx, project_id, key, &serde_json::from_str(&value)?, &var_type, None, None)?;
+        let Some((key, value, var_type)) = found else { continue };
+        upsert_unchecked(&tx, project_id, &key, &serde_json::from_str(&value)?, &var_type, None, ad_domain_id)?;
         count += 1;
     }
     tx.commit()?;

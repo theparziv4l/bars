@@ -200,11 +200,15 @@ fn find_or_create_group(c: &Connection, project_id: i64, description: &str) -> R
 
 /// `extra_args` as shell-safe text. Python appends the string raw (command injection through `sh -c`);
 /// here it is split like a shell would (quotes, escapes), refused when it holds a shell operator
-/// (`; | & < > ( )` outside quotes) or has unbalanced quotes, and rebuilt with each token quoted.
-/// Plain options such as `--min-rate 100` come back unchanged; blank gives "".
+/// (`; | & < > ( )` outside quotes), has unbalanced quotes or contains `#` (shlex would drop the
+/// rest of the line as a comment), and rebuilt with each token quoted. Plain options such as
+/// `--min-rate 100` come back unchanged, an empty quoted argument stays `''`; blank gives "".
 fn clean_extra_args(extra_args: &str) -> Result<String> {
+    if extra_args.contains('#') {
+        bail!("Invalid extra arguments: '#' is not allowed");
+    }
     let tokens = shlex_split(extra_args).map_err(|e| anyhow!("Invalid extra arguments: {e}"))?;
-    if tokens.iter().any(|t| t.chars().all(|c| "();<>|&".contains(c))) {
+    if tokens.iter().any(|t| !t.is_empty() && t.chars().all(|c| "();<>|&".contains(c))) {
         bail!("Invalid extra arguments: shell operators are not allowed");
     }
     Ok(tokens.iter().map(|t| shlex_quote(t)).collect::<Vec<_>>().join(" "))
@@ -276,26 +280,12 @@ pub fn host_script_scan_command(
     Ok((h.project_id, cmd))
 }
 
-/// Python `launch_host_script_scan`, item part: finds or creates the project's "Nmap Script Scan"
-/// group and its "Host Script Scan" item and points the item at this host (scripts, ports,
-/// target and timing 4 as item variables, cleaned `extra_args` appended to the template).
-/// Returns the item id; the caller runs it for the host through the engine. Errors: unknown,
-/// excluded or foreign host, no open mapped service, bad `extra_args`; nothing is created then.
-///
-/// Deviation from Python: Python passes a one-off command as the execution's command override
-/// and leaves the shared item generic. Here the item is rewritten per host, so two host scans
-/// started at the same moment would race on it.
-pub fn host_script_scan_item(c: &Connection, project_id: i64, host_id: i64, extra_args: &str) -> Result<i64> {
-    let h = host_scan(c, host_id, None, extra_args)?;
-    if h.project_id != project_id {
-        bail!("Host not found");
-    }
-    let mut template = String::from("nmap -sV --script {scripts} -p {ports} {target} -T{timing}");
-    if !h.extra_args.is_empty() {
-        template.push(' ');
-        template.push_str(&h.extra_args);
-    }
-    let variables = json!({"scripts": h.scripts, "ports": h.ports, "timing": TIMING, "target": h.target});
+/// Python `launch_host_script_scan`, item part: the project's "Host Script Scan" item in its
+/// "Nmap Script Scan" group, created (with the group, when missing) as the generic item: template
+/// `nmap -sV --script {scripts} -p {ports} {target} -T{timing}`, empty scripts, ports and target,
+/// timing 4. An existing live item is returned untouched, so user edits survive. The per-host
+/// command comes from [`host_script_scan_command`], which the engine runs as a command override.
+pub fn host_script_scan_item(c: &Connection, project_id: i64) -> Result<i64> {
     atomic(c, || {
         let group_id = find_or_create_group(c, project_id, "Nmap NSE script scans")?;
         let existing: Option<i64> = c
@@ -305,23 +295,20 @@ pub fn host_script_scan_item(c: &Connection, project_id: i64, host_id: i64, extr
                 |r| r.get(0),
             )
             .optional()?;
-        match existing {
-            Some(id) => {
-                cl::update_item(c, id, &json!({"command_template": template, "variables": variables}))?;
-                Ok(id)
-            }
-            None => cl::create_item(
-                c,
-                group_id,
-                &json!({
-                    "name": HOST_ITEM_NAME,
-                    "description": "Per-host NSE script scan (single host)",
-                    "command_template": template,
-                    "variables": variables,
-                    "order_index": 9999,
-                }),
-            ),
+        if let Some(id) = existing {
+            return Ok(id);
         }
+        cl::create_item(
+            c,
+            group_id,
+            &json!({
+                "name": HOST_ITEM_NAME,
+                "description": "Per-host NSE script scan (single host)",
+                "command_template": "nmap -sV --script {scripts} -p {ports} {target} -T{timing}",
+                "variables": {"scripts": "", "ports": "", "timing": TIMING, "target": ""},
+                "order_index": 9999,
+            }),
+        )
     })
 }
 

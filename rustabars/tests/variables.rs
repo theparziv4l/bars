@@ -242,14 +242,13 @@ fn import_library_into_project_creates_and_overwrites_global_scope() {
     let c = common::db();
     let p = common::seed_project(&c, "P");
     let host = common::seed_host(&c, p, "10.0.0.1");
-    library_upsert(&c, "a", &json!("lib-a"), "file", None, false).unwrap();
-    library_upsert(&c, "b", &json!("lib-b"), "string", None, false).unwrap();
+    let la = library_upsert(&c, "a", &json!("lib-a"), "file", None, false).unwrap();
+    let lb = library_upsert(&c, "b", &json!("lib-b"), "string", None, false).unwrap();
     library_upsert(&c, "c", &json!("lib-c"), "string", None, false).unwrap();
     let existing = upsert(&c, p, "a", &json!("mine"), "string", None, None).unwrap();
     let host_scoped = upsert(&c, p, "b", &json!("host-b"), "string", Some(host), None).unwrap();
 
-    let keys: Vec<String> = ["a", "b", "missing", "a"].iter().map(|s| s.to_string()).collect();
-    assert_eq!(import_library_into_project(&c, p, &keys).unwrap(), 2);
+    assert_eq!(import_library_into_project(&c, p, &[la, lb, 9999, la], None).unwrap(), 2);
 
     let rows = list(&c, p).unwrap();
     let a = rows.iter().find(|v| v.key == "a").unwrap();
@@ -260,5 +259,27 @@ fn import_library_into_project_creates_and_overwrites_global_scope() {
     assert_eq!(b.iter().find(|v| v.id == host_scoped).unwrap().value, json!("host-b"));
     assert_eq!(b.iter().find(|v| v.host_id.is_none()).unwrap().value, json!("lib-b"));
     assert!(!rows.iter().any(|v| v.key == "c"));
-    assert_eq!(import_library_into_project(&c, p, &[]).unwrap(), 0);
+    assert_eq!(import_library_into_project(&c, p, &[], None).unwrap(), 0);
+}
+
+#[test]
+fn import_library_into_project_domain_scope() {
+    let c = common::db();
+    let p = common::seed_project(&c, "P");
+    let d = seed_domain(&c, p, "corp.local");
+    let la = library_upsert(&c, "a", &json!("lib-a"), "file", None, false).unwrap();
+    let lb = library_upsert(&c, "b", &json!("lib-b"), "string", None, false).unwrap();
+    let global_a = upsert(&c, p, "a", &json!("global"), "string", None, None).unwrap();
+    let domain_a = upsert(&c, p, "a", &json!("old-domain"), "string", None, Some(d)).unwrap();
+
+    assert_eq!(import_library_into_project(&c, p, &[la, lb], Some(d)).unwrap(), 2);
+
+    let rows = list(&c, p).unwrap();
+    assert_eq!(rows.len(), 3);
+    // The domain row is overwritten in place, the global row is untouched, b is new in the domain.
+    let da = rows.iter().find(|v| v.id == domain_a).unwrap();
+    assert_eq!((da.value.clone(), da.var_type.as_str(), da.ad_domain_id), (json!("lib-a"), "file", Some(d)));
+    assert_eq!(rows.iter().find(|v| v.id == global_a).unwrap().value, json!("global"));
+    let b = rows.iter().find(|v| v.key == "b").unwrap();
+    assert_eq!((b.ad_domain_id, b.host_id), (Some(d), None));
 }
