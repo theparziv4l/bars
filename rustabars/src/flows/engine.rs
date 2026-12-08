@@ -112,7 +112,15 @@ fn on_terminal(engine: &Arc<Engine>, execution_id: i64) -> Result<()> {
     if is_child(&parse(&used)) {
         return Ok(());
     }
-    locked(&c, &run, |c| evaluate_stage(engine, c, &run, stage))
+    evaluate_or_fail(engine, &c, &run, stage)
+}
+
+/// Evaluates the stage under the run's lock. If that fails, nothing would ever evaluate the run
+/// again, so the run ends as failed with the error instead of staying "running" forever.
+fn evaluate_or_fail(engine: &Arc<Engine>, c: &Connection, run: &str, stage: i64) -> Result<()> {
+    let Err(e) = locked(c, run, |c| evaluate_stage(engine, c, run, stage)) else { return Ok(()) };
+    eprintln!("[flow {run}] evaluating stage {stage} failed: {e:#}");
+    locked(c, run, |c| finalize(engine, c, run, FlowStatus::Failed, Some(&format!("Flow engine error at stage {stage}: {e:#}"))))
 }
 
 fn recheck_running(engine: &Arc<Engine>) -> Result<()> {
@@ -126,7 +134,7 @@ fn recheck_running(engine: &Arc<Engine>) -> Result<()> {
         .collect::<rusqlite::Result<_>>()?;
     for (run, stage) in runs {
         if let Some(stage) = stage {
-            locked(&c, &run, |c| evaluate_stage(engine, c, &run, stage))?;
+            evaluate_or_fail(engine, &c, &run, stage)?;
         }
     }
     Ok(())
@@ -681,24 +689,37 @@ fn start_blocking(engine: &Arc<Engine>, flow_id: i64, s: FlowStart) -> Result<St
             return Ok(());
         };
 
+        // Planning may run `cmd:` parsers, so it happens before the transaction: a slow
+        // extractor must not hold the write lock.
+        let run = FlowExecution {
+            id: run_id.clone(),
+            flow_id,
+            status: FlowStatus::Running,
+            variables: Value::Object(s.variables.clone()),
+            target: target.clone(),
+            targets: json!(targets),
+            host_id: s.host_id,
+            started_at: None,
+            completed_at: None,
+            created_at: String::new(),
+            error: None,
+            paused_at_step: None,
+        };
+        let ctx = make_ctx(c, &flow.flow, &run, &[])?;
+        let planned = plan_stage(c, &flow, &run, first, &ctx, 1)?;
         // One transaction: superseded rows are cancelled, the first stage is checked and the run
         // row is written, or nothing is (no ghost run when an item is already active).
-        let (superseded, planned, run) = in_transaction(c, || {
+        let superseded = in_transaction(c, || {
             let superseded = cancel_superseded(c, &flow, first, s.host_id)?;
             insert(c, FlowStatus::Running)?;
-            let run = load_run(c, &run_id)?.ok_or_else(|| anyhow!("flow run vanished"))?;
-            let ctx = make_ctx(c, &flow.flow, &run, &[])?;
-            let planned = plan_stage(c, &flow, &run, first, &ctx, 1)?;
             check_free(c, &planned)?;
-            Ok((superseded, planned, run))
+            Ok(superseded)
         })?;
-        for id in superseded {
-            engine.emit(status_event(c, id, ExecStatus::Cancelled)?);
-        }
+        // Their processes stop too (a row nobody runs is ignored).
+        announce_cancelled(engine, c, &superseded);
         match launch_stage(engine, &run_id, first, planned) {
             Ok(0) => {
                 // Nothing ran in the first stage, so no event will advance the run.
-                let ctx = make_ctx(c, &flow.flow, &run, &[])?;
                 advance(engine, c, &flow, &run, first, &ctx, 1)
             }
             Ok(_) => Ok(()),
@@ -799,14 +820,17 @@ fn cancel_active_rows(c: &Connection, run_id: &str, note: &str, replace: bool) -
     Ok(active)
 }
 
-/// After the commit: stop the live processes of the cancelled rows and tell the UI.
-fn announce_cancelled(engine: &Arc<Engine>, c: &Connection, ids: &[i64]) -> Result<()> {
+/// After the commit: stop the live processes of the cancelled rows and tell the UI. A row that
+/// cannot be announced is logged; the others are still handled.
+fn announce_cancelled(engine: &Arc<Engine>, c: &Connection, ids: &[i64]) {
     for id in ids {
         // A row nobody runs (never started, or already ended) is not an error.
         let _ = engine.cancel(*id);
-        engine.emit(status_event(c, *id, ExecStatus::Cancelled)?);
+        match status_event(c, *id, ExecStatus::Cancelled) {
+            Ok(ev) => engine.emit(ev),
+            Err(e) => eprintln!("[flow] cannot announce cancelled execution {id}: {e:#}"),
+        }
     }
-    Ok(())
 }
 
 fn require_run(c: &Connection, id: &str) -> Result<FlowExecution> {
@@ -848,7 +872,8 @@ pub fn pause(engine: &Arc<Engine>, id: &str) -> Result<()> {
             Ok(active.into_iter().map(|(id, _)| id).collect::<Vec<_>>())
         })
     })?;
-    announce_cancelled(engine, &c, &cancelled)
+    announce_cancelled(engine, &c, &cancelled);
+    Ok(())
 }
 
 /// Stops a pending, running or paused run: active rows are cancelled, the run is cancelled.
@@ -866,7 +891,8 @@ pub fn cancel(engine: &Arc<Engine>, id: &str) -> Result<()> {
             Ok(active.into_iter().map(|(id, _)| id).collect::<Vec<_>>())
         })
     })?;
-    announce_cancelled(engine, &c, &cancelled)
+    announce_cancelled(engine, &c, &cancelled);
+    Ok(())
 }
 
 /// Resumes a paused run. If the pause cancelled rows of its stage, every step of that stage runs
@@ -903,7 +929,10 @@ fn resume_blocking(engine: &Arc<Engine>, id: &str) -> Result<()> {
         match run_stage(engine, c, &flow, &run, stage, &ctx, generation) {
             Ok(0) => advance(engine, c, &flow, &run, stage, &ctx, generation),
             Ok(_) => Ok(()),
-            Err(e) => scheduling_failed(engine, c, id, stage, &e),
+            Err(e) => {
+                scheduling_failed(engine, c, id, stage, &e)?;
+                Err(e.context(format!("Stage {stage} scheduling failed")))
+            }
         }
     })
 }
@@ -991,6 +1020,27 @@ pub fn list_runs(c: &Connection, flow_id: i64) -> Result<Vec<FlowExecution>> {
 mod tests {
     use super::*;
     use crate::db;
+
+    /// A row that cannot be announced (it is gone) does not stop the others.
+    #[tokio::test]
+    async fn announce_continues_after_an_error() {
+        let root = std::env::temp_dir().join(format!("rustabars-flow-announce-{}", std::process::id()));
+        let paths = crate::db::Paths::under(&root);
+        paths.ensure().unwrap();
+        let c = db::open(&paths.db_file()).unwrap();
+        c.execute("INSERT INTO projects (name) VALUES ('P')", []).unwrap();
+        c.execute("INSERT INTO checklist_groups (project_id, name) VALUES (1, 'G')", []).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (1, 'I', 'true')", []).unwrap();
+        c.execute("INSERT INTO executions (item_id, status, command) VALUES (1, 'cancelled', 'x')", []).unwrap();
+        let bus = crate::events::bus();
+        let mut rx = bus.subscribe();
+        let engine = Engine::new(paths, bus);
+
+        announce_cancelled(&engine, &c, &[999, 1]);
+        let ev = rx.try_recv().unwrap();
+        assert!(matches!(ev, Event::ExecutionStatus { execution_id: 1, status: ExecStatus::Cancelled, .. }), "{ev:?}");
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     /// A run's lock is dropped once the run is over, so locks do not pile up.
     #[test]

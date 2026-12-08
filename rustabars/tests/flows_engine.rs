@@ -24,6 +24,10 @@ struct Env {
 
 /// A file database (the engine opens its own connections), one project whose folder exists.
 fn env_with(listener: bool) -> Env {
+    env_on(events::bus(), listener)
+}
+
+fn env_on(bus: events::Bus, listener: bool) -> Env {
     let root = common::tmp("flows");
     let paths = Paths::under(&root);
     paths.ensure().unwrap();
@@ -32,7 +36,6 @@ fn env_with(listener: bool) -> Env {
     let dir = root.join("work");
     std::fs::create_dir_all(&dir).unwrap();
     c.execute("UPDATE projects SET extra_data = ?1 WHERE id = ?2", params![json!({"project_path": dir}).to_string(), project]).unwrap();
-    let bus = events::bus();
     let rx = bus.subscribe();
     let engine = Engine::new(paths, bus);
     let _listener = listener.then(|| engine::spawn_listener(Arc::clone(&engine)));
@@ -711,4 +714,95 @@ async fn list_runs_latest_50() {
     assert_eq!(runs.len(), 50);
     assert_eq!(runs[0].id, "run-54");
     assert_eq!(runs[49].id, "run-05");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn handler_error_fails_the_run() {
+    let e = env();
+    let slow = e.item("Slow", "echo done");
+    let after = e.item("After", "echo after");
+    let flow = e.flow(json!([step(slow, 0), step(after, 1)]));
+    // A text exit code (the engine reads a number) makes evaluating the stage fail once it ends.
+    e.c.execute_batch(
+        "CREATE TRIGGER bad_exit AFTER UPDATE OF status ON executions WHEN NEW.status = 'completed'
+         BEGIN UPDATE executions SET exit_code = 'abc' WHERE id = NEW.id; END",
+    )
+    .unwrap();
+    let run = e.start(flow).await;
+    e.wait_run(&run, FlowStatus::Failed).await;
+    let error = e.run(&run).error.unwrap();
+    assert!(error.starts_with("Flow engine error at stage 0"), "{error}");
+    assert!(e.stage(&run, 1).is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn superseded_row_process_is_stopped() {
+    let e = env();
+    let long = e.item("Long", "sleep 30");
+    let flow = e.flow(json!([step(long, 0)]));
+    let first = e.start(flow).await;
+    e.until("running", |c| c.query_row("SELECT COUNT(*) FROM executions WHERE status = 'running'", [], |r| r.get::<_, i64>(0)).unwrap() == 1).await;
+    let old = e.stage(&first, 0)[0].0;
+    let second = e.start(flow).await;
+    // The old row was cancelled by the new run and its process got the cancel too.
+    e.until("old process stopped", |c| {
+        c.query_row("SELECT stderr FROM executions WHERE id = ?1", [old], |r| r.get::<_, String>(0)).unwrap().contains("[Cancelled]")
+    })
+    .await;
+    e.wait_run(&first, FlowStatus::Cancelled).await;
+    engine::cancel(&e.engine, &second).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn resume_scheduling_failure_is_returned() {
+    let e = env();
+    let long = e.item("Long", "sleep 30");
+    let flow = e.flow(json!([step(long, 0)]));
+    let run = e.start(flow).await;
+    e.until("running", |c| c.query_row("SELECT COUNT(*) FROM executions WHERE status = 'running'", [], |r| r.get::<_, i64>(0)).unwrap() == 1).await;
+    engine::pause(&e.engine, &run).unwrap();
+    // Somebody started the same item by hand meanwhile: the stage cannot be re-created.
+    e.c.execute("INSERT INTO executions (item_id, status, command) VALUES (?1, 'running', 'x')", [long]).unwrap();
+    let err = engine::resume(&e.engine, &run).await.unwrap_err();
+    assert!(err.to_string().starts_with("Stage 0 scheduling failed"), "{err:#}");
+    assert_eq!(status_of(&e.c, &run), FlowStatus::Failed);
+    assert!(e.run(&run).error.unwrap().starts_with("Stage 0 scheduling failed: "));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn slow_parser_does_not_hold_the_write_lock() {
+    let e = env();
+    let a = e.item("A", "echo a");
+    let mapping = json!({"x": {"source": "hello", "parser": "cmd:sleep 1.5; echo parsed"}});
+    let flow = e.flow(json!([with(step(a, 0), "input_mapping", mapping)]));
+    let engine = Arc::clone(&e.engine);
+    let starting = tokio::spawn(async move { engine::start(&engine, flow, FlowStart::default()).await });
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    // The extractor is still running; another writer must get through at once.
+    let other = db::open(&e.engine.paths.db_file()).unwrap();
+    other.busy_timeout(Duration::from_millis(100)).unwrap();
+    other.execute("UPDATE projects SET description = 'x' WHERE id = ?1", [e.project]).unwrap();
+    let run = starting.await.unwrap().unwrap();
+    e.wait_run(&run, FlowStatus::Completed).await;
+}
+
+/// The bus is far smaller than the burst: the listener lags, loses the stage-end event and has
+/// to find the finished stage by looking at the running runs again.
+#[tokio::test(flavor = "current_thread")]
+async fn lagged_listener_recovers() {
+    let e = env_on(tokio::sync::broadcast::channel(8).0, false);
+    let a = e.item("A", "echo a");
+    let b = e.item("B", "echo b");
+    let flow = e.flow(json!([step(a, 0), step(b, 1)]));
+    let run = e.start(flow).await;
+    e.until("stage 0 done", |c| c.query_row("SELECT COUNT(*) FROM executions WHERE status = 'completed'", [], |r| r.get::<_, i64>(0)).unwrap() == 1).await;
+    assert!(e.stage(&run, 1).is_empty());
+
+    // Subscribed now; the listener task cannot run before the next await, so the burst overflows it.
+    let _listener = engine::spawn_listener(Arc::clone(&e.engine));
+    for i in 0..100 {
+        let _ = e.engine.bus.send(Event::Output { execution_id: 1, stderr: false, line: format!("{i}\n") });
+    }
+    e.wait_run(&run, FlowStatus::Completed).await;
+    assert_eq!(e.stage(&run, 1).len(), 1);
 }
