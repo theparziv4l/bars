@@ -400,3 +400,98 @@ fn export_services_zero_services_succeeds() {
     assert_eq!(msg, format!("Exported 0 services to {}", dir.display()));
     assert!(dir.is_dir());
 }
+
+// ---------------------------------------------------------------- list filter, SMB credentials
+
+fn names(list: &[projects::ProjectSummary]) -> Vec<&str> {
+    list.iter().map(|s| s.project.name.as_str()).collect()
+}
+
+fn add_named(c: &Connection, name: &str, status: &str) -> i64 {
+    c.execute("INSERT INTO projects (name, status) VALUES (?1, ?2)", params![name, status]).unwrap();
+    c.last_insert_rowid()
+}
+
+#[test]
+fn list_filtered_by_status() {
+    let c = db();
+    add_named(&c, "a", "active");
+    add_named(&c, "b", "planning");
+    add_named(&c, "c", "active");
+    let f = projects::ProjectFilter { status: Some(ProjectStatus::Active), search: None };
+    assert_eq!(names(&projects::list_filtered(&c, &f).unwrap()), ["c", "a"]);
+    assert_eq!(projects::list_filtered(&c, &projects::ProjectFilter::default()).unwrap().len(), 3);
+}
+
+#[test]
+fn list_filtered_search_is_case_insensitive_substring() {
+    let c = db();
+    add_named(&c, "Acme Corp", "active");
+    add_named(&c, "Other", "active");
+    let f = projects::ProjectFilter { status: None, search: Some("acme".into()) };
+    assert_eq!(names(&projects::list_filtered(&c, &f).unwrap()), ["Acme Corp"]);
+}
+
+#[test]
+fn list_filtered_search_treats_wildcards_literally() {
+    let c = db();
+    add_named(&c, "100% done", "active");
+    add_named(&c, "1000 done", "active");
+    add_named(&c, "a_b", "active");
+    add_named(&c, "axb", "active");
+    add_named(&c, r"c\d", "active");
+    add_named(&c, "cd", "active");
+    let search = |s: &str| {
+        let f = projects::ProjectFilter { status: None, search: Some(s.into()) };
+        let mut n: Vec<String> = projects::list_filtered(&c, &f).unwrap().into_iter().map(|s| s.project.name).collect();
+        n.sort();
+        n
+    };
+    assert_eq!(search("%"), ["100% done"]);
+    assert_eq!(search("_"), ["a_b"]);
+    assert_eq!(search(r"\"), [r"c\d"]);
+}
+
+#[test]
+fn list_filtered_empty_search_and_deleted() {
+    let c = db();
+    let a = add_named(&c, "a", "active");
+    add_named(&c, "b", "active");
+    projects::delete(&c, a).unwrap();
+    let f = projects::ProjectFilter { status: None, search: Some(String::new()) };
+    assert_eq!(names(&projects::list_filtered(&c, &f).unwrap()), ["b"]);
+}
+
+#[test]
+fn smb_credentials_default_empty() {
+    let c = db();
+    let id = seed_project(&c, "p");
+    assert_eq!(projects::smb_credentials(&c, id).unwrap(), json!({"username": "", "password": "", "domain": ""}));
+    assert!(projects::smb_credentials(&c, 999).is_err());
+}
+
+#[test]
+fn set_smb_credentials_roundtrip_keeps_other_extra_data() {
+    let c = db();
+    let paths = Paths::under(&tmp("smb"));
+    let id = project_in(&c, &paths, "p");
+    projects::set_smb_credentials(&c, id, &json!({"username": "u", "password": "pw", "domain": "D", "junk": 1})).unwrap();
+    assert_eq!(projects::smb_credentials(&c, id).unwrap(), json!({"username": "u", "password": "pw", "domain": "D"}));
+    let extra = projects::get(&c, id).unwrap().extra_data;
+    assert!(extra.get("project_path").is_some());
+    assert_eq!(extra["smb_credentials"], json!({"username": "u", "password": "pw", "domain": "D"}));
+    // Missing keys become empty strings.
+    projects::set_smb_credentials(&c, id, &json!({"username": "x"})).unwrap();
+    assert_eq!(projects::smb_credentials(&c, id).unwrap(), json!({"username": "x", "password": "", "domain": ""}));
+    assert!(projects::set_smb_credentials(&c, 999, &json!({})).is_err());
+}
+
+#[test]
+fn smb_credentials_feed_the_files_reader() {
+    let c = db();
+    let id = seed_project(&c, "p");
+    projects::set_smb_credentials(&c, id, &json!({"username": "u", "password": "pw", "domain": "D"})).unwrap();
+    let host = seed_host(&c, id, "10.0.0.1");
+    let creds = rustabars::files::resolve_smb_credentials(&c, host).unwrap();
+    assert_eq!((creds.username.as_str(), creds.password.as_str(), creds.domain.as_str()), ("u", "pw", "D"));
+}

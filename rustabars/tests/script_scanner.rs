@@ -4,7 +4,7 @@ use common::{db, seed_host, seed_project};
 use rusqlite::Connection;
 use rustabars::checklists as cl;
 use rustabars::hosts;
-use rustabars::script_scanner::{ScanResult, generate_service_scans};
+use rustabars::script_scanner::{ScanResult, generate_service_scans, host_script_scan_command, host_script_scan_item};
 use serde_json::json;
 
 fn svc(c: &Connection, host: i64, port: i64, name: &str, state: &str) {
@@ -132,6 +132,106 @@ fn rerun_reuses_group_and_overwrites_items() {
     assert_eq!(it.variables["ports"], "80,443,8080,8443");
     assert_eq!(it.description.as_deref(), Some("mine"));
     assert_eq!(cl::list_items(&c, gid).unwrap().len(), 2);
+}
+
+// ------------------------------------------------------------------ host script scan
+
+#[test]
+fn host_scan_item_command_variables_and_group() {
+    let (c, p, h1, _) = setup();
+    let id = host_script_scan_item(&c, p, h1, "").unwrap();
+    let it = item(&c, id);
+    assert_eq!((it.name.as_str(), it.order_index), ("Host Script Scan", 9999));
+    assert_eq!(it.description.as_deref(), Some("Per-host NSE script scan (single host)"));
+    assert_eq!(it.command_template, "nmap -sV --script {scripts} -p {ports} {target} -T{timing}");
+    // Scripts sorted and unique across services, ports sorted numerically.
+    assert_eq!(it.variables, json!({"scripts": "http*,ssh*,ssl*", "ports": "22,80,443", "timing": 4, "target": "10.0.0.1"}));
+    let g = cl::get_group(&c, it.group_id).unwrap();
+    assert_eq!((g.name.as_str(), g.project_id, g.order_index), ("Nmap Script Scan", Some(p), 0));
+    assert_eq!(g.description.as_deref(), Some("Nmap NSE script scans"));
+}
+
+#[test]
+fn host_scan_item_is_reused_and_refreshed() {
+    let (c, p, h1, h2) = setup();
+    let first = host_script_scan_item(&c, p, h1, "").unwrap();
+    let again = host_script_scan_item(&c, p, h2, "-v").unwrap();
+    assert_eq!(first, again);
+    let it = item(&c, first);
+    assert_eq!(it.command_template, "nmap -sV --script {scripts} -p {ports} {target} -T{timing} -v");
+    assert_eq!(it.variables, json!({"scripts": "http*", "ports": "8080", "timing": 4, "target": "10.0.0.2"}));
+    assert_eq!(cl::list_items(&c, it.group_id).unwrap().len(), 1);
+    // The service scan generator shares the group.
+    let gid = generate_service_scans(&c, p, &[], "").unwrap().group_id;
+    assert_eq!(gid, it.group_id);
+}
+
+#[test]
+fn host_scan_target_falls_back_to_hostname_then_id() {
+    let (c, p, h1, _) = setup();
+    c.execute("UPDATE hosts SET ip_address = NULL, hostname = 'web.local' WHERE id = ?1", [h1]).unwrap();
+    let it = item(&c, host_script_scan_item(&c, p, h1, "").unwrap());
+    assert_eq!(it.variables["target"], "web.local");
+    c.execute("UPDATE hosts SET hostname = '' WHERE id = ?1", [h1]).unwrap();
+    let it = item(&c, host_script_scan_item(&c, p, h1, "").unwrap());
+    assert_eq!(it.variables["target"], h1.to_string());
+}
+
+#[test]
+fn host_scan_command_filters_and_timing() {
+    let (c, _, h1, _) = setup();
+    let names = ["HTTP".to_string()];
+    let (_, cmd) = host_script_scan_command(&c, h1, Some(&names), 2, "").unwrap();
+    assert_eq!(cmd, "nmap -sV --script http* -p 80 10.0.0.1 -T2");
+    let (_, cmd) = host_script_scan_command(&c, h1, None, 4, "--min-rate 100").unwrap();
+    assert_eq!(cmd, "nmap -sV --script http*,ssh*,ssl* -p 22,80,443 10.0.0.1 -T4 --min-rate 100");
+}
+
+#[test]
+fn host_scan_guards() {
+    let (c, p, h1, h2) = setup();
+    let err = |r: anyhow::Result<i64>| r.unwrap_err().to_string();
+    assert_eq!(err(host_script_scan_item(&c, p, 9999, "")), "Host not found");
+    let other = seed_project(&c, "Other");
+    assert_eq!(err(host_script_scan_item(&c, other, h1, "")), "Host not found");
+    hosts::set_excluded(&c, &[h1], true).unwrap();
+    assert_eq!(err(host_script_scan_item(&c, p, h1, "")), "Host is excluded from scope");
+    // h2 has only a closed ftp, an unmapped service and http: remove http, nothing maps.
+    c.execute("DELETE FROM services WHERE host_id = ?1 AND port = 8080", [h2]).unwrap();
+    assert_eq!(err(host_script_scan_item(&c, p, h2, "")), "No mapped services found for this host");
+    // Nothing was created by the failed calls.
+    assert!(cl::list_groups(&c, Some(p)).unwrap().is_empty());
+}
+
+#[test]
+fn host_scan_extra_args_are_tokenized_and_requoted() {
+    let (c, p, h1, _) = setup();
+    let tpl = |args: &str| item(&c, host_script_scan_item(&c, p, h1, args).unwrap()).command_template;
+    let base = "nmap -sV --script {scripts} -p {ports} {target} -T{timing}";
+    assert_eq!(tpl("  --min-rate   100  "), format!("{base} --min-rate 100"));
+    assert_eq!(tpl("-oN 'my file.txt'"), format!("{base} -oN 'my file.txt'"));
+    // Metacharacters inside quotes stay data, requoted so the shell sees them literally.
+    assert_eq!(tpl(r#"--script-args "a=b;c""#), format!("{base} --script-args 'a=b;c'"));
+    assert_eq!(tpl("`id`"), format!("{base} '`id`'"));
+    assert_eq!(tpl("   "), base);
+}
+
+#[test]
+fn host_scan_rejects_unsafe_extra_args() {
+    let (c, p, h1, _) = setup();
+    for bad in ["-v; rm -rf /", "-v && id", "-v | tee x", "-v > /etc/passwd", "$(id)", "-v & id", "'unbalanced", "-v \\"] {
+        assert!(host_script_scan_item(&c, p, h1, bad).is_err(), "{bad}");
+    }
+    assert!(cl::list_groups(&c, Some(p)).unwrap().is_empty());
+}
+
+#[test]
+fn service_scans_validate_extra_args_too() {
+    let (c, p, _, _) = setup();
+    assert!(generate_service_scans(&c, p, &[], "-v; id").is_err());
+    assert!(cl::list_groups(&c, Some(p)).unwrap().is_empty());
+    let ids = generate_service_scans(&c, p, &[], "-oN 'a b'").unwrap().item_ids;
+    assert!(item(&c, ids[0]).command_template.ends_with(" -T{timing} -oN 'a b'"));
 }
 
 #[test]
