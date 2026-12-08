@@ -113,6 +113,13 @@ pub fn atomic<T>(c: &Connection, name: &str, f: impl FnOnce() -> Result<T>) -> R
     result
 }
 
+/// A write transaction that takes the write lock when it starts (retried when busy), for code
+/// that reads and then writes: see [`atomic`] for why a deferred transaction is not enough.
+/// Commit with `tx.commit()`; dropping it rolls back.
+pub fn write_tx(c: &Connection) -> Result<rusqlite::Transaction<'_>> {
+    retry_busy(|| Ok(rusqlite::Transaction::new_unchecked(c, rusqlite::TransactionBehavior::Immediate)?))
+}
+
 /// In-memory database with the full schema (tests).
 pub fn open_memory() -> Result<Connection> {
     init(Connection::open_in_memory()?)
@@ -154,6 +161,17 @@ mod tests {
         .unwrap();
         assert!(other_writer_blocked);
         b.execute_batch("BEGIN IMMEDIATE; COMMIT").expect("lock released after atomic");
+    }
+
+    #[test]
+    fn write_tx_takes_the_write_lock_at_once() {
+        let path = file_db("tx");
+        let (a, b) = (open(&path).unwrap(), open(&path).unwrap());
+        b.busy_timeout(std::time::Duration::ZERO).unwrap();
+        let tx = write_tx(&a).unwrap();
+        assert!(b.execute_batch("BEGIN IMMEDIATE").is_err());
+        tx.commit().unwrap();
+        b.execute_batch("BEGIN IMMEDIATE; COMMIT").expect("lock released after commit");
     }
 
     #[test]

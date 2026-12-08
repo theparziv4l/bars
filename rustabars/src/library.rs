@@ -51,7 +51,7 @@ pub fn import(c: &mut Connection, data: &Value) -> Result<ImportReport> {
     if !data.is_object() {
         bail!("Invalid library file: expected a JSON object");
     }
-    let tx = c.transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let mut report = ImportReport::default();
     import_groups(&tx, data, &mut report)?;
     import_flows(&tx, data, &mut report)?;

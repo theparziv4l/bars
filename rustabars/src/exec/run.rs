@@ -150,7 +150,7 @@ impl Engine {
     /// `exclude` is the batch parent when launching one of its children.
     pub(crate) fn launch(self: &Arc<Self>, req: ExecRequest, exclude: Option<i64>) -> Result<(i64, JoinHandle<()>)> {
         let c = self.conn()?;
-        let id = create_record(&c, &req, exclude)?;
+        let id = db::retry_busy(|| create_record(&c, &req, exclude))?;
         let ev = status_event(&c, id, ExecStatus::Pending)?;
         let (tx, rx) = watch::channel(false);
         self.running.lock().expect("registry").insert(id, tx);
@@ -232,7 +232,7 @@ impl Engine {
     async fn drive(self: &Arc<Self>, id: i64, req: &ExecRequest, rx: watch::Receiver<bool>) -> Result<()> {
         let (engine, request) = (Arc::clone(self), req.clone());
         let extra = self.bulk_outputs.lock().expect("bulk outputs").clone();
-        let setup = blocking(move || setup(&engine.paths, &engine.conn()?, id, &request, &extra)).await?;
+        let setup = blocking(move || db::retry_busy(|| setup(&engine.paths, &engine.conn()?, id, &request, &extra))).await?;
         self.emit_all(setup.events);
         match setup.next {
             Next::Stop => Ok(()),

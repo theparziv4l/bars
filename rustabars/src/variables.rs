@@ -204,7 +204,7 @@ pub fn library_export(c: &Connection) -> Result<Value> {
 /// Returns how many entries were imported.
 pub fn library_import(c: &Connection, data: &Value) -> Result<usize> {
     let Some(vars) = data.get("variables") else { bail!("Invalid export file format. Expected a \"variables\" key.") };
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let mut count = 0;
     for entry in vars.as_array().into_iter().flatten() {
         let Some(key) = entry.get("key").and_then(Value::as_str).filter(|k| !k.is_empty()) else { continue };
@@ -231,7 +231,7 @@ pub fn import_library_into_project(
     variable_ids: &[i64],
     ad_domain_id: Option<i64>,
 ) -> Result<usize> {
-    let tx = c.unchecked_transaction()?;
+    let tx = crate::db::write_tx(c)?;
     let mut count = 0;
     for id in variable_ids.iter().collect::<std::collections::BTreeSet<_>>() {
         let found = tx
