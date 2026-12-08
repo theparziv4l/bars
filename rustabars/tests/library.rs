@@ -148,6 +148,8 @@ fn roundtrip_all_bundled_files() {
         let report = library::import(c, &original).unwrap_or_else(|e| panic!("{path}: {e}"));
         let expected = normalize(&original);
         assert_eq!(report.groups, expected["checklists"]["groups"].as_array().unwrap().len(), "{path}");
+        let items: usize = expected["checklists"]["groups"].as_array().unwrap().iter().map(|g| g["items"].as_array().unwrap().len()).sum();
+        assert_eq!(report.items, items, "{path}");
         assert_eq!(report.flows, expected["flows"]["flows"].as_array().unwrap().len(), "{path}");
         assert_eq!(report.variables, expected["variables"]["variables"].as_array().unwrap().len(), "{path}");
         assert!(report.warnings.is_empty(), "{path}: {:?}", report.warnings);

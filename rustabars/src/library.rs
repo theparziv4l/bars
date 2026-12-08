@@ -6,12 +6,10 @@
 
 use crate::checklists;
 use crate::flows;
-use crate::model::{OnFailure, TargetMode};
 use crate::variables;
 use anyhow::{Result, anyhow, bail};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
 
 /// What an import added. Counts include variable updates and flows whose steps were all skipped.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -132,111 +130,39 @@ fn import_groups(c: &Connection, data: &Value, report: &mut ImportReport) -> Res
 
 // ------------------------------------------------------------------ flows
 
-/// Item ids by name among library items; on duplicate names the highest id wins.
-fn library_items(c: &Connection) -> Result<HashMap<String, i64>> {
-    let mut st = c.prepare(
-        "SELECT i.name, i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
-         WHERE g.project_id IS NULL ORDER BY i.id",
-    )?;
-    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
-}
-
-/// `obj[key]` as a bool; missing or null gives `default`.
-fn flag(obj: &Map<String, Value>, key: &str, default: bool, path: &str) -> Result<bool> {
+/// Fails with a path-named error unless `obj[key]` is missing, null or satisfies `ok`.
+fn check(obj: &Map<String, Value>, key: &str, path: &str, what: &str, ok: impl Fn(&Value) -> bool) -> Result<()> {
     match obj.get(key) {
-        None | Some(Value::Null) => Ok(default),
-        Some(v) => v.as_bool().ok_or_else(|| anyhow!("{path}.{key} must be true or false")),
+        None | Some(Value::Null) => Ok(()),
+        Some(v) if ok(v) => Ok(()),
+        Some(_) => bail!("{path}.{key} must be {what}"),
     }
 }
 
-/// `obj[key]` as JSON text of the expected kind; missing or null gives `empty` (`{}` or `[]`).
-fn json_field(obj: &Map<String, Value>, key: &str, empty: Value, path: &str) -> Result<String> {
-    match obj.get(key) {
-        None | Some(Value::Null) => Ok(empty.to_string()),
-        Some(v) if v.is_object() == empty.is_object() && v.is_array() == empty.is_array() => Ok(v.to_string()),
-        Some(_) => bail!("{path}.{key} must be {}", if empty.is_object() { "an object" } else { "a list" }),
-    }
-}
-
-fn import_flows(c: &Connection, data: &Value, report: &mut ImportReport) -> Result<()> {
-    let flows = section(data, "flows", "flows")?;
-    if flows.is_empty() {
-        return Ok(());
-    }
-    let items = library_items(c)?;
-    for (n, f) in flows.iter().enumerate() {
-        let p = format!("flows.flows[{n}]");
-        let obj = as_entry(f, &p)?;
-        need_name(obj, &p)?;
-        let name = obj.get("name").and_then(Value::as_str).ok_or_else(|| anyhow!("{p}.name must be text"))?;
-        let description = match obj.get("description") {
-            None | Some(Value::Null) => None,
-            Some(d) => Some(d.as_str().ok_or_else(|| anyhow!("{p}.description must be text"))?),
-        };
-        c.execute(
-            "INSERT INTO flows (project_id, name, description, is_template, is_default_import, requires_auth, flow_definition, tags)
-             VALUES (NULL, ?1, ?2, 1, ?3, ?4, ?5, ?6)",
-            params![
-                name,
-                description,
-                flag(obj, "is_default_import", false, &p)?,
-                flag(obj, "requires_auth", false, &p)?,
-                json_field(obj, "flow_definition", json!({}), &p)?,
-                json_field(obj, "tags", json!([]), &p)?,
-            ],
-        )?;
-        let flow_id = c.last_insert_rowid();
-        for (si, s) in list(f, "steps", &format!("{p}.steps"))?.iter().enumerate() {
-            let sp = format!("{p}.steps[{si}]");
-            let step = as_entry(s, &sp)?;
-            let item_name = step.get("checklist_item_name").and_then(Value::as_str).filter(|n| !n.is_empty());
-            let Some(item_id) = item_name.and_then(|n| items.get(n).copied()) else {
-                report.warnings.push(format!("Flow '{name}': Step {} skipped. Item '{}' not found.", si + 1, item_name.unwrap_or("None")));
-                continue;
-            };
-            insert_step(c, flow_id, si as i64, item_id, step, &sp)?;
-        }
-        report.flows += 1;
+/// F6: strict shape checks by JSON path. The flows module does the actual insert, leniently.
+fn validate_flow(f: &Value, p: &str) -> Result<()> {
+    let obj = as_entry(f, p)?;
+    need_name(obj, p)?;
+    check(obj, "name", p, "text", Value::is_string)?;
+    check(obj, "description", p, "text", Value::is_string)?;
+    check(obj, "is_default_import", p, "true or false", Value::is_boolean)?;
+    check(obj, "requires_auth", p, "true or false", Value::is_boolean)?;
+    check(obj, "flow_definition", p, "an object", Value::is_object)?;
+    check(obj, "tags", p, "a list", Value::is_array)?;
+    for (si, s) in list(f, "steps", &format!("{p}.steps"))?.iter().enumerate() {
+        let sp = format!("{p}.steps[{si}]");
+        as_entry(s, &sp)?;
+        flows::parse_step(s, 0).map_err(|e| anyhow!("{sp}: {e}"))?;
     }
     Ok(())
 }
 
-fn insert_step(c: &Connection, flow_id: i64, position: i64, item_id: i64, step: &Map<String, Value>, p: &str) -> Result<()> {
-    let on_failure = match step.get("on_failure") {
-        None | Some(Value::Null) => OnFailure::Stop,
-        Some(v) => v.as_str().unwrap_or_default().parse().map_err(|_| anyhow!("{p}.on_failure must be stop, continue or skip_remaining"))?,
-    };
-    let target_mode = match step.get("target_mode") {
-        None | Some(Value::Null) => TargetMode::Inherit,
-        Some(v) => v.as_str().unwrap_or_default().parse().map_err(|_| anyhow!("{p}.target_mode must be inherit, all, filtered or single"))?,
-    };
-    let timeout_override = match step.get("timeout_override") {
-        None | Some(Value::Null) => None,
-        Some(v) => Some(v.as_i64().filter(|&t| t >= 1).ok_or_else(|| anyhow!("{p}.timeout_override must be an integer of at least 1"))?),
-    };
-    let condition = match step.get("condition") {
-        None | Some(Value::Null) => None,
-        Some(v) => Some(v.as_str().ok_or_else(|| anyhow!("{p}.condition must be text"))?),
-    };
-    let order = step.get("order_index").and_then(Value::as_i64).unwrap_or(position);
-    c.execute(
-        "INSERT INTO flow_steps (flow_id, checklist_item_id, order_index, input_mapping, condition, on_failure,
-                                 timeout_override, target_mode, target_filter, ui_position)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-        params![
-            flow_id,
-            item_id,
-            order,
-            json_field(step, "input_mapping", json!({}), p)?,
-            condition,
-            on_failure,
-            timeout_override,
-            target_mode,
-            json_field(step, "target_filter", json!({}), p)?,
-            json_field(step, "ui_position", json!({}), p)?,
-        ],
-    )?;
+fn import_flows(c: &Connection, data: &Value, report: &mut ImportReport) -> Result<()> {
+    for (n, f) in section(data, "flows", "flows")?.iter().enumerate() {
+        validate_flow(f, &format!("flows.flows[{n}]"))?;
+        flows::import_one_in(c, None, f, &mut report.warnings)?;
+        report.flows += 1;
+    }
     Ok(())
 }
 

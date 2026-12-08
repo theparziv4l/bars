@@ -110,7 +110,7 @@ fn parse_bool(v: &Value, key: &str) -> Result<bool> {
 }
 
 /// Step fields other than the item and the order. Missing or null fields take the defaults.
-fn parse_step(v: &Value, checklist_item_id: i64) -> Result<StepInput> {
+pub(crate) fn parse_step(v: &Value, checklist_item_id: i64) -> Result<StepInput> {
     let on_failure = match v.get("on_failure") {
         None | Some(Value::Null) => OnFailure::Stop,
         Some(x) => x.as_str().unwrap_or_default().parse()?,
@@ -509,9 +509,17 @@ fn import_one(c: &Connection, project_id: Option<i64>, ad_domain_id: Option<i64>
 /// library items). Steps whose item is unknown are skipped. Returns the new flow id.
 pub fn import_json(c: &Connection, project_id: Option<i64>, flow: &Value) -> Result<i64> {
     let tx = c.unchecked_transaction()?;
-    let lookup = Lookup::new(&tx, project_id, None)?;
-    let (id, _, _) = import_one(&tx, project_id, None, &lookup, flow)?;
+    let id = import_one_in(&tx, project_id, flow, &mut Vec::new())?;
     tx.commit()?;
+    Ok(id)
+}
+
+/// `import_json` without a transaction of its own, for callers that already run one (whole-library
+/// import). Skipped-step warnings are appended to `warnings`. Returns the new flow id.
+pub(crate) fn import_one_in(c: &Connection, project_id: Option<i64>, flow: &Value, warnings: &mut Vec<String>) -> Result<i64> {
+    let lookup = Lookup::new(c, project_id, None)?;
+    let (id, mut w, _) = import_one(c, project_id, None, &lookup, flow)?;
+    warnings.append(&mut w);
     Ok(id)
 }
 
