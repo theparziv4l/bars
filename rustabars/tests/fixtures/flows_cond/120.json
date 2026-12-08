@@ -1,0 +1,7 @@
+{
+ "input": "1 in b'\\x01'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

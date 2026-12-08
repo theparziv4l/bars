@@ -1,0 +1,7 @@
+{
+ "input": "lambda: 1",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "0b101 == 5",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

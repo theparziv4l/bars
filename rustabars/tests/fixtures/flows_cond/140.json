@@ -1,0 +1,7 @@
+{
+ "input": "'a' b'b'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

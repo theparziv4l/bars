@@ -1,0 +1,7 @@
+{
+ "input": "'a\\x41' == 'aA'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

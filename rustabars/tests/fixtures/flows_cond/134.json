@@ -1,0 +1,7 @@
+{
+ "input": "'\\n' == '\\x0a'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

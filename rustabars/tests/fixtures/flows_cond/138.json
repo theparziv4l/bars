@@ -1,0 +1,7 @@
+{
+ "input": "'''a\nb''' == 'a\\nb'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

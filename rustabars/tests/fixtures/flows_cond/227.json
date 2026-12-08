@@ -1,0 +1,7 @@
+{
+ "input": "1e5 == 100000",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

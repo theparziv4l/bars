@@ -1,0 +1,7 @@
+{
+ "input": "'abc' != 'abd'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

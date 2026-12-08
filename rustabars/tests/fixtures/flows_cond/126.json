@@ -1,0 +1,7 @@
+{
+ "input": "b'a' < b'b'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

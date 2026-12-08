@@ -1,0 +1,7 @@
+{
+ "input": "'ab' not in 'abc'",
+ "output": {
+  "error": false,
+  "value": false
+ }
+}

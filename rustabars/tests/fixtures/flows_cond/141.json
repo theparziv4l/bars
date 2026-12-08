@@ -1,0 +1,7 @@
+{
+ "input": "f'a' == 'a'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

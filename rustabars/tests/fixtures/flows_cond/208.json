@@ -1,0 +1,7 @@
+{
+ "input": "[x for x in [1]]",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

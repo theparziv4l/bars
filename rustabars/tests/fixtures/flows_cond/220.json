@@ -1,0 +1,7 @@
+{
+ "input": "1__0 == 10",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

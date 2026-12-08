@@ -1,0 +1,7 @@
+{
+ "input": "'a'.upper() == 'A'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

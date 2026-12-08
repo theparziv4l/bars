@@ -1,0 +1,7 @@
+{
+ "input": "\t1",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

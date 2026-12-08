@@ -1,0 +1,7 @@
+{
+ "input": "'a\nb'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

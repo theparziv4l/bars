@@ -1,0 +1,7 @@
+{
+ "input": "'café' == 'café'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

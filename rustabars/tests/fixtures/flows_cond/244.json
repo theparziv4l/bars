@@ -1,0 +1,7 @@
+{
+ "input": "\"{unresolved}\" == \"x\"",
+ "output": {
+  "error": false,
+  "value": false
+ }
+}

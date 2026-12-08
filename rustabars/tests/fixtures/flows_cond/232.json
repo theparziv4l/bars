@@ -1,0 +1,7 @@
+{
+ "input": "1j == 1j",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "0xg",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

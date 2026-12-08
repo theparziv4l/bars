@@ -1,0 +1,7 @@
+{
+ "input": "80 == '80'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "0x10 == 16",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

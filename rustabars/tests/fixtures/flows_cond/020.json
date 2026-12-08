@@ -1,0 +1,7 @@
+{
+ "input": "2j",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "2 * 3",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

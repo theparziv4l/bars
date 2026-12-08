@@ -1,0 +1,7 @@
+{
+ "input": "# only a comment",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}
