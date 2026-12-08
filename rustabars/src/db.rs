@@ -68,7 +68,11 @@ pub fn open_memory() -> Result<Connection> {
 fn init(c: Connection) -> Result<Connection> {
     c.pragma_update(None, "foreign_keys", "ON")?;
     c.busy_timeout(std::time::Duration::from_millis(5000))?;
-    c.execute_batch(SCHEMA).context("apply schema")?;
-    c.pragma_update(None, "user_version", 1)?;
+    // Only a new database needs the schema; re-running the DDL (and writing user_version)
+    // on every open would take the write lock and stall behind any running writer.
+    let version: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version == 0 {
+        c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = 1; COMMIT;")).context("apply schema")?;
+    }
     Ok(c)
 }

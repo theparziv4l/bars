@@ -134,3 +134,18 @@ fn paths_under_root() {
     assert!(p.evidence_dir().is_dir() && p.tmp_dir().is_dir() && p.reports_dir().is_dir());
     assert!(p.db_file().starts_with(&p.data));
 }
+
+#[test]
+fn open_existing_db_does_not_need_write_lock() {
+    let dir = common::tmp("openlock");
+    let path = dir.join("t.db");
+    drop(rustabars::db::open(&path).unwrap());
+    let writer = rustabars::db::open(&path).unwrap();
+    writer.execute_batch("BEGIN IMMEDIATE; INSERT INTO projects (name) VALUES ('p');").unwrap();
+    let t = std::time::Instant::now();
+    let second = rustabars::db::open(&path).expect("open while another connection holds the write lock");
+    assert!(t.elapsed() < std::time::Duration::from_secs(2), "open waited on the write lock");
+    let v: i64 = second.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(v, 1);
+    writer.execute_batch("COMMIT").unwrap();
+}
