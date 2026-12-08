@@ -304,7 +304,7 @@ pub fn update(c: &Connection, id: i64, fields: &Value) -> Result<()> {
 }
 
 /// Longest-path depth of every node (Kahn). Nodes on a cycle stay None.
-fn depths(n: usize, edges: &[(usize, usize)]) -> Result<Vec<Option<i64>>> {
+pub fn depths(n: usize, edges: &[(usize, usize)]) -> Result<Vec<Option<i64>>> {
     let mut indegree = vec![0usize; n];
     let mut next = vec![Vec::new(); n];
     for &(from, to) in edges {
