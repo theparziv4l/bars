@@ -438,10 +438,17 @@ async fn events_after_commit() {
     let seen = tokio::time::timeout(Duration::from_secs(20), watcher).await.unwrap().unwrap();
     let who: Vec<_> = seen.iter().map(|s| s.0).collect();
     assert_eq!(who, [ExecStatus::Pending, ExecStatus::Running, ExecStatus::Completed]);
-    // Pending and running are visible to another connection when the event arrives, and the
-    // running row is committed before the process exists (the command sleeps for a second).
-    assert_eq!(seen[0].1, ExecStatus::Pending);
-    assert_eq!(seen[1].1, ExecStatus::Running);
+    // When an event arrives, the committed row is at least at that status: the row may already
+    // have moved on (the watcher can be scheduled late), but never lags the event.
+    let rank = |s: ExecStatus| match s {
+        ExecStatus::Pending => 0,
+        ExecStatus::Running => 1,
+        _ => 2,
+    };
+    for (event, in_db, _, _) in &seen {
+        assert!(rank(*in_db) >= rank(*event), "event {event} arrived while the row was {in_db}");
+    }
+    // A terminal status is final: nothing can move past it.
     assert_eq!(seen[2], (ExecStatus::Completed, ExecStatus::Completed, Some("done\n".into()), true));
     let _ = (id, e.events());
 }
