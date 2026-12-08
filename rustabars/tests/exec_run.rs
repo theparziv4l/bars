@@ -498,9 +498,9 @@ async fn several_targets_go_to_the_batch_fan_out() {
     let e = env();
     let item = e.item("echo {target}");
     let id = e.engine.execute(e.with_vars(item, json!({"target": "10.0.0.1 10.0.0.2"}))).await.unwrap();
-    // The fan-out is a stub until Task 25: the parent is marked failed, never run.
-    assert_eq!(e.status(id), ExecStatus::Failed);
-    assert!(e.col::<String>(id, "stderr").starts_with("Batch execution aborted:"));
+    // The parent only summarises: one child per target runs (details in tests/exec_batch.rs).
+    assert_eq!(e.status(id), ExecStatus::Completed);
+    assert_eq!(e.col::<String>(id, "command"), "Batch Execution: 2 targets (concurrency=5)");
     // With `{targets}` in the command it is one run over the file.
     let item = e.item("cat {targets}");
     let id = e.engine.execute(e.with_vars(item, json!({"target": "10.0.0.1 10.0.0.2"}))).await.unwrap();
