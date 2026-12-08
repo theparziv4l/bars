@@ -27,6 +27,9 @@ use rustabars::exec::run::Engine;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+/// Toasts starting with this prefix are info, not errors.
+pub const INFO_PREFIX: &str = "\u{2714} ";
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Nav {
     Dashboard,
@@ -50,7 +53,10 @@ pub struct AppCtx {
     pub nav: Nav,
     /// Bumped on every bus event; screens compare it to refresh cached queries.
     pub generation: u64,
-    /// Live output per execution id, appended from Output events.
+    /// One-shot hint for the Project page: which tab to open on the next visit
+    /// (e.g. "assets" when coming back from a host). The Project page takes it.
+    pub open_tab: Option<&'static str>,
+    /// Live output per execution id, appended from Output events (one line each).
     pub live: HashMap<i64, String>,
     /// Messages shown to the user (errors, confirmations).
     pub toasts: Vec<String>,
@@ -60,6 +66,11 @@ impl AppCtx {
     /// Shows a lib error to the user instead of panicking.
     pub fn report<T>(&mut self, r: anyhow::Result<T>) -> Option<T> {
         r.map_err(|e| self.toasts.push(format!("{e:#}"))).ok()
+    }
+
+    /// Shows a success/info message (rendered green; errors are red).
+    pub fn info(&mut self, msg: impl Into<String>) {
+        self.toasts.push(format!("{INFO_PREFIX}{}", msg.into()));
     }
 }
 
