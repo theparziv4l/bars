@@ -1233,14 +1233,17 @@ fn parse_flow_vars(text: &str) -> Result<Map<String, Value>, String> {
 /// win; otherwise the selected hosts are resolved to their IPs (hosts without one are skipped);
 /// one selected host with no manual targets also goes as `host_id`; exactly one manual target
 /// also goes as `target`.
-fn flow_start_request(hosts: &[FlowHost], selected: &[i64], manual: &str, vars: Map<String, Value>) -> FlowStart {
+fn flow_start_request(hosts: &[FlowHost], selected: &[i64], manual: &str, vars: Map<String, Value>) -> Result<FlowStart, String> {
     let mut targets = manual_targets(manual);
     let host_id = if let ([only], true) = (selected, targets.is_empty()) { Some(*only) } else { None };
     if targets.is_empty() {
         targets = hosts.iter().filter(|h| selected.contains(&h.id) && !h.ip.is_empty()).map(|h| h.ip.clone()).collect();
     }
     let target = if let [only] = manual_targets(manual).as_slice() { Some(only.clone()) } else { None };
-    FlowStart { variables: vars, target, targets, host_id }
+    if targets.is_empty() && !selected.is_empty() {
+        return Err("Selected hosts have no IP address".into());
+    }
+    Ok(FlowStart { variables: vars, target, targets, host_id })
 }
 
 fn open_flow_run(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64, flow_id: i64, name: String) {
@@ -1340,9 +1343,9 @@ fn flow_run_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     });
     let esc = modal_closed(ctx, &r);
     if start {
-        match parse_flow_vars(&m.vars_text) {
-            Ok(vars) => {
-                let req = flow_start_request(m.hosts.as_deref().unwrap_or_default(), &m.selected, &m.manual, vars);
+        // On any error the modal stays open so the input can be fixed.
+        match parse_flow_vars(&m.vars_text).and_then(|vars| flow_start_request(m.hosts.as_deref().unwrap_or_default(), &m.selected, &m.manual, vars)) {
+            Ok(req) => {
                 let (engine, flow_id, ctx) = (cx.engine.clone(), m.flow_id, ctx.clone());
                 let (tx, rx) = mpsc::channel();
                 cx.rt.spawn(async move {
@@ -1352,7 +1355,6 @@ fn flow_run_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
                 st.flow_starts.push(rx);
                 st.flow_run = None;
             }
-            // The modal stays open so the text can be fixed.
             Err(e) => cx.toasts.push(e),
         }
     } else if close || esc {
@@ -2381,24 +2383,31 @@ mod tests {
         let hosts = vec![fh(1, "10.0.0.1"), fh(2, "10.0.0.2"), fh(3, ""), fh(4, "10.0.0.4")];
         let none = Map::new();
         // Several hosts: their IPs in picker order, ip-less hosts skipped, no host_id.
-        let r = flow_start_request(&hosts, &[4, 3, 1], "", none.clone());
+        let r = flow_start_request(&hosts, &[4, 3, 1], "", none.clone()).unwrap();
         assert_eq!((r.targets.clone(), r.host_id, r.target.clone()), (vec!["10.0.0.1".to_string(), "10.0.0.4".to_string()], None, None));
         // One host: also host_id.
-        let r = flow_start_request(&hosts, &[2], "", none.clone());
+        let r = flow_start_request(&hosts, &[2], "", none.clone()).unwrap();
         assert_eq!((r.targets.clone(), r.host_id), (vec!["10.0.0.2".to_string()], Some(2)));
         // Manual targets win over the picker; lines trimmed, blanks dropped; no host_id.
-        let r = flow_start_request(&hosts, &[2], "  a.example \n\n b.example\n", none.clone());
+        let r = flow_start_request(&hosts, &[2], "  a.example \n\n b.example\n", none.clone()).unwrap();
         assert_eq!((r.targets.clone(), r.host_id, r.target.clone()), (vec!["a.example".to_string(), "b.example".to_string()], None, None));
         // Exactly one manual target also goes as `target`.
-        let r = flow_start_request(&hosts, &[], "10.9.9.9", none.clone());
+        let r = flow_start_request(&hosts, &[], "10.9.9.9", none.clone()).unwrap();
         assert_eq!((r.targets.clone(), r.target.clone(), r.host_id), (vec!["10.9.9.9".to_string()], Some("10.9.9.9".into()), None));
+        // Hosts chosen but none has an IP (or a stale id): refused, never empty targets (the engine
+        // would run the flow on every project host).
+        for sel in [&[3][..], &[3, 99][..], &[99][..]] {
+            assert_eq!(flow_start_request(&hosts, sel, "", none.clone()).unwrap_err(), "Selected hosts have no IP address");
+        }
+        // Manual targets make the picker irrelevant, so ip-less hosts do not block.
+        assert!(flow_start_request(&hosts, &[3], "a.example", none.clone()).is_ok());
         // Nothing chosen: empty (the engine then resolves the project's hosts).
-        let r = flow_start_request(&hosts, &[], "", none);
+        let r = flow_start_request(&hosts, &[], "", none).unwrap();
         assert_eq!((r.targets.is_empty(), r.target, r.host_id), (true, None, None));
         // Variables pass through.
         let mut vars = Map::new();
         vars.insert("k".into(), json!("v"));
-        assert_eq!(flow_start_request(&hosts, &[], "", vars.clone()).variables, vars);
+        assert_eq!(flow_start_request(&hosts, &[], "", vars.clone()).unwrap().variables, vars);
     }
 
     #[test]
