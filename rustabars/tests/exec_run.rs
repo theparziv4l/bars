@@ -161,9 +161,13 @@ async fn duplicate_active_guard() {
     let rows: i64 = e.c.query_row("SELECT COUNT(*) FROM executions", [], |r| r.get(0)).unwrap();
     assert_eq!(rows, 2, "the refused start left no row");
 
-    e.engine.shutdown();
-    e.engine.start(e.req(item)).unwrap();
-    e.engine.shutdown();
+    // Once the first run ended, the same scope can start again.
+    e.engine.cancel(first).unwrap();
+    e.until_status(first, ExecStatus::Cancelled).await;
+    let again = e.engine.start(e.req(item)).unwrap();
+    e.engine.cancel(again).unwrap();
+    e.engine.cancel(on_host).unwrap();
+    e.until_status(again, ExecStatus::Cancelled).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -576,6 +580,41 @@ async fn shutdown_cancels_running() {
     // shutdown waits for the runs to finalize.
     assert_eq!(e.status(a), ExecStatus::Cancelled);
     assert_eq!(e.status(b), ExecStatus::Cancelled);
+}
+
+/// A8: after shutdown nothing new starts, and no row is left behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn nothing_launches_after_shutdown() {
+    let e = env();
+    let item = e.item("echo hi");
+    let engine = Arc::clone(&e.engine);
+    tokio::task::spawn_blocking(move || engine.shutdown()).await.unwrap();
+    let err = e.engine.start(e.req(item)).unwrap_err();
+    assert!(err.to_string().contains("shutting down"), "{err:#}");
+    assert!(e.engine.execute(e.req(item)).await.is_err());
+    let live: i64 = e.c.query_row("SELECT COUNT(*) FROM executions WHERE status IN ('pending', 'running')", [], |r| r.get(0)).unwrap();
+    assert_eq!(live, 0);
+    assert!(e.engine.running_ids().is_empty());
+}
+
+/// P5: the live runs, for the shell's "N running" indicator.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn running_ids_lists_live_runs() {
+    let e = env();
+    assert!(e.engine.running_ids().is_empty());
+    let a = e.engine.start(e.req(e.item("sleep 30"))).unwrap();
+    let b = e.engine.start(e.req(e.item("sleep 30"))).unwrap();
+    assert_eq!(e.engine.running_ids(), vec![a, b]);
+    e.until_status(a, ExecStatus::Running).await;
+    e.engine.cancel(a).unwrap();
+    e.engine.cancel(b).unwrap();
+    e.until_status(a, ExecStatus::Cancelled).await;
+    e.until_status(b, ExecStatus::Cancelled).await;
+    let end = Instant::now() + Duration::from_secs(5);
+    while !e.engine.running_ids().is_empty() {
+        assert!(Instant::now() < end, "registry never emptied");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }
 
 /// F14: only a real timeout is Timeout, not a command that prints the marker.

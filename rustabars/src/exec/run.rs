@@ -26,6 +26,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::runtime::Handle;
@@ -37,6 +38,7 @@ const MAX_CONCURRENT: usize = 10;
 const DEFAULT_TIMEOUT_SECS: i64 = 3600;
 const EXTRACTOR_TIMEOUT: Duration = Duration::from_secs(60);
 pub(crate) const NOW: &str = "strftime('%Y-%m-%d %H:%M:%f','now')";
+const SHUTTING_DOWN: &str = "The application is shutting down; nothing new is started.";
 const CANCELLED_MSG: &str = "[Cancelled] Execution cancelled by user.";
 
 #[derive(Debug, Clone)]
@@ -93,6 +95,8 @@ pub struct Engine {
     sem: Arc<Semaphore>,
     /// Cancel flag of every live run, by execution id.
     running: Mutex<HashMap<i64, watch::Sender<bool>>>,
+    /// Set by `shutdown`: nothing new is launched afterwards.
+    shutting_down: AtomicBool,
     /// Outputs of earlier items of a sequential bulk call, by execution id, for `{id.key}` only.
     /// Kept in memory like Python's `execution_outputs`; never stored or used as variables.
     bulk_outputs: Mutex<HashMap<i64, Map<String, Value>>>,
@@ -118,6 +122,7 @@ impl Engine {
             _rt: rt,
             sem: Arc::new(Semaphore::new(MAX_CONCURRENT)),
             running: Mutex::new(HashMap::new()),
+            shutting_down: AtomicBool::new(false),
             bulk_outputs: Mutex::new(HashMap::new()),
         })
     }
@@ -149,11 +154,24 @@ impl Engine {
 
     /// `exclude` is the batch parent when launching one of its children.
     pub(crate) fn launch(self: &Arc<Self>, req: ExecRequest, exclude: Option<i64>) -> Result<(i64, JoinHandle<()>)> {
+        if self.shutting_down.load(Ordering::SeqCst) {
+            bail!(SHUTTING_DOWN);
+        }
         let c = self.conn()?;
         let id = db::retry_busy(|| create_record(&c, &req, exclude))?;
         let ev = status_event(&c, id, ExecStatus::Pending)?;
         let (tx, rx) = watch::channel(false);
-        self.running.lock().expect("registry").insert(id, tx);
+        {
+            // Checked under the registry lock: `shutdown` sets the flag before it walks the
+            // registry, so a run is either seen by it or refused here.
+            let mut running = self.running.lock().expect("registry");
+            if self.shutting_down.load(Ordering::SeqCst) {
+                drop(running);
+                fail_row(&c, id, SHUTTING_DOWN)?;
+                bail!(SHUTTING_DOWN);
+            }
+            running.insert(id, tx);
+        }
         self.emit(ev);
         let engine = Arc::clone(self);
         let task = self.handle.spawn(async move { engine.run_task(id, req, rx).await });
@@ -163,6 +181,13 @@ impl Engine {
     /// Makes `{id.key}` resolve to `outputs` for runs that start from now on.
     pub(crate) fn set_bulk_output(&self, id: i64, outputs: Map<String, Value>) {
         self.bulk_outputs.lock().expect("bulk outputs").insert(id, outputs);
+    }
+
+    /// Ids of the runs that are live (pending, queued or running in this process), ascending.
+    pub fn running_ids(&self) -> Vec<i64> {
+        let mut ids: Vec<i64> = self.running.lock().expect("registry").keys().copied().collect();
+        ids.sort_unstable();
+        ids
     }
 
     pub(crate) fn clear_bulk_output(&self, id: i64) {
@@ -210,6 +235,7 @@ impl Engine {
 
     /// Cancels every running process and waits (a few seconds at most) for them to finalize.
     pub fn shutdown(&self) {
+        self.shutting_down.store(true, Ordering::SeqCst);
         for tx in self.running.lock().expect("registry").values() {
             tx.send_replace(true);
         }
@@ -223,9 +249,17 @@ impl Engine {
 
     async fn run_task(self: Arc<Self>, id: i64, req: ExecRequest, rx: watch::Receiver<bool>) {
         let _guard = RunGuard { engine: Arc::clone(&self), id };
-        if let Err(e) = self.drive(id, &req, rx).await {
-            // Whatever went wrong, the row must not stay pending or running.
-            self.fail_open(id, &format!("Background execution error: {e:#}")).await;
+        let engine = Arc::clone(&self);
+        self.supervise(id, async move { engine.drive(id, &req, rx).await }).await;
+    }
+
+    /// Runs the run's future as a task of its own. Whatever goes wrong (an error, or a panic that
+    /// would otherwise only end the task), the row must not stay pending or running.
+    async fn supervise(&self, id: i64, run: impl std::future::Future<Output = Result<()>> + Send + 'static) {
+        match tokio::spawn(run).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => self.fail_open(id, &format!("Background execution error: {e:#}")).await,
+            Err(e) => self.fail_open(id, &format!("Background execution error: run task failed: {e}")).await,
         }
     }
 
@@ -1139,6 +1173,35 @@ fn apply_sync(c: &Connection, plan: &Plan, sync: SyncPlan, ev: &mut Vec<Event>) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A panic in the async part of a run must not leave its row running.
+    #[tokio::test]
+    async fn panic_in_the_run_task_fails_the_row() {
+        let root = std::env::temp_dir().join(format!("rustabars-run-panic-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let paths = Paths::under(&root);
+        paths.ensure().unwrap();
+        let c = db::open(&paths.db_file()).unwrap();
+        c.execute("INSERT INTO projects (name) VALUES ('P')", []).unwrap();
+        c.execute("INSERT INTO checklist_groups (project_id, name) VALUES (1, 'G')", []).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (1, 'I', 'true')", []).unwrap();
+        c.execute("INSERT INTO executions (item_id, status, command) VALUES (1, 'running', 'x')", []).unwrap();
+        let engine = Engine::new(paths, crate::events::bus());
+
+        engine
+            .supervise(1, async {
+                if true {
+                    panic!("boom");
+                }
+                Ok(())
+            })
+            .await;
+
+        let (status, stderr): (String, String) = c.query_row("SELECT status, stderr FROM executions WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        assert_eq!(status, "failed");
+        assert!(stderr.contains("boom"), "{stderr}");
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     /// A row cancelled in the database before the run starts is never run: setup stops, the row
     /// and its completed_at are untouched, no event is sent.
