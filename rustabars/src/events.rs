@@ -6,6 +6,8 @@ use crate::model::{Alert, ExecStatus};
 #[derive(Clone, Debug)]
 pub enum Event {
     ExecutionStatus { execution_id: i64, item_id: i64, project_id: Option<i64>, status: ExecStatus },
+    /// A batch child ended. `completed` counts skipped children too; `execution_id` is the parent.
+    BatchProgress { execution_id: i64, completed: usize, success: usize, total: usize, current_target: String },
     Output { execution_id: i64, stderr: bool, line: String },
     Alert { execution_id: i64, alert: Alert },
     HostCreated { project_id: i64, host_id: i64 },

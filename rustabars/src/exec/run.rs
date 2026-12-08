@@ -93,6 +93,9 @@ pub struct Engine {
     sem: Arc<Semaphore>,
     /// Cancel flag of every live run, by execution id.
     running: Mutex<HashMap<i64, watch::Sender<bool>>>,
+    /// Outputs of earlier items of a sequential bulk call, by execution id, for `{id.key}` only.
+    /// Kept in memory like Python's `execution_outputs`; never stored or used as variables.
+    bulk_outputs: Mutex<HashMap<i64, Map<String, Value>>>,
 }
 
 impl Engine {
@@ -115,6 +118,7 @@ impl Engine {
             _rt: rt,
             sem: Arc::new(Semaphore::new(MAX_CONCURRENT)),
             running: Mutex::new(HashMap::new()),
+            bulk_outputs: Mutex::new(HashMap::new()),
         })
     }
 
@@ -154,6 +158,15 @@ impl Engine {
         let engine = Arc::clone(self);
         let task = self.handle.spawn(async move { engine.run_task(id, req, rx).await });
         Ok((id, task))
+    }
+
+    /// Makes `{id.key}` resolve to `outputs` for runs that start from now on.
+    pub(crate) fn set_bulk_output(&self, id: i64, outputs: Map<String, Value>) {
+        self.bulk_outputs.lock().expect("bulk outputs").insert(id, outputs);
+    }
+
+    pub(crate) fn clear_bulk_output(&self, id: i64) {
+        self.bulk_outputs.lock().expect("bulk outputs").remove(&id);
     }
 
     /// The cancel flag of a live run, to watch it from outside the run task.
@@ -218,7 +231,8 @@ impl Engine {
 
     async fn drive(self: &Arc<Self>, id: i64, req: &ExecRequest, rx: watch::Receiver<bool>) -> Result<()> {
         let (engine, request) = (Arc::clone(self), req.clone());
-        let setup = blocking(move || setup(&engine.paths, &engine.conn()?, id, &request)).await?;
+        let extra = self.bulk_outputs.lock().expect("bulk outputs").clone();
+        let setup = blocking(move || setup(&engine.paths, &engine.conn()?, id, &request, &extra)).await?;
         self.emit_all(setup.events);
         match setup.next {
             Next::Stop => Ok(()),
@@ -607,7 +621,7 @@ fn excluded_in_run<'a>(
         .find_map(|v| find_excluded(&crate::templating::value_text(v), excluded))
 }
 
-fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest) -> Result<Setup> {
+fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest, extra: &HashMap<i64, Map<String, Value>>) -> Result<Setup> {
     let mut events = Vec::new();
     let status: ExecStatus = c.query_row("SELECT status FROM executions WHERE id = ?1", [id], |r| r.get(0))?;
     if status != ExecStatus::Pending {
@@ -668,6 +682,9 @@ fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest) -> Result<Se
         Some(p) => variables::build_ctx(c, p, req.host_id, group.ad_domain_id, &vars)?,
         None => VarCtx { vars, ..VarCtx::default() },
     };
+    for (exec_id, outputs) in extra {
+        ctx.outputs_by_execution.entry(*exec_id).or_insert_with(|| outputs.clone());
+    }
     if let Some(p) = project_id
         && ctx.vars.get("targets").is_none_or(is_unset)
     {
@@ -1092,7 +1109,7 @@ mod tests {
         let id = create_record(&c, &req, None).unwrap();
         c.execute("UPDATE executions SET status = 'cancelled', completed_at = '2000-01-01 00:00:00.000' WHERE id = ?1", [id]).unwrap();
 
-        let setup = setup(&Paths::under(Path::new("/nonexistent")), &c, id, &req).unwrap();
+        let setup = setup(&Paths::under(Path::new("/nonexistent")), &c, id, &req, &HashMap::new()).unwrap();
         assert!(matches!(setup.next, Next::Stop));
         assert!(setup.events.is_empty());
         let (status, completed, command): (String, String, String) =
