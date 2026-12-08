@@ -12,7 +12,7 @@
 
 use super::bulk_delete::{BulkDelete, BulkKind};
 use super::hosts::AssetsState;
-use super::{AppCtx, Nav, ad_domains, hosts, output, variables, widgets};
+use super::{AppCtx, Nav, ad_domains, flow_run, hosts, output, variables, widgets};
 use anyhow::Result;
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Size, StripBuilder};
@@ -1195,12 +1195,14 @@ struct FlowRunModal {
     selected: Vec<i64>,
     manual: String,
     vars_text: String,
+    /// A start without targets waits here for the user's yes (the warning text with it).
+    confirm: Option<(FlowStart, String)>,
 }
 
 /// In-scope hosts of the project (excluded ones are never offered).
 fn load_flow_hosts(c: &Connection, pid: i64) -> Result<Vec<FlowHost>> {
     let f = HostFilter { excluded: Some(false), ..Default::default() };
-    Ok(hosts_lib::list(c, pid, &f)?
+    let mut hosts: Vec<FlowHost> = hosts_lib::list(c, pid, &f)?
         .0
         .iter()
         .map(|r| FlowHost {
@@ -1209,41 +1211,9 @@ fn load_flow_hosts(c: &Connection, pid: i64) -> Result<Vec<FlowHost>> {
             hostname: r.host.hostname.clone().unwrap_or_default(),
             tags: r.host.tags.as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
         })
-        .collect())
-}
-
-/// Manual targets: one per line, trimmed, blanks dropped.
-fn manual_targets(text: &str) -> Vec<String> {
-    text.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect()
-}
-
-/// The variables box: empty is `{}`; anything else must be a JSON object.
-fn parse_flow_vars(text: &str) -> Result<Map<String, Value>, String> {
-    if text.trim().is_empty() {
-        return Ok(Map::new());
-    }
-    match serde_json::from_str::<Value>(text) {
-        Ok(Value::Object(m)) => Ok(m),
-        Ok(_) => Err("Variables must be a JSON object".into()),
-        Err(e) => Err(format!("Variables are not valid JSON: {e}")),
-    }
-}
-
-/// What the Execute button starts. Like the React payload and the Python manager: manual targets
-/// win; otherwise the selected hosts are resolved to their IPs (hosts without one are skipped);
-/// one selected host with no manual targets also goes as `host_id`; exactly one manual target
-/// also goes as `target`.
-fn flow_start_request(hosts: &[FlowHost], selected: &[i64], manual: &str, vars: Map<String, Value>) -> Result<FlowStart, String> {
-    let mut targets = manual_targets(manual);
-    let host_id = if let ([only], true) = (selected, targets.is_empty()) { Some(*only) } else { None };
-    if targets.is_empty() {
-        targets = hosts.iter().filter(|h| selected.contains(&h.id) && !h.ip.is_empty()).map(|h| h.ip.clone()).collect();
-    }
-    let target = if let [only] = manual_targets(manual).as_slice() { Some(only.clone()) } else { None };
-    if targets.is_empty() && !selected.is_empty() {
-        return Err("Selected hosts have no IP address".into());
-    }
-    Ok(FlowStart { variables: vars, target, targets, host_id })
+        .collect();
+    flow_run::sort_by_ip(&mut hosts, |h| h.ip.as_str());
+    Ok(hosts)
 }
 
 fn open_flow_run(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64, flow_id: i64, name: String) {
@@ -1253,7 +1223,7 @@ fn open_flow_run(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64,
         let _ = tx.send(rustabars::db::open(&db_file).and_then(|c| load_flow_hosts(&c, pid)));
         ctx.request_repaint();
     });
-    st.flow_run = Some(FlowRunModal { flow_id, name, hosts: None, rx: Some(rx), selected: Vec::new(), manual: String::new(), vars_text: "{}".into() });
+    st.flow_run = Some(FlowRunModal { flow_id, name, hosts: None, rx: Some(rx), selected: Vec::new(), manual: String::new(), vars_text: "{}".into(), confirm: None });
 }
 
 fn flow_run_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
@@ -1341,25 +1311,54 @@ fn flow_run_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             start = ui.button(RichText::new("Execute").strong().color(SUCCESS)).clicked();
         });
     });
-    let esc = modal_closed(ctx, &r);
+    let esc = widgets::modal_closed(ctx, &r);
     if start {
         // On any error the modal stays open so the input can be fixed.
-        match parse_flow_vars(&m.vars_text).and_then(|vars| flow_start_request(m.hosts.as_deref().unwrap_or_default(), &m.selected, &m.manual, vars)) {
+        let hosts = m.hosts.as_deref().unwrap_or_default();
+        let picker: Vec<(i64, &str)> = hosts.iter().map(|h| (h.id, h.ip.as_str())).collect();
+        match flow_run::start_request(&picker, &m.selected, &m.manual, &m.vars_text) {
             Ok(req) => {
-                let (engine, flow_id, ctx) = (cx.engine.clone(), m.flow_id, ctx.clone());
-                let (tx, rx) = mpsc::channel();
-                cx.rt.spawn(async move {
-                    let _ = tx.send(flows::engine::start(&engine, flow_id, req).await);
-                    ctx.request_repaint();
-                });
-                st.flow_starts.push(rx);
-                st.flow_run = None;
+                let in_scope = hosts.iter().filter(|h| !h.ip.is_empty()).count();
+                match flow_run::all_hosts_notice(&req, in_scope) {
+                    Some(text) => m.confirm = Some((req, text)),
+                    None => {
+                        let flow_id = m.flow_id;
+                        launch_flow(st, cx, ctx, flow_id, req);
+                    }
+                }
             }
             Err(e) => cx.toasts.push(e),
         }
     } else if close || esc {
         st.flow_run = None;
     }
+    // The warning for a start without targets: nothing runs before the user says yes.
+    if let Some(m) = st.flow_run.as_mut()
+        && let Some((_, text)) = &m.confirm
+    {
+        match widgets::confirm(ctx, "project_flow_all_hosts", text) {
+            Some(true) => {
+                if let Some((req, _)) = m.confirm.take() {
+                    let flow_id = m.flow_id;
+                    launch_flow(st, cx, ctx, flow_id, req);
+                }
+            }
+            Some(false) => m.confirm = None,
+            None => {}
+        }
+    }
+}
+
+/// Starts the flow in the background; the result is polled by [`poll_flow_starts`].
+fn launch_flow(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, flow_id: i64, req: FlowStart) {
+    let (engine, ctx) = (cx.engine.clone(), ctx.clone());
+    let (tx, rx) = mpsc::channel();
+    cx.rt.spawn(async move {
+        let _ = tx.send(flows::engine::start(&engine, flow_id, req).await);
+        ctx.request_repaint();
+    });
+    st.flow_starts.push(rx);
+    st.flow_run = None;
 }
 
 /// Takes finished flow starts: success opens the run, failure is a toast.
@@ -1424,11 +1423,6 @@ fn import_templates(c: &Connection, pid: i64, flows_kind: bool, ids: &[i64], dom
 
 // ------------------------------------------------------------------ modals
 
-/// Escape closes a modal when it is the top one and no popup (combo box) is open.
-fn modal_closed<T>(ctx: &egui::Context, r: &egui::ModalResponse<T>) -> bool {
-    r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx)
-}
-
 fn modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64) {
     exec_modal(st, cx, ctx);
     flow_run_modal(st, cx, ctx);
@@ -1488,7 +1482,7 @@ fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             start = ui.button(RichText::new("Execute").strong().color(SUCCESS)).clicked();
         });
     });
-    let esc = modal_closed(ctx, &r);
+    let esc = widgets::modal_closed(ctx, &r);
     if start {
         let req = build_request(m.item.id, &m.vars, &m.selected, &m.temp_cmd, &m.item.command_template);
         let (id, name) = (m.item.id, m.item.name.clone());
@@ -1736,7 +1730,7 @@ fn import_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64) 
             go = ui.add_enabled(!m.selected.is_empty(), egui::Button::new(format!("Import Selected ({})", m.selected.len()))).clicked();
         });
     });
-    let esc = modal_closed(ctx, &r);
+    let esc = widgets::modal_closed(ctx, &r);
     if go {
         let n = m.selected.len();
         match import_templates(&cx.conn, pid, m.flows, &m.selected, m.domain) {
@@ -1779,7 +1773,7 @@ fn delete_dialog(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             close = true;
         }
     });
-    let esc = modal_closed(ctx, &r);
+    let esc = widgets::modal_closed(ctx, &r);
     if let Some(hard) = choice {
         let (group, id) = (d.group, d.id);
         let res = delete_group_or_item(&cx.conn, group, id, hard);
@@ -1823,7 +1817,7 @@ fn output_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
         output::show(&mut st.output, cx, ui, exec_id);
     });
     // The viewer's fullscreen mode takes Escape first (it ran above).
-    if close || modal_closed(ctx, &r) {
+    if close || widgets::modal_closed(ctx, &r) {
         st.out = None;
     }
 }
@@ -2372,50 +2366,6 @@ mod tests {
         frames(&mut st, &mut cx, 2);
         flows::delete(&cx.conn, f).unwrap();
         assert!(load(&cx.conn, pid).unwrap().flows.is_empty());
-    }
-
-    fn fh(id: i64, ip: &str) -> FlowHost {
-        FlowHost { id, ip: ip.into(), hostname: String::new(), tags: vec![] }
-    }
-
-    #[test]
-    fn flow_start_request_resolves_hosts_to_ips() {
-        let hosts = vec![fh(1, "10.0.0.1"), fh(2, "10.0.0.2"), fh(3, ""), fh(4, "10.0.0.4")];
-        let none = Map::new();
-        // Several hosts: their IPs in picker order, ip-less hosts skipped, no host_id.
-        let r = flow_start_request(&hosts, &[4, 3, 1], "", none.clone()).unwrap();
-        assert_eq!((r.targets.clone(), r.host_id, r.target.clone()), (vec!["10.0.0.1".to_string(), "10.0.0.4".to_string()], None, None));
-        // One host: also host_id.
-        let r = flow_start_request(&hosts, &[2], "", none.clone()).unwrap();
-        assert_eq!((r.targets.clone(), r.host_id), (vec!["10.0.0.2".to_string()], Some(2)));
-        // Manual targets win over the picker; lines trimmed, blanks dropped; no host_id.
-        let r = flow_start_request(&hosts, &[2], "  a.example \n\n b.example\n", none.clone()).unwrap();
-        assert_eq!((r.targets.clone(), r.host_id, r.target.clone()), (vec!["a.example".to_string(), "b.example".to_string()], None, None));
-        // Exactly one manual target also goes as `target`.
-        let r = flow_start_request(&hosts, &[], "10.9.9.9", none.clone()).unwrap();
-        assert_eq!((r.targets.clone(), r.target.clone(), r.host_id), (vec!["10.9.9.9".to_string()], Some("10.9.9.9".into()), None));
-        // Hosts chosen but none has an IP (or a stale id): refused, never empty targets (the engine
-        // would run the flow on every project host).
-        for sel in [&[3][..], &[3, 99][..], &[99][..]] {
-            assert_eq!(flow_start_request(&hosts, sel, "", none.clone()).unwrap_err(), "Selected hosts have no IP address");
-        }
-        // Manual targets make the picker irrelevant, so ip-less hosts do not block.
-        assert!(flow_start_request(&hosts, &[3], "a.example", none.clone()).is_ok());
-        // Nothing chosen: empty (the engine then resolves the project's hosts).
-        let r = flow_start_request(&hosts, &[], "", none).unwrap();
-        assert_eq!((r.targets.is_empty(), r.target, r.host_id), (true, None, None));
-        // Variables pass through.
-        let mut vars = Map::new();
-        vars.insert("k".into(), json!("v"));
-        assert_eq!(flow_start_request(&hosts, &[], "", vars.clone()).unwrap().variables, vars);
-    }
-
-    #[test]
-    fn flow_vars_must_be_a_json_object() {
-        assert_eq!(parse_flow_vars("  "), Ok(Map::new()));
-        assert_eq!(parse_flow_vars("{\"a\": 1}").unwrap()["a"], json!(1));
-        assert!(parse_flow_vars("[1]").is_err());
-        assert!(parse_flow_vars("{oops").is_err());
     }
 
     #[test]

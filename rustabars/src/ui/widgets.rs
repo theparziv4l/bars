@@ -27,8 +27,8 @@ pub fn esc_pressed(ctx: &egui::Context) -> bool {
 
 /// Escape handling for a modal: only the topmost modal, and only when no popup
 /// (combo box, menu) is open, so Escape first closes the popup. Backdrop clicks do
-/// not close it (avoids losing typed input by accident).
-fn modal_escape<T>(ctx: &egui::Context, r: &egui::ModalResponse<T>) -> bool {
+/// not close it (avoids losing typed input by accident). Use it for hand-built modals.
+pub fn modal_closed<T>(ctx: &egui::Context, r: &egui::ModalResponse<T>) -> bool {
     r.is_top_modal && !r.any_popup_open && esc_pressed(ctx)
 }
 
@@ -52,7 +52,7 @@ pub fn confirm(ctx: &egui::Context, id: &str, text: &str) -> Option<bool> {
             }
         });
     });
-    if answer.is_none() && modal_escape(ctx, &r) {
+    if answer.is_none() && modal_closed(ctx, &r) {
         answer = Some(false);
     }
     answer
@@ -185,6 +185,11 @@ pub fn matches_filter(name: &str, exts: &[String]) -> bool {
 pub fn valid_file_name(name: &str) -> bool {
     let n = name.trim();
     !n.is_empty() && n != "." && n != ".." && !n.contains(['/', '\0'])
+}
+
+/// "2026-12-08 12:34:56.789" -> "2026-12-08 12:34" (UTC, as stored).
+pub fn short_time(ts: &str) -> &str {
+    ts.get(..16).unwrap_or(ts)
 }
 
 /// "1.5 KB" style size for the listing.
@@ -441,7 +446,7 @@ impl FilePicker {
         if let Some(d) = goto {
             self.navigate(&d);
         }
-        if result.is_none() && modal_escape(ctx, &r) {
+        if result.is_none() && modal_closed(ctx, &r) {
             // Escape first backs out of the overwrite question, then cancels the picker.
             if self.confirm_overwrite.take().is_none() {
                 result = Some(PickResult::Cancelled);
@@ -453,6 +458,12 @@ impl FilePicker {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn short_time_trims_fraction() {
+        assert_eq!(short_time("2026-12-08 12:34:56.789"), "2026-12-08 12:34");
+        assert_eq!(short_time("bad"), "bad");
+    }
+
     use super::*;
 
     fn p(s: &str) -> PathBuf {

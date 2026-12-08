@@ -222,11 +222,6 @@ fn clamp_font(size: f32, delta: f32) -> f32 {
     (size + delta).clamp(8.0, 24.0)
 }
 
-/// "2026-12-08 12:34:56.789" -> "2026-12-08 12:34" (UTC, as stored).
-fn short_time(ts: &str) -> &str {
-    ts.get(..16).unwrap_or(ts)
-}
-
 // ------------------------------------------------------------------ state
 
 #[derive(Default, PartialEq, Clone, Copy)]
@@ -597,7 +592,7 @@ fn history_combo(ui: &mut egui::Ui, st: &State, id: i64, pick: &mut Option<i64>,
     }
     let cur = st.history.iter().find(|h| h.id == id);
     let title = match cur {
-        Some(h) => format!("Run #{}{}", h.version, h.started_at.as_deref().map(|t| format!(" - {}", short_time(t))).unwrap_or_default()),
+        Some(h) => format!("Run #{}{}", h.version, h.started_at.as_deref().map(|t| format!(" - {}", widgets::short_time(t))).unwrap_or_default()),
         None => "Run #?".to_string(),
     };
     egui::ComboBox::from_id_salt("output_history").selected_text(title).width(220.0).show_ui(ui, |ui| {
@@ -611,7 +606,7 @@ fn history_combo(ui: &mut egui::Ui, st: &State, id: i64, pick: &mut Option<i64>,
                     ui.add_space(22.0);
                 }
                 widgets::status_badge(ui, h.status);
-                let when = h.started_at.as_deref().map(short_time).unwrap_or("Pending");
+                let when = h.started_at.as_deref().map(widgets::short_time).unwrap_or("Pending");
                 if ui.selectable_label(h.id == id, format!("Run #{}  {}", h.version, when)).clicked() {
                     *pick = Some(h.id);
                     ui.close();
@@ -1076,12 +1071,6 @@ mod tests {
             .unwrap();
         assert_eq!((execs, outs), (2, 0));
         assert_ne!(history_stamp(&c, 1).unwrap(), before);
-    }
-
-    #[test]
-    fn short_time_trims_fraction() {
-        assert_eq!(short_time("2026-12-08 12:34:56.789"), "2026-12-08 12:34");
-        assert_eq!(short_time("bad"), "bad");
     }
 
     #[test]

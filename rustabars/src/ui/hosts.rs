@@ -127,27 +127,15 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// `formatSize` of HostDashboard.jsx: empty for none or zero, else one decimal.
+/// `formatSize` of HostDashboard.jsx: empty for none or zero, else "1.5 KB".
 fn format_size(bytes: Option<i64>) -> String {
-    let Some(b) = bytes.filter(|b| *b > 0) else { return String::new() };
-    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
-    let mut size = b as f64;
-    let mut unit = 0;
-    while size >= 1024.0 && unit < UNITS.len() - 1 {
-        size /= 1024.0;
-        unit += 1;
-    }
-    format!("{size:.1} {}", UNITS[unit])
+    bytes.filter(|b| *b > 0).map_or_else(String::new, |b| widgets::human_size(b as u64))
 }
 
 fn home_dir() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
-/// Closes a hand-built modal: only the topmost one, and not while a combo box is open.
-fn modal_closed<T>(ctx: &egui::Context, r: &egui::ModalResponse<T>) -> bool {
-    r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx)
-}
 
 // ================================================================ Assets tab
 
@@ -793,7 +781,7 @@ fn assets_modals(st: &mut AssetsState, cx: &mut AppCtx, ctx: &egui::Context, pro
                 cancel = ui.button("Cancel").clicked();
             });
         });
-        if modal_closed(ctx, &r) {
+        if widgets::modal_closed(ctx, &r) {
             cancel = true;
         }
         if submit {
@@ -1717,7 +1705,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                     output_lines(ui, "host_modal_err", &e.stderr, 120.0);
                 }
             });
-            if close || modal_closed(ctx, &r) {
+            if close || widgets::modal_closed(ctx, &r) {
                 st.output_modal = false;
                 st.fullscreen = false;
             }
@@ -1779,7 +1767,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                 },
             );
         });
-        if close || modal_closed(ctx, &r) {
+        if close || widgets::modal_closed(ctx, &r) {
             st.viewer = None;
         }
     }
@@ -1827,7 +1815,7 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                 Ok(()) => cx.info("Credentials saved"),
                 Err(e) => toast(cx, format!("Failed to save credentials: {e:#}")),
             }
-        } else if close || modal_closed(ctx, &r) {
+        } else if close || widgets::modal_closed(ctx, &r) {
             st.creds = None;
         }
     }
@@ -2002,10 +1990,10 @@ mod tests {
     fn format_size_units() {
         assert_eq!(format_size(None), "");
         assert_eq!(format_size(Some(0)), "");
-        assert_eq!(format_size(Some(512)), "512.0 B");
+        assert_eq!(format_size(Some(512)), "512 B");
         assert_eq!(format_size(Some(1536)), "1.5 KB");
         assert_eq!(format_size(Some(5 * 1024 * 1024)), "5.0 MB");
-        assert_eq!(format_size(Some(3 * 1024 * 1024 * 1024 * 1024)), "3072.0 GB");
+        assert_eq!(format_size(Some(3 * 1024 * 1024 * 1024 * 1024)), "3.0 TB");
     }
 
     #[test]

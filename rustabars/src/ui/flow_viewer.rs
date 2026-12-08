@@ -11,12 +11,12 @@
 //! The graph is drawn directly with the painter inside a scroll area (pan with the scroll bars
 //! or by dragging the background): a viewer needs no node dragging or wire editing.
 //!
-//! Timestamps are shown as the UTC time of day, like the output viewer.
+//! Timestamps are shown as UTC date and minute, like the output viewer.
 //!
 //! Single trivial query on the UI connection (no lib function exists for it): the newest
 //! execution of a step's item, for steps that have no row in the run yet.
 
-use super::{AppCtx, Nav, output, widgets};
+use super::{AppCtx, Nav, flow_run, output, widgets};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2};
 use regex::Regex;
 use rusqlite::{Connection, OptionalExtension};
@@ -24,7 +24,7 @@ use rustabars::flows::engine::{self, FlowStart, RunStatus, StepStatus};
 use rustabars::flows::{self, FlowFull};
 use rustabars::hosts::{self, HostFilter};
 use rustabars::model::{ChecklistItem, ExecStatus, FlowExecution, FlowStatus, FlowStep, TargetMode};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::BTreeSet;
 use std::sync::{LazyLock, mpsc};
 use std::time::Duration;
@@ -117,12 +117,6 @@ struct Card {
     badges: Vec<(BadgeKind, String)>,
 }
 
-/// UTC time of day of a `YYYY-MM-DD HH:MM:SS.fff` stamp.
-fn short_time(ts: &str) -> &str {
-    let t = ts.split_once([' ', 'T']).map_or(ts, |(_, t)| t);
-    t.get(..8).unwrap_or(t)
-}
-
 fn preview(command: &str) -> String {
     if command.chars().count() > PREVIEW_CHARS {
         format!("{}...", command.chars().take(PREVIEW_CHARS).collect::<String>())
@@ -137,7 +131,7 @@ fn card(step: &FlowStep, item: &ChecklistItem, status: Option<&StepStatus>, stat
         badges.push((BadgeKind::Mode, step.target_mode.to_string()));
     }
     if let Some(t) = status.and_then(|s| s.started_at.as_deref()) {
-        badges.push((BadgeKind::Time, short_time(t).to_string()));
+        badges.push((BadgeKind::Time, widgets::short_time(t).to_string()));
     }
     if let Some(b) = status.and_then(|s| s.batch) {
         badges.push((BadgeKind::Batch, format!("{}/{} targets", b.successful, b.total)));
@@ -274,27 +268,6 @@ fn panel_target(own: Option<i64>, newest: Option<i64>) -> Option<i64> {
     own.or(newest)
 }
 
-/// Execute-modal input to engine input (the React payload rules). `hosts` are the checked
-/// hosts as (id, ip).
-fn build_start(hosts: &[(i64, String)], manual: &str, vars: &str) -> Result<FlowStart, String> {
-    let variables = if vars.trim().is_empty() {
-        Map::new()
-    } else {
-        match serde_json::from_str::<Value>(vars) {
-            Ok(Value::Object(m)) => m,
-            Ok(_) => return Err("Variables must be a JSON object".into()),
-            Err(e) => return Err(format!("Variables are not valid JSON: {e}")),
-        }
-    };
-    let manual: Vec<String> = manual.lines().map(str::trim).filter(|t| !t.is_empty()).map(String::from).collect();
-    Ok(FlowStart {
-        variables,
-        host_id: (hosts.len() == 1 && manual.is_empty()).then(|| hosts[0].0),
-        target: (manual.len() == 1).then(|| manual[0].clone()),
-        targets: if manual.is_empty() { hosts.iter().map(|h| h.1.clone()).collect() } else { manual },
-    })
-}
-
 // ---------------------------------------------------------------- state
 
 struct HostChoice {
@@ -309,6 +282,8 @@ struct ExecModal {
     selected: BTreeSet<i64>,
     manual: String,
     vars: String,
+    /// A start without targets waits here for the user's yes (the warning text with it).
+    confirm: Option<(FlowStart, String)>,
 }
 
 /// The side panel: one step's output.
@@ -499,7 +474,7 @@ fn open_exec_modal(st: &mut State, cx: &mut AppCtx) {
             }
         }
     }
-    st.exec = Some(ExecModal { hosts: choices, selected: BTreeSet::new(), manual: String::new(), vars: "{}".into() });
+    st.exec = Some(ExecModal { hosts: choices, selected: BTreeSet::new(), manual: String::new(), vars: "{}".into(), confirm: None });
 }
 
 // ---------------------------------------------------------------- drawing
@@ -728,22 +703,41 @@ fn exec_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, run_id: &str
             }
         });
     });
-    if answer.is_none() && r.is_top_modal && !r.any_popup_open && widgets::esc_pressed(ctx) {
+    if answer.is_none() && widgets::modal_closed(ctx, &r) {
         answer = Some(false);
     }
     match answer {
         Some(true) => {
-            let picked: Vec<(i64, String)> = m.hosts.iter().filter(|h| m.selected.contains(&h.id)).map(|h| (h.id, h.ip.clone())).collect();
-            match build_start(&picked, &m.manual, &m.vars) {
-                Ok(s) => {
-                    st.exec = None;
-                    start(st, cx, ctx, run_id, flow_id, s);
-                }
+            let picker: Vec<(i64, &str)> = m.hosts.iter().map(|h| (h.id, h.ip.as_str())).collect();
+            let selected: Vec<i64> = m.selected.iter().copied().collect();
+            match flow_run::start_request(&picker, &selected, &m.manual, &m.vars) {
+                Ok(req) => match flow_run::all_hosts_notice(&req, m.hosts.len()) {
+                    Some(text) => m.confirm = Some((req, text)),
+                    None => {
+                        st.exec = None;
+                        start(st, cx, ctx, run_id, flow_id, req);
+                    }
+                },
                 Err(e) => cx.toasts.push(e),
             }
         }
         Some(false) => st.exec = None,
         None => {}
+    }
+    // The warning for a start without targets: nothing runs before the user says yes.
+    if let Some(m) = st.exec.as_mut()
+        && let Some((_, text)) = &m.confirm
+    {
+        match widgets::confirm(ctx, "flow_viewer_all_hosts", text) {
+            Some(true) => {
+                if let Some((req, _)) = m.confirm.take() {
+                    st.exec = None;
+                    start(st, cx, ctx, run_id, flow_id, req);
+                }
+            }
+            Some(false) => m.confirm = None,
+            None => {}
+        }
     }
 }
 
@@ -824,8 +818,6 @@ mod tests {
     fn node_card_and_colors() {
         assert_eq!(preview(&"a".repeat(40)), "a".repeat(40));
         assert_eq!(preview(&"a".repeat(41)), format!("{}...", "a".repeat(40)));
-        assert_eq!(short_time("2026-12-08 10:11:12.345"), "10:11:12");
-        assert_eq!(short_time("odd"), "odd");
         assert_eq!(NodeState::Exec(ExecStatus::Timeout).colors().border, widgets::status_colors(ExecStatus::Failed).border);
         assert_eq!(NodeState::Pending.colors().fill, widgets::status_colors(ExecStatus::Pending).fill);
         assert_eq!(NodeState::Exec(ExecStatus::Running).label(), "running");
@@ -850,7 +842,7 @@ mod tests {
         assert_eq!(c.title, "Unknown");
         assert_eq!(
             c.badges,
-            vec![(BadgeKind::Mode, "all".to_string()), (BadgeKind::Time, "10:11:12".to_string()), (BadgeKind::Batch, "2/5 targets".to_string())]
+            vec![(BadgeKind::Mode, "all".to_string()), (BadgeKind::Time, "2026-12-08 10:11".to_string()), (BadgeKind::Batch, "2/5 targets".to_string())]
         );
         let inherit = FlowStep { target_mode: TargetMode::Inherit, ..step };
         assert!(card(&inherit, &item("n", "c"), None, NodeState::Pending).badges.is_empty());
@@ -918,26 +910,6 @@ mod tests {
         assert_eq!(targets_summary(&json!(["a", "b", "c", "d", "e"])), "a, b, c +2");
         assert_eq!(target_count(&json!(["a", "b"])), 2);
         assert_eq!(target_count(&Value::Null), 0);
-    }
-
-    #[test]
-    fn execute_modal_payload_and_json_input() {
-        let one = [(7, "10.0.0.7".to_string())];
-        let two = [(7, "10.0.0.7".to_string()), (8, "10.0.0.8".to_string())];
-        let s = build_start(&one, "", "").unwrap();
-        assert_eq!((s.host_id, s.target, s.targets), (Some(7), None, vec!["10.0.0.7".to_string()]));
-        let s = build_start(&two, "", "{}").unwrap();
-        assert_eq!((s.host_id, s.target, s.targets.len()), (None, None, 2));
-        // Manual targets win; a single one is also the run's target; host_id needs no manual target.
-        let s = build_start(&one, " a.example \n\n", "{\"x\": 1}").unwrap();
-        assert_eq!((s.host_id, s.target.as_deref(), s.targets), (None, Some("a.example"), vec!["a.example".to_string()]));
-        assert_eq!(s.variables.get("x"), Some(&json!(1)));
-        let s = build_start(&[], "a\nb", "").unwrap();
-        assert_eq!((s.target, s.targets), (None, vec!["a".to_string(), "b".to_string()]));
-        let s = build_start(&[], "", "").unwrap();
-        assert!(s.targets.is_empty() && s.host_id.is_none());
-        assert!(build_start(&[], "", "{\"x\":").is_err());
-        assert!(build_start(&[], "", "[1]").is_err());
     }
 
     fn run(status: FlowStatus, error: Option<&str>) -> FlowExecution {

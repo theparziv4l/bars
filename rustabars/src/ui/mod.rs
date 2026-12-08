@@ -9,6 +9,7 @@ pub mod checklists;
 pub mod dashboard;
 pub mod findings;
 pub mod flow_editor;
+pub mod flow_run;
 pub mod flow_viewer;
 pub mod hosts;
 pub mod library;
