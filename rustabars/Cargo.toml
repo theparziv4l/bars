@@ -21,7 +21,7 @@ strip = true
 
 # Small debug builds: parallel worktrees share one target dir on a tight disk.
 [profile.dev]
-debug = "line-tables-only"
+debug = false
 
 [profile.dev.package."*"]
 debug = false
