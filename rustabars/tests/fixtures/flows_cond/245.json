@@ -1,0 +1,7 @@
+{
+ "input": "{unresolved} == 1",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "'22/tcp' == '22/tcp'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

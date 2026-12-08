@@ -1,0 +1,7 @@
+{
+ "input": "'\\u0041' == 'A'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

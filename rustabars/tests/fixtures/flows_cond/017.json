@@ -1,0 +1,7 @@
+{
+ "input": "b''",
+ "output": {
+  "error": false,
+  "value": false
+ }
+}

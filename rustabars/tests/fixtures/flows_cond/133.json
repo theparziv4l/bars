@@ -1,0 +1,7 @@
+{
+ "input": "'\\101' == 'A'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

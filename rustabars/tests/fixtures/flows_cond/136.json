@@ -1,0 +1,7 @@
+{
+ "input": "'\\q' == '\\\\q'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

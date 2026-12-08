@@ -1,0 +1,7 @@
+{
+ "input": "'5' < '10'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

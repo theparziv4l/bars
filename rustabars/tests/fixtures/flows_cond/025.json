@@ -1,0 +1,7 @@
+{
+ "input": "0 or 'a'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

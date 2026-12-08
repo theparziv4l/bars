@@ -1,0 +1,7 @@
+{
+ "input": "99999999999999999999 > 1",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

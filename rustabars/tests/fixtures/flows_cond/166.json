@@ -1,0 +1,7 @@
+{
+ "input": "not",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

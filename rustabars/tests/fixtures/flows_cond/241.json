@@ -1,0 +1,7 @@
+{
+ "input": "\"open\" == \"open\"",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

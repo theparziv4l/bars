@@ -1,0 +1,7 @@
+{
+ "input": "'22' in '22/tcp 80/tcp'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

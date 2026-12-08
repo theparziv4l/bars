@@ -1,0 +1,7 @@
+{
+ "input": "2 < 1 is 3",
+ "output": {
+  "error": false,
+  "value": false
+ }
+}

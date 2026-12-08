@@ -1,0 +1,7 @@
+{
+ "input": "'unterminated",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "300 in b'a'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

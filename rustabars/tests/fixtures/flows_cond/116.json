@@ -1,0 +1,7 @@
+{
+ "input": "[1, 'a'] < [1, 2]",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

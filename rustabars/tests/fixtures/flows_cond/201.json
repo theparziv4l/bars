@@ -1,0 +1,7 @@
+{
+ "input": "len('a') == 1",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "'it\\'s' == \"it's\"",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

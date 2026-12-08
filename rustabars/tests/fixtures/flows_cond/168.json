@@ -1,0 +1,7 @@
+{
+ "input": "0 if 1 else 1",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

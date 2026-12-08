@@ -1,0 +1,7 @@
+{
+ "input": "'80.5' > 80",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

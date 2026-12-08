@@ -1,0 +1,7 @@
+{
+ "input": "'1e1_0' > 1",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

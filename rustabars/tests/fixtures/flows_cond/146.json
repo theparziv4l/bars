@@ -1,0 +1,7 @@
+{
+ "input": "b'é'",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "'-5' == -5",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

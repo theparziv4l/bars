@@ -1,0 +1,7 @@
+{
+ "input": "__import__('os')",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

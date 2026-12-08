@@ -1,0 +1,7 @@
+{
+ "input": "1 == 1  # trailing comment",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

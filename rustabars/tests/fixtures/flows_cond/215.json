@@ -1,0 +1,7 @@
+{
+ "input": "await x",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

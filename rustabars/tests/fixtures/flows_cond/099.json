@@ -1,0 +1,7 @@
+{
+ "input": "'22' in (22, 80)",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

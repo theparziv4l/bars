@@ -1,0 +1,7 @@
+{
+ "input": "0o8",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

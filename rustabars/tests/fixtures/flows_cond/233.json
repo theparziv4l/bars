@@ -1,0 +1,7 @@
+{
+ "input": "1j < 2j",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

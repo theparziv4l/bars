@@ -1,0 +1,7 @@
+{
+ "input": "'inf' == 'infinity'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "input": "0o17 == 15",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

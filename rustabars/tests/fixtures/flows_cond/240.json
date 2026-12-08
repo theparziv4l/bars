@@ -1,0 +1,7 @@
+{
+ "input": "1e999 == 1e999",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

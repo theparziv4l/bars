@@ -1,0 +1,7 @@
+{
+ "input": "u'x' == 'x'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

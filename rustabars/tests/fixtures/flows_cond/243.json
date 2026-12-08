@@ -1,0 +1,7 @@
+{
+ "input": "\"\" == \"x\"",
+ "output": {
+  "error": false,
+  "value": false
+ }
+}

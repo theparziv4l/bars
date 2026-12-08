@@ -1,0 +1,7 @@
+{
+ "input": "None == none",
+ "output": {
+  "error": true,
+  "value": true
+ }
+}

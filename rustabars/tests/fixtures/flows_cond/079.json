@@ -1,0 +1,7 @@
+{
+ "input": "'\\t7\\n' == 7",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

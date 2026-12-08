@@ -1,0 +1,7 @@
+{
+ "input": "r'\\n' == '\\\\n'",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}

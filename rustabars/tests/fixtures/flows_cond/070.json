@@ -1,0 +1,7 @@
+{
+ "input": "1.5e1 == 15",
+ "output": {
+  "error": false,
+  "value": true
+ }
+}
