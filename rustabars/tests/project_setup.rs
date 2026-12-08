@@ -5,7 +5,7 @@ use rusqlite::{Connection, params};
 use rustabars::db::Paths;
 use rustabars::flows::{self, StepInput};
 use rustabars::model::{OnFailure, ProjectStatus, TargetMode};
-use rustabars::project_setup::{attacker_ips, auto_import_for_domain, create_project};
+use rustabars::project_setup::{attacker_ips, auto_import_for_domain, create_project, seed_attacker_ips};
 use rustabars::projects::NewProject;
 use serde_json::{Value, json};
 
@@ -223,19 +223,54 @@ fn attacker_ips_first_ipv4_per_iface() {
     let ip = r#"[
         {"ifname": "lo", "link_type": "loopback", "addr_info": [{"family": "inet", "local": "127.0.0.1"}]},
         {"ifname": "lowpan0", "addr_info": [{"family": "inet", "local": "10.9.9.9"}]},
+        {"ifname": "tun0", "addr_info": [{"family": "inet", "local": "10.10.10.2"}]},
         {"ifname": "eth0", "addr_info": [
             {"family": "inet6", "local": "fe80::1"},
             {"family": "inet", "local": "192.168.1.5"},
             {"family": "inet", "local": "192.168.1.6"}]},
-        {"ifname": "tun0", "addr_info": [{"family": "inet", "local": "10.10.10.2"}]},
         {"ifname": "wlan0", "addr_info": [{"family": "inet6", "local": "fe80::2"}]},
         {"ifname": "eth1", "link_type": "loopback", "addr_info": [{"family": "inet", "local": "1.1.1.1"}]},
         {"addr_info": [{"family": "inet", "local": "2.2.2.2"}]}
     ]"#;
-    assert_eq!(attacker_ips(ip), ["192.168.1.5", "10.10.10.2"]);
+    assert_eq!(attacker_ips(ip), ["10.10.10.2", "192.168.1.5"]);
     assert!(attacker_ips("not json").is_empty());
     assert!(attacker_ips("{}").is_empty());
     assert!(attacker_ips("[]").is_empty());
+}
+
+fn attacker_row(c: &Connection, project_id: i64) -> Option<(String, String)> {
+    c.query_row(
+        "SELECT value, var_type FROM project_variables WHERE project_id = ?1 AND \"key\" = 'attacker-ips'",
+        [project_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .ok()
+}
+
+#[test]
+fn attacker_ips_var_is_double_encoded_json() {
+    let c = db();
+    let id = common::seed_project(&c, "P");
+    let ip = r#"[{"ifname":"lo","link_type":"loopback","addr_info":[{"family":"inet","local":"127.0.0.1"}]},
+        {"ifname":"tun0","addr_info":[{"family":"inet","local":"10.10.10.2"}]},
+        {"ifname":"eth0","addr_info":[{"family":"inet","local":"192.168.1.5"}]}]"#;
+    seed_attacker_ips(&c, id, Some(ip)).unwrap();
+
+    let (value, var_type) = attacker_row(&c, id).unwrap();
+    assert_eq!(var_type, "json");
+    // A JSON string whose content is Python's json.dumps of the interface map, in input order.
+    assert_eq!(value, r#""{\"tun0\": \"10.10.10.2\", \"eth0\": \"192.168.1.5\"}""#);
+}
+
+#[test]
+fn attacker_ips_var_absent_without_ips() {
+    let c = db();
+    let id = common::seed_project(&c, "P");
+    let loopback_only = r#"[{"ifname":"lo","addr_info":[{"family":"inet","local":"127.0.0.1"}]}]"#;
+    for input in [None, Some("not json"), Some("[]"), Some(loopback_only)] {
+        seed_attacker_ips(&c, id, input).unwrap();
+        assert!(attacker_row(&c, id).is_none(), "{input:?}");
+    }
 }
 
 #[test]

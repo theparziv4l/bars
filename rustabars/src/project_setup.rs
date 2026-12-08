@@ -53,6 +53,17 @@ fn host_ip_json() -> Option<String> {
     }
 }
 
+/// Seeds the `attacker-ips` variable from `ip -j addr` output; nothing is written when there is
+/// no output or no usable interface. Python stores the JSON text itself as a string value.
+pub fn seed_attacker_ips(c: &Connection, project_id: i64, ip_json: Option<&str>) -> Result<()> {
+    let ips = ip_json.map(ip_map).unwrap_or_default();
+    if !ips.is_empty() {
+        let text = json_dumps(&Value::Object(ips));
+        variables::upsert(c, project_id, "attacker-ips", &Value::String(text), "json", None, None)?;
+    }
+    Ok(())
+}
+
 /// Creates a project and everything a new project gets: folder, `start-date`, `attacker-ips`,
 /// the given AD domains (each `fields` object as for `ad_domains::create`; blank names skipped,
 /// names stripped, no dedupe) and the default library groups, flows and variables. A failing
@@ -64,11 +75,7 @@ pub fn create_project(c: &mut Connection, paths: &Paths, p: &NewProject, ad_doma
     let start = project.start_date.unwrap_or_else(|| project.created_at.replacen(' ', "T", 1));
     variables::upsert(c, id, "start-date", &Value::String(start), "string", None, None)?;
 
-    if let Some(ips) = host_ip_json().map(|j| ip_map(&j)).filter(|m| !m.is_empty()) {
-        // Python stores the JSON text itself as a string value.
-        let text = json_dumps(&Value::Object(ips));
-        variables::upsert(c, id, "attacker-ips", &Value::String(text), "json", None, None)?;
-    }
+    seed_attacker_ips(c, id, host_ip_json().as_deref())?;
 
     let mut domain_ids = Vec::new();
     for fields in ad_domains {
