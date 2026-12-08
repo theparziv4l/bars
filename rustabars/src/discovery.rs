@@ -84,8 +84,10 @@ pub fn service_tag(name: &str) -> Option<&'static str> {
 /// `project_id` is the project of the execution's item (the caller skips template
 /// items). Share and file discovery needs `exec_host_id`; asset discovery does not.
 ///
-/// A `share_name` extractor of the item's `output_regex` names the share of
-/// generic file listings; a `cmd:` extractor is not run here and is ignored.
+/// `share_name` is the value the item's `share_name` extractor produced for this run (the
+/// engine runs `cmd:` extractors, so its value may come from one); it names the share of
+/// generic file listings. Without it, a plain-regex `share_name` extractor of the item's
+/// `output_regex` is applied here, then the `//host/share` of the command.
 pub fn persist(
     c: &Connection,
     project_id: i64,
@@ -93,6 +95,7 @@ pub fn persist(
     exec_host_id: Option<i64>,
     command: &str,
     stdout: &str,
+    share_name: Option<&str>,
 ) -> Result<Discovered> {
     let mut out = Discovered::default();
     if stdout.is_empty() {
@@ -101,7 +104,7 @@ pub fn persist(
     c.execute_batch("SAVEPOINT discovery")?;
     let result = (|| {
         if let Some(host_id) = exec_host_id {
-            discover_files(c, execution_id, host_id, command, stdout, &mut out)?;
+            discover_files(c, execution_id, host_id, command, stdout, share_name, &mut out)?;
         }
         discover_assets(c, project_id, exec_host_id, command, stdout, &mut out)
     })();
@@ -353,7 +356,15 @@ fn ipv4_sweep(c: &Connection, project_id: i64, stdout: &str, handled: &BTreeSet<
 static COMMAND_SHARE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"//[^/]+/([^\s\x1c-\x1f]+)").expect("static regex"));
 
 /// Shares and files of the execution host (`_process_discovered_files`).
-fn discover_files(c: &Connection, execution_id: i64, exec_host_id: i64, command: &str, stdout: &str, out: &mut Discovered) -> Result<()> {
+fn discover_files(
+    c: &Connection,
+    execution_id: i64,
+    exec_host_id: i64,
+    command: &str,
+    stdout: &str,
+    share_name: Option<&str>,
+    out: &mut Discovered,
+) -> Result<()> {
     let parsed = share::parse(command, stdout);
     let exec_host = get_host(c, exec_host_id)?;
 
@@ -402,7 +413,7 @@ fn discover_files(c: &Connection, execution_id: i64, exec_host_id: i64, command:
     }
 
     if !parsed.files.is_empty() {
-        let share_name = listing_share_name(c, execution_id, command, stdout)?;
+        let share_name = listing_share_name(c, execution_id, command, stdout, share_name)?;
         for entry in &parsed.files {
             let d = to_discovered_file_data(entry, &share_name, "/");
             let new = NewFile {
@@ -546,7 +557,10 @@ fn insert_file(c: &Connection, execution_id: i64, host_id: i64, f: &NewFile) -> 
 
 /// Share name for a generic listing: the item's `share_name` extractor (first match),
 /// else the `//host/share` of the command, else `UNKNOWN`.
-fn listing_share_name(c: &Connection, execution_id: i64, command: &str, stdout: &str) -> Result<String> {
+fn listing_share_name(c: &Connection, execution_id: i64, command: &str, stdout: &str, given: Option<&str>) -> Result<String> {
+    if let Some(name) = given.filter(|n| !n.is_empty()) {
+        return Ok(name.to_string());
+    }
     if let Some(name) = extracted_share_name(c, execution_id, stdout)? {
         return Ok(name);
     }

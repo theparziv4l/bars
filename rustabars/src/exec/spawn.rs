@@ -120,7 +120,8 @@ async fn pump(r: impl AsyncRead + Unpin, is_stderr: bool, tx: mpsc::Sender<(bool
 }
 
 fn take_line(buf: &mut Vec<u8>) -> String {
-    if buf.last() == Some(&b'\r') {
+    // Python rstrip("\r\n"): every trailing \r goes, embedded ones stay.
+    while buf.last() == Some(&b'\r') {
         buf.pop();
     }
     let s = String::from_utf8_lossy(buf).into_owned();
@@ -159,7 +160,8 @@ pub async fn run(
         .stdin(if spec.stdin.is_some() { Stdio::piped() } else { Stdio::null() })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Some(dir) = &spec.cwd {
+    // An empty cwd means "the current directory", like Python's falsy `cwd or None`.
+    if let Some(dir) = spec.cwd.as_ref().filter(|d| !d.as_os_str().is_empty()) {
         cmd.current_dir(dir);
     }
     let mut child = match cmd.spawn() {
