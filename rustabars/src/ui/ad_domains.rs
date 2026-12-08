@@ -206,6 +206,10 @@ enum Action {
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
     st.reload(cx, project_id);
     let ctx = ui.ctx().clone();
+    // Snapshot before drawing: egui closes a popup on Escape during the frame, so checking
+    // afterwards would let that same Escape also close the form.
+    let popup_open = egui::Popup::is_any_open(&ctx);
+    let modal_open = ctx.memory(|m| m.top_modal_layer()).is_some();
 
     ui.horizontal(|ui| {
         ui.heading("AD Domains");
@@ -239,7 +243,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
                             if let Err(e) = project_setup::auto_import_for_domain(&cx.conn, project_id, id) {
                                 cx.toasts.push(format!("Domain defaults import failed: {e:#}"));
                             }
-                            cx.toasts.push(format!("Domain \"{name}\" added"));
+                            cx.info(format!("Domain \"{name}\" added"));
                             st.close_add(true);
                             changed = true;
                         }
@@ -354,7 +358,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
             if let Some((_, form)) = &st.editing {
                 match lib::update(&cx.conn, id, &form.to_fields()) {
                     Ok(()) => {
-                        cx.toasts.push("Domain updated".into());
+                        cx.info("Domain updated");
                         st.editing = None;
                         changed = true;
                     }
@@ -372,7 +376,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
         if yes {
             match lib::delete(&cx.conn, id) {
                 Ok(()) => {
-                    cx.toasts.push("Domain deleted".into());
+                    cx.info("Domain deleted");
                     st.expanded.remove(&id);
                     if st.editing.as_ref().is_some_and(|(e, _)| *e == id) {
                         st.editing = None;
@@ -384,10 +388,10 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
         }
     }
 
-    // F30: Escape closes the open form (the add draft is kept). Not while a popup or the
-    // delete confirmation (which handles Escape itself) is open.
+    // F30: Escape closes the open form (the add draft is kept). Only when the form is the
+    // topmost thing: no popup and no modal (e.g. the delete confirmation) was open this frame.
     let form_open = st.adding || st.editing.is_some();
-    if form_open && st.confirm_delete.is_none() && !egui::Popup::is_any_open(&ctx) && widgets::esc_pressed(&ctx) {
+    if form_open && !popup_open && !modal_open && st.confirm_delete.is_none() && widgets::esc_pressed(&ctx) {
         st.close_add(false);
         st.editing = None;
     }
