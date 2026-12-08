@@ -1,0 +1,1623 @@
+[
+{
+"input": {
+"output": "  .                                   D        0  Mon Jan 20 10:00:00 2025\n  ..                                  D        0  Mon Jan 20 10:00:00 2025\n  Documents                           D        0  Mon Jan 20 10:00:00 2025\n  my document.txt                     A      123  Mon Jan 20 10:00:00 2025\n  passwords.txt                       A      123  Mon Jan 20 10:00:00 2025\n  .hiddenfile                        AH       45  Tue Jan 21 11:02:03 2025\n  boot.sys                          ASHR    8192  Wed Jan 22 12:00:00 2025\n  readonly.cfg                       AR        9  Wed Jan 22 12:00:00 2025\n\n\t\t12345 blocks of size 4096. 6789 blocks available\nsmb: \\> \n",
+"tool": "smbclient"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 0,
+"permissions": "D",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": false,
+"readonly": false
+}
+},
+{
+"name": "my document.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": ".hiddenfile",
+"file_type": "file",
+"size": 45,
+"permissions": "AH",
+"owner": "",
+"group": "",
+"date": "Tue Jan 21 11:02:03 2025",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": "boot.sys",
+"file_type": "file",
+"size": 8192,
+"permissions": "ASHR",
+"owner": "",
+"group": "",
+"date": "Wed Jan 22 12:00:00 2025",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": true,
+"archive": true,
+"readonly": true
+}
+},
+{
+"name": "readonly.cfg",
+"file_type": "file",
+"size": 9,
+"permissions": "AR",
+"owner": "",
+"group": "",
+"date": "Wed Jan 22 12:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": true
+}
+}
+]
+},
+{
+"input": {
+"output": "  .                                   D        0  Mon Jan 20 10:00:00 2025\n  ..                                  D        0  Mon Jan 20 10:00:00 2025\n  Documents                           D        0  Mon Jan 20 10:00:00 2025\n  my document.txt                     A      123  Mon Jan 20 10:00:00 2025\n  passwords.txt                       A      123  Mon Jan 20 10:00:00 2025\n  .hiddenfile                        AH       45  Tue Jan 21 11:02:03 2025\n  boot.sys                          ASHR    8192  Wed Jan 22 12:00:00 2025\n  readonly.cfg                       AR        9  Wed Jan 22 12:00:00 2025\n\n\t\t12345 blocks of size 4096. 6789 blocks available\nsmb: \\> \n",
+"tool": null
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 0,
+"permissions": "D",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": false,
+"readonly": false
+}
+},
+{
+"name": "my document.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": ".hiddenfile",
+"file_type": "file",
+"size": 45,
+"permissions": "AH",
+"owner": "",
+"group": "",
+"date": "Tue Jan 21 11:02:03 2025",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": "boot.sys",
+"file_type": "file",
+"size": 8192,
+"permissions": "ASHR",
+"owner": "",
+"group": "",
+"date": "Wed Jan 22 12:00:00 2025",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": true,
+"archive": true,
+"readonly": true
+}
+},
+{
+"name": "readonly.cfg",
+"file_type": "file",
+"size": 9,
+"permissions": "AR",
+"owner": "",
+"group": "",
+"date": "Wed Jan 22 12:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": true
+}
+}
+]
+},
+{
+"input": {
+"output": "  .                                   D        0  Mon Jan 20 10:00:00 2025\r\n  ..                                  D        0  Mon Jan 20 10:00:00 2025\r\n  Documents                           D        0  Mon Jan 20 10:00:00 2025\r\n  my document.txt                     A      123  Mon Jan 20 10:00:00 2025\r\n  passwords.txt                       A      123  Mon Jan 20 10:00:00 2025\r\n  .hiddenfile                        AH       45  Tue Jan 21 11:02:03 2025\r\n  boot.sys                          ASHR    8192  Wed Jan 22 12:00:00 2025\r\n  readonly.cfg                       AR        9  Wed Jan 22 12:00:00 2025\r\n\r\n\t\t12345 blocks of size 4096. 6789 blocks available\r\nsmb: \\> \r\n",
+"tool": "smbclient"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 0,
+"permissions": "D",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": false,
+"readonly": false
+}
+},
+{
+"name": "my document.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": ".hiddenfile",
+"file_type": "file",
+"size": 45,
+"permissions": "AH",
+"owner": "",
+"group": "",
+"date": "Tue Jan 21 11:02:03 2025",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+},
+{
+"name": "boot.sys",
+"file_type": "file",
+"size": 8192,
+"permissions": "ASHR",
+"owner": "",
+"group": "",
+"date": "Wed Jan 22 12:00:00 2025",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": true,
+"archive": true,
+"readonly": true
+}
+},
+{
+"name": "readonly.cfg",
+"file_type": "file",
+"size": 9,
+"permissions": "AR",
+"owner": "",
+"group": "",
+"date": "Wed Jan 22 12:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": true
+}
+}
+]
+},
+{
+"input": {
+"output": "  a  b.txt                            A       10  Mon Jan 20 10:00:00 2025\n  c.txt A 5 Mon Jan 20 10:00:00 2025\n",
+"tool": "smbclient"
+},
+"output": [
+{
+"name": "a  b.txt",
+"file_type": "file",
+"size": 10,
+"permissions": "A",
+"owner": "",
+"group": "",
+"date": "Mon Jan 20 10:00:00 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false
+}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": "ftp"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": "-rwx------",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 23:59",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": "lrwxrwxrwx",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": "crw-rw----",
+"owner": "root",
+"group": "tty",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": "prw-r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": "srwxr-xr-x",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": "-rw-------",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": "-r--r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {}
+},
+{
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "--w--w--w-",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": "nfs"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": "-rwx------",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 23:59",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": "lrwxrwxrwx",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": "crw-rw----",
+"owner": "root",
+"group": "tty",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": "prw-r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": "srwxr-xr-x",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": "-rw-------",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": "-r--r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {}
+},
+{
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "--w--w--w-",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": null
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": "-rwx------",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 23:59",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": "lrwxrwxrwx",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": "crw-rw----",
+"owner": "root",
+"group": "tty",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": "prw-r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": "srwxr-xr-x",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": "-rw-------",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": "-r--r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {}
+},
+{
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "--w--w--w-",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": "smbmap"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": "-rwx------",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 23:59",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": "lrwxrwxrwx",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": "crw-rw----",
+"owner": "root",
+"group": "tty",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": "prw-r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": "srwxr-xr-x",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": "-rw-------",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": "-r--r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {}
+},
+{
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "--w--w--w-",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": "unknown"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": "-rwx------",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 23:59",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": "lrwxrwxrwx",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": "crw-rw----",
+"owner": "root",
+"group": "tty",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": "prw-r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": "srwxr-xr-x",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": "-rw-------",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": "-r--r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {}
+},
+{
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "--w--w--w-",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "total 24\r\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\r\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\r\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\r\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\r\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\r\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\r\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\r\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\r\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\r\ndrwx------  3 root root    4096 Mar 10 08:00 .\r\ndrwx------  3 root root    4096 Mar 10 08:00 ..\r\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\r\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\r\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\r\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\r\n",
+"tool": "ftp"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": "-rwx------",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 23:59",
+"is_hidden": true,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": "lrwxrwxrwx",
+"owner": "root",
+"group": "root",
+"date": "Feb  3 2025",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": "crw-rw----",
+"owner": "root",
+"group": "tty",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": "prw-r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": "srwxr-xr-x",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": "-rw-------",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": "-r--r--r--",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": false,
+"extra_data": {}
+},
+{
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": "--w--w--w-",
+"owner": "root",
+"group": "root",
+"date": "Mar 10 08:00",
+"is_hidden": false,
+"is_readable": false,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "227 Entering Passive Mode (192,0,2,40,200,10).\n150 Here comes the directory listing.\ndrwxr-xr-x    2 ftp      ftp          4096 Jan 20 10:00 pub\n-rw-r--r--    1 ftp      ftp           512 Jan 20 10:00 readme.txt\n-rw-r--r--    1 ftp      ftp          1024 Jan 20 10:00 db backup.sql\n226 Directory send OK.\n",
+"tool": null
+},
+"output": [
+{
+"name": "pub",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "ftp",
+"group": "ftp",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "readme.txt",
+"file_type": "file",
+"size": 512,
+"permissions": "-rw-r--r--",
+"owner": "ftp",
+"group": "ftp",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "db backup.sql",
+"file_type": "file",
+"size": 1024,
+"permissions": "-rw-r--r--",
+"owner": "ftp",
+"group": "ftp",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "drwxr-xr-x+  2 user group   4096 Jan 20 10:00 acl_dir\n-rw-r--r--.  1 user group    123 Jan 20 10:00 selinux.txt\n-rw-r--r--   1 user group     5 Jan 20 10:00 plain.txt\n",
+"tool": "nfs"
+},
+"output": [
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "plain.txt",
+"file_type": "file",
+"size": 5,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "drwxr-xr-x+  2 user group   4096 Jan 20 10:00 acl_dir\n-rw-r--r--.  1 user group    123 Jan 20 10:00 selinux.txt\n-rw-r--r--   1 user group     5 Jan 20 10:00 plain.txt\n",
+"tool": null
+},
+"output": [
+{
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+},
+{
+"name": "plain.txt",
+"file_type": "file",
+"size": 5,
+"permissions": "-rw-r--r--",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "drwxr-xr-x  2 user group   4096 Jan 20 10:00 \n-rw-r--r--  1 user group    7 Jan 20 10:00    padded name   \n",
+"tool": "ftp"
+},
+"output": [
+{
+"name": "-rw-r--r--  1 user group    7 Jan 20 10:00    padded name",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "\u001b[34mdrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\u001b[0m\n",
+"tool": "ftp"
+},
+"output": [
+{
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": "drwxr-xr-x",
+"owner": "user",
+"group": "group",
+"date": "Jan 20 10:00",
+"is_hidden": false,
+"is_readable": true,
+"is_writable": true,
+"extra_data": {}
+}
+]
+},
+{
+"input": {
+"output": "nothing to see\n",
+"tool": "ftp"
+},
+"output": []
+},
+{
+"input": {
+"output": "",
+"tool": null
+},
+"output": []
+},
+{
+"input": {
+"output": "SMB         203.0.113.5     445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:corp.local) (signing:True) (SMBv1:False)\nSMB         203.0.113.5     445    DC01             [+] corp.local\\svc_backup:Spring2026!\nSMB         203.0.113.5     445    DC01             [*] Enumerated shares\nSMB         203.0.113.5     445    DC01             Share           Permissions     Remark\nSMB         203.0.113.5     445    DC01             -----           -----------     ------\nSMB         203.0.113.5     445    DC01             ADMIN$                          Remote Admin\nSMB         203.0.113.5     445    DC01             C$                              Default share\nSMB         203.0.113.5     445    DC01             IPC$            READ            Remote IPC\nSMB         203.0.113.5     445    DC01             NETLOGON        READ            Logon server share \nSMB         203.0.113.5     445    DC01             Public          READ,WRITE      \nSMB         203.0.113.5     445    DC01             Shared Files    READ, WRITE     Team files\nSMB         203.0.113.5     445    DC01             Users           READ\n",
+"tool": null
+},
+"output": []
+}
+]

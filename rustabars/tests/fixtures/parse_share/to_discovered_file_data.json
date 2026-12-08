@@ -1,0 +1,779 @@
+[
+{
+"input": {
+"output": "  .                                   D        0  Mon Jan 20 10:00:00 2025\n  ..                                  D        0  Mon Jan 20 10:00:00 2025\n  Documents                           D        0  Mon Jan 20 10:00:00 2025\n  my document.txt                     A      123  Mon Jan 20 10:00:00 2025\n  passwords.txt                       A      123  Mon Jan 20 10:00:00 2025\n  .hiddenfile                        AH       45  Tue Jan 21 11:02:03 2025\n  boot.sys                          ASHR    8192  Wed Jan 22 12:00:00 2025\n  readonly.cfg                       AR        9  Wed Jan 22 12:00:00 2025\n\n\t\t12345 blocks of size 4096. 6789 blocks available\nsmb: \\> \n",
+"tool": "smbclient",
+"share_name": "data",
+"path": "/"
+},
+"output": [
+{
+"share_name": "data",
+"path": "/",
+"name": "Documents",
+"file_type": "directory",
+"size": 0,
+"permissions": {
+"raw": "D",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"system": false,
+"archive": false,
+"readonly": false,
+"date": "Mon Jan 20 10:00:00 2025",
+"hidden": false
+}
+},
+{
+"share_name": "data",
+"path": "/",
+"name": "my document.txt",
+"file_type": "file",
+"size": 123,
+"permissions": {
+"raw": "A",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false,
+"date": "Mon Jan 20 10:00:00 2025",
+"hidden": false
+}
+},
+{
+"share_name": "data",
+"path": "/",
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": {
+"raw": "A",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "password_file",
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false,
+"date": "Mon Jan 20 10:00:00 2025",
+"hidden": false
+}
+},
+{
+"share_name": "data",
+"path": "/",
+"name": ".hiddenfile",
+"file_type": "file",
+"size": 45,
+"permissions": {
+"raw": "AH",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": false,
+"date": "Tue Jan 21 11:02:03 2025",
+"hidden": true
+}
+},
+{
+"share_name": "data",
+"path": "/",
+"name": "boot.sys",
+"file_type": "file",
+"size": 8192,
+"permissions": {
+"raw": "ASHR",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"system": true,
+"archive": true,
+"readonly": true,
+"date": "Wed Jan 22 12:00:00 2025",
+"hidden": true
+}
+},
+{
+"share_name": "data",
+"path": "/",
+"name": "readonly.cfg",
+"file_type": "file",
+"size": 9,
+"permissions": {
+"raw": "AR",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "config_file",
+"extra_data": {
+"system": false,
+"archive": true,
+"readonly": true,
+"date": "Wed Jan 22 12:00:00 2025",
+"hidden": false
+}
+}
+]
+},
+{
+"input": {
+"output": "total 24\ndrwxr-xr-x  2 user group   4096 Jan 20 10:00 Documents\n-rw-r--r--  1 user group    123 Jan 20 10:00 passwords.txt\n-rwx------  1 root root       0 Feb  3 23:59 .hidden\nlrwxrwxrwx  1 root root      11 Feb  3 2025 link name -> /etc/passwd\ncrw-rw----  1 root tty     4096 Mar 10 08:00 tty0\nprw-r--r--  1 root root       0 Mar 10 08:00 fifo\nsrwxr-xr-x  1 root root       0 Mar 10 08:00 sock\n-rw-------  1 root root    2048 Mar 10 08:00 id_rsa\n-r--r--r--  1 root root      12 Mar 10 08:00 SAM\ndrwx------  3 root root    4096 Mar 10 08:00 .\ndrwx------  3 root root    4096 Mar 10 08:00 ..\n--w--w--w-  1 root root      12 Mar 10 08:00 writeonly.txt\n-rw-r--r--. 1 user group     123 Jan 20 10:00 selinux.txt\ndrwxr-xr-x+ 2 user group    4096 Jan 20 10:00 acl_dir\n-rw-r--r--@ 1 user group      99 Jan 20 10:00 xattr.txt\n",
+"tool": "ftp",
+"share_name": "UNKNOWN",
+"path": "/"
+},
+"output": [
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "Documents",
+"file_type": "directory",
+"size": 4096,
+"permissions": {
+"raw": "drwxr-xr-x",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "passwords.txt",
+"file_type": "file",
+"size": 123,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": true,
+"interest_reason": "password_file",
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": ".hidden",
+"file_type": "file",
+"size": 0,
+"permissions": {
+"raw": "-rwx------",
+"owner": "root",
+"group": "root"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Feb  3 23:59",
+"hidden": true
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "link name -> /etc/passwd",
+"file_type": "link",
+"size": 11,
+"permissions": {
+"raw": "lrwxrwxrwx",
+"owner": "root",
+"group": "root"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": true,
+"interest_reason": "password_file",
+"extra_data": {
+"date": "Feb  3 2025",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "tty0",
+"file_type": "file",
+"size": 4096,
+"permissions": {
+"raw": "crw-rw----",
+"owner": "root",
+"group": "tty"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Mar 10 08:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "fifo",
+"file_type": "file",
+"size": 0,
+"permissions": {
+"raw": "prw-r--r--",
+"owner": "root",
+"group": "root"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Mar 10 08:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "sock",
+"file_type": "file",
+"size": 0,
+"permissions": {
+"raw": "srwxr-xr-x",
+"owner": "root",
+"group": "root"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Mar 10 08:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "id_rsa",
+"file_type": "file",
+"size": 2048,
+"permissions": {
+"raw": "-rw-------",
+"owner": "root",
+"group": "root"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": true,
+"interest_reason": "crypto_key",
+"extra_data": {
+"date": "Mar 10 08:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "SAM",
+"file_type": "file",
+"size": 12,
+"permissions": {
+"raw": "-r--r--r--",
+"owner": "root",
+"group": "root"
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "windows_secrets",
+"extra_data": {
+"date": "Mar 10 08:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "writeonly.txt",
+"file_type": "file",
+"size": 12,
+"permissions": {
+"raw": "--w--w--w-",
+"owner": "root",
+"group": "root"
+},
+"is_readable": false,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Mar 10 08:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": {
+"raw": "drwxr-xr-x",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "UNKNOWN",
+"path": "/",
+"name": "xattr.txt",
+"file_type": "file",
+"size": 99,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+}
+]
+},
+{
+"input": {
+"output": "drwxr-xr-x+  2 user group   4096 Jan 20 10:00 acl_dir\n-rw-r--r--.  1 user group    123 Jan 20 10:00 selinux.txt\n-rw-r--r--   1 user group     5 Jan 20 10:00 plain.txt\n",
+"tool": "nfs",
+"share_name": "export",
+"path": "/sub"
+},
+"output": [
+{
+"share_name": "export",
+"path": "/sub",
+"name": "acl_dir",
+"file_type": "directory",
+"size": 4096,
+"permissions": {
+"raw": "drwxr-xr-x",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "export",
+"path": "/sub",
+"name": "selinux.txt",
+"file_type": "file",
+"size": 123,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "export",
+"path": "/sub",
+"name": "plain.txt",
+"file_type": "file",
+"size": 5,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "user",
+"group": "group"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+}
+]
+},
+{
+"input": {
+"output": "227 Entering Passive Mode (192,0,2,40,200,10).\n150 Here comes the directory listing.\ndrwxr-xr-x    2 ftp      ftp          4096 Jan 20 10:00 pub\n-rw-r--r--    1 ftp      ftp           512 Jan 20 10:00 readme.txt\n-rw-r--r--    1 ftp      ftp          1024 Jan 20 10:00 db backup.sql\n226 Directory send OK.\n",
+"tool": null,
+"share_name": "pub",
+"path": "/"
+},
+"output": [
+{
+"share_name": "pub",
+"path": "/",
+"name": "pub",
+"file_type": "directory",
+"size": 4096,
+"permissions": {
+"raw": "drwxr-xr-x",
+"owner": "ftp",
+"group": "ftp"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "pub",
+"path": "/",
+"name": "readme.txt",
+"file_type": "file",
+"size": 512,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "ftp",
+"group": "ftp"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+},
+{
+"share_name": "pub",
+"path": "/",
+"name": "db backup.sql",
+"file_type": "file",
+"size": 1024,
+"permissions": {
+"raw": "-rw-r--r--",
+"owner": "ftp",
+"group": "ftp"
+},
+"is_readable": true,
+"is_writable": true,
+"is_interesting": true,
+"interest_reason": "database",
+"extra_data": {
+"date": "Jan 20 10:00",
+"hidden": false
+}
+}
+]
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\n[|] Checking for open ports...\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n    Disk                Permissions     Comment\n    ----                -----------     -------\n    IPC$                READ ONLY       Remote IPC\n    test                READ, WRITE\n    Public Docs         WRITE ONLY      Shared docs\n    Secret              NO ACCESS\n    ./IPC$\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\n    ./test\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\n    ./test//sub dir\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\n    ./Public Docs//a/b\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\n    ./test\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\n",
+"tool": "smbmap_files",
+"share_name": "IPC$",
+"path": "/"
+},
+"output": [
+{
+"share_name": "IPC$",
+"path": "/",
+"name": "InitShutdown",
+"file_type": "file",
+"size": 3,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"share_path": "/",
+"date": "Sun Dec 31 19:03:58 1600",
+"hidden": false
+}
+}
+]
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\n[|] Checking for open ports...\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n    Disk                Permissions     Comment\n    ----                -----------     -------\n    IPC$                READ ONLY       Remote IPC\n    test                READ, WRITE\n    Public Docs         WRITE ONLY      Shared docs\n    Secret              NO ACCESS\n    ./IPC$\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\n    ./test\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\n    ./test//sub dir\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\n    ./Public Docs//a/b\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\n    ./test\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\n",
+"tool": "smbmap_files",
+"share_name": "test",
+"path": "/"
+},
+"output": [
+{
+"share_name": "test",
+"path": "/",
+"name": "empty.txt",
+"file_type": "file",
+"size": null,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"share_path": "/",
+"date": "Sun Feb  8 00:28:11 2026",
+"hidden": false
+}
+},
+{
+"share_name": "test",
+"path": "/",
+"name": "passwords.txt",
+"file_type": "file",
+"size": 120,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "password_file",
+"extra_data": {
+"share_path": "/",
+"date": "Sun Feb  8 00:28:11 2026",
+"hidden": false
+}
+},
+{
+"share_name": "test",
+"path": "/",
+"name": "writable.txt",
+"file_type": "file",
+"size": 12,
+"permissions": {
+"raw": "fw--w--w--",
+"owner": "",
+"group": ""
+},
+"is_readable": false,
+"is_writable": true,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"share_path": "/",
+"date": "Sun Feb  8 00:28:11 2026",
+"hidden": false
+}
+},
+{
+"share_name": "test",
+"path": "/",
+"name": ".hidden file.conf",
+"file_type": "file",
+"size": 77,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "config_file",
+"extra_data": {
+"share_path": "/",
+"date": "Sun Feb  8 00:28:11 2026",
+"hidden": true
+}
+},
+{
+"share_name": "test",
+"path": "/",
+"name": "sub dir",
+"file_type": "directory",
+"size": null,
+"permissions": {
+"raw": "dr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"share_path": "/",
+"date": "Sun Feb  8 00:28:11 2026",
+"hidden": false
+}
+},
+{
+"share_name": "test",
+"path": "/",
+"name": "id_rsa",
+"file_type": "file",
+"size": 4096,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "crypto_key",
+"extra_data": {
+"share_path": "/sub dir",
+"date": "Mon Mar  9 10:11:12 2026",
+"hidden": false
+}
+},
+{
+"share_name": "test",
+"path": "/",
+"name": "more.txt",
+"file_type": "file",
+"size": 300,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": false,
+"interest_reason": null,
+"extra_data": {
+"share_path": "/",
+"date": "Mon Mar  9 10:11:12 2026",
+"hidden": false
+}
+}
+]
+},
+{
+"input": {
+"output": "[*] Detected 1 hosts serving SMB\n[|] Checking for open ports...\n[+] IP: 198.51.100.7:445\tName: fs01.corp.local\tStatus: Authenticated\n    Disk                Permissions     Comment\n    ----                -----------     -------\n    IPC$                READ ONLY       Remote IPC\n    test                READ, WRITE\n    Public Docs         WRITE ONLY      Shared docs\n    Secret              NO ACCESS\n    ./IPC$\n    fr--r--r--                3 Sun Dec 31 19:03:58 1600\tInitShutdown\n    ./test\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t.\n    dr--r--r--                0 Sun Feb  8 18:18:02 2026\t..\n    fr--r--r--                0 Sun Feb  8 00:28:11 2026\tempty.txt\n    fr--r--r--              120 Sun Feb  8 00:28:11 2026\tpasswords.txt\n    fw--w--w--               12 Sun Feb  8 00:28:11 2026\twritable.txt\n    fr--r--r--               77 Sun Feb  8 00:28:11 2026\t.hidden file.conf\n    dr--r--r--                0 Sun Feb  8 00:28:11 2026\tsub dir\n    ./test//sub dir\n    fr--r--r--             4096 Mon Mar  9 10:11:12 2026\tid_rsa\n    ./Public Docs//a/b\n    fr--r--r--             1500 Mon Mar  9 10:11:12 2026\tbackup.bak\n    ./test\n    fr--r--r--              300 Mon Mar  9 10:11:12 2026\tmore.txt\n",
+"tool": "smbmap_files",
+"share_name": "Public Docs",
+"path": "/"
+},
+"output": [
+{
+"share_name": "Public Docs",
+"path": "/",
+"name": "backup.bak",
+"file_type": "file",
+"size": 1500,
+"permissions": {
+"raw": "fr--r--r--",
+"owner": "",
+"group": ""
+},
+"is_readable": true,
+"is_writable": false,
+"is_interesting": true,
+"interest_reason": "backup",
+"extra_data": {
+"share_path": "/a/b",
+"date": "Mon Mar  9 10:11:12 2026",
+"hidden": false
+}
+}
+]
+}
+]

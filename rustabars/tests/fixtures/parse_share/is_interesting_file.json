@@ -1,0 +1,389 @@
+[
+{
+"input": {
+"name": "passwords.txt"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "PASSWD"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "my_credentials.xlsx"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "client_secret.json"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "monkey.png"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "app.conf"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "web.config"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "settings.INI"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "x.cfg"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "pom.xml"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "ci.yaml"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "ci.yml"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "old.bak"
+},
+"output": [
+true,
+"backup"
+]
+},
+{
+"input": {
+"name": "site.backup"
+},
+"output": [
+true,
+"backup"
+]
+},
+{
+"input": {
+"name": "file.old"
+},
+"output": [
+true,
+"backup"
+]
+},
+{
+"input": {
+"name": "file.orig"
+},
+"output": [
+true,
+"backup"
+]
+},
+{
+"input": {
+"name": "app.db"
+},
+"output": [
+true,
+"database"
+]
+},
+{
+"input": {
+"name": "data.sqlite"
+},
+"output": [
+true,
+"database"
+]
+},
+{
+"input": {
+"name": "dump.sql"
+},
+"output": [
+true,
+"database"
+]
+},
+{
+"input": {
+"name": "legacy.MDB"
+},
+"output": [
+true,
+"database"
+]
+},
+{
+"input": {
+"name": "id_rsa"
+},
+"output": [
+true,
+"crypto_key"
+]
+},
+{
+"input": {
+"name": "id_dsa.pub"
+},
+"output": [
+true,
+"crypto_key"
+]
+},
+{
+"input": {
+"name": "id_ecdsa"
+},
+"output": [
+true,
+"crypto_key"
+]
+},
+{
+"input": {
+"name": "server.pem"
+},
+"output": [
+true,
+"crypto_key"
+]
+},
+{
+"input": {
+"name": "tls.crt"
+},
+"output": [
+true,
+"crypto_key"
+]
+},
+{
+"input": {
+"name": "ca.cer"
+},
+"output": [
+true,
+"crypto_key"
+]
+},
+{
+"input": {
+"name": "tls.key"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "sam"
+},
+"output": [
+true,
+"windows_secrets"
+]
+},
+{
+"input": {
+"name": "SYSTEM"
+},
+"output": [
+true,
+"windows_secrets"
+]
+},
+{
+"input": {
+"name": "ntds.dit"
+},
+"output": [
+true,
+"windows_secrets"
+]
+},
+{
+"input": {
+"name": "Security"
+},
+"output": [
+true,
+"windows_secrets"
+]
+},
+{
+"input": {
+"name": "system.txt"
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": "sam.bak"
+},
+"output": [
+true,
+"backup"
+]
+},
+{
+"input": {
+"name": "readme.txt"
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": ""
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": "ADMIN$"
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": "NETLOGON"
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": "SYSVOL"
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": "KEYS"
+},
+"output": [
+true,
+"password_file"
+]
+},
+{
+"input": {
+"name": "docs"
+},
+"output": [
+false,
+null
+]
+},
+{
+"input": {
+"name": "C\u00e9line.CONF"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "\u0130.yml"
+},
+"output": [
+true,
+"config_file"
+]
+},
+{
+"input": {
+"name": "STRASSE.xml"
+},
+"output": [
+true,
+"config_file"
+]
+}
+]
