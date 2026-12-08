@@ -1,0 +1,66 @@
+# Rustabars
+
+Bars, the pentest orchestration tool, as one native Rust desktop binary. It needs no Python, no
+Docker and no browser. Single user, local only.
+
+This is a port of the Python/React app in this repository. `PARITY.md` lists every ported feature
+with its test, and every place where behavior intentionally differs (fixes F1-F34 and the design
+deviations).
+
+## Build
+
+Linux only. You need a Rust toolchain (1.97 or newer) and the usual system libraries for an egui
+window (X11 or Wayland, OpenGL).
+
+```sh
+cd rustabars
+cargo build --release
+./target/release/rustabars
+```
+
+SQLite is bundled, so no system SQLite is needed.
+
+## Runtime requirements
+
+- The commands in your checklists (nmap, netexec, smbmap and so on) must be on `PATH`. Rustabars
+  runs them with `sh -c`, in their own process group.
+- SMB file fetch and upload need `smbclient` on `PATH`. The password is passed through a temporary
+  0600 auth file, never on the command line.
+- `ip` (iproute2) is used once, when a project is created, to fill the `attacker-ips` variable.
+
+## Where data lives
+
+| What | Default | Override |
+|---|---|---|
+| Database, evidence, temp files, reports | `~/.local/share/rustabars` (or `$XDG_DATA_HOME/rustabars`) | `RUSTABARS_DATA` |
+| Project folders | `~/Pentests` | `PROJECTS_BASE_PATH` |
+
+The database is `rustabars.db`, in SQLite WAL mode. Rustabars starts with a fresh schema and does
+not open old Bars databases. To bring your templates over, export the library from Bars as JSON and
+use Library > Import in Rustabars. The bundled `*-library.json` files in the repository root import
+directly.
+
+## Templates
+
+Commands use the same `{placeholder}` syntax as Bars, with these differences:
+
+- `{{` and `}}` produce literal braces.
+- `${...}` is left alone, so shell parameter expansion and awk `{print $1}` work.
+- `{N.key}` inside a flow refers to stage N's output (F7).
+- The `{item_id.key}` form is not supported.
+
+## Development
+
+```sh
+cd rustabars
+cargo test
+cargo clippy --all-targets -- -D warnings
+```
+
+`src/lib.rs` and everything it declares are headless and fully testable without a window.
+`src/main.rs` and `src/ui/` are the egui front end. The golden fixtures under `tests/fixtures/`
+were produced by running the unmodified Python functions; the generator scripts are in
+`tests/fixtures/gen/`, and the Python oracle is the `backend/` directory.
+
+Do not run `cargo fmt` over the whole crate: the code uses a wider line width than rustfmt's
+default, and a whole-crate format rewrites every file.
