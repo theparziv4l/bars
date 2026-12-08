@@ -1,0 +1,322 @@
+[
+{
+"input": "",
+"output": "string"
+},
+{
+"input": "0",
+"output": "int"
+},
+{
+"input": "12",
+"output": "int"
+},
+{
+"input": "007",
+"output": "int"
+},
+{
+"input": "1.5",
+"output": "float"
+},
+{
+"input": " 12 ",
+"output": "float"
+},
+{
+"input": "12 ",
+"output": "float"
+},
+{
+"input": "nan",
+"output": "float"
+},
+{
+"input": "NaN",
+"output": "float"
+},
+{
+"input": "-nan",
+"output": "float"
+},
+{
+"input": "inf",
+"output": "float"
+},
+{
+"input": "-inf",
+"output": "float"
+},
+{
+"input": "+Inf",
+"output": "float"
+},
+{
+"input": "infinity",
+"output": "float"
+},
+{
+"input": "-Infinity",
+"output": "float"
+},
+{
+"input": "infinit",
+"output": "string"
+},
+{
+"input": "1_0",
+"output": "float"
+},
+{
+"input": "1__0",
+"output": "string"
+},
+{
+"input": "_1",
+"output": "string"
+},
+{
+"input": "1_",
+"output": "string"
+},
+{
+"input": "1_000.5",
+"output": "float"
+},
+{
+"input": "1._5",
+"output": "string"
+},
+{
+"input": "1.5_",
+"output": "string"
+},
+{
+"input": "1e5",
+"output": "float"
+},
+{
+"input": "1E5",
+"output": "float"
+},
+{
+"input": "1e",
+"output": "string"
+},
+{
+"input": "e5",
+"output": "string"
+},
+{
+"input": "1e+5",
+"output": "float"
+},
+{
+"input": "1e-5",
+"output": "float"
+},
+{
+"input": "1e1_0",
+"output": "float"
+},
+{
+"input": "1e_1",
+"output": "string"
+},
+{
+"input": ".5",
+"output": "float"
+},
+{
+"input": "5.",
+"output": "float"
+},
+{
+"input": ".",
+"output": "string"
+},
+{
+"input": "-.5",
+"output": "float"
+},
+{
+"input": "+.5",
+"output": "float"
+},
+{
+"input": "-",
+"output": "string"
+},
+{
+"input": "+",
+"output": "string"
+},
+{
+"input": "--1",
+"output": "string"
+},
+{
+"input": "1-",
+"output": "string"
+},
+{
+"input": "12abc",
+"output": "string"
+},
+{
+"input": "abc",
+"output": "string"
+},
+{
+"input": "1.5.2",
+"output": "string"
+},
+{
+"input": "0x10",
+"output": "string"
+},
+{
+"input": "1,5",
+"output": "string"
+},
+{
+"input": "\u0661\u0662",
+"output": "int"
+},
+{
+"input": "\u06f1\u06f2",
+"output": "int"
+},
+{
+"input": "\u0661.\u0665",
+"output": "float"
+},
+{
+"input": "\u00b2",
+"output": "int"
+},
+{
+"input": "\u00bd",
+"output": "string"
+},
+{
+"input": "\u2460",
+"output": "int"
+},
+{
+"input": "\u2167",
+"output": "string"
+},
+{
+"input": "\u4e00",
+"output": "string"
+},
+{
+"input": "\uff11\uff12",
+"output": "int"
+},
+{
+"input": "\uff11.\uff15",
+"output": "float"
+},
+{
+"input": "12\n",
+"output": "float"
+},
+{
+"input": "\n12\n",
+"output": "float"
+},
+{
+"input": "\u001c12\u001d",
+"output": "string"
+},
+{
+"input": "1 2",
+"output": "string"
+},
+{
+"input": "\u00a012\u00a0",
+"output": "float"
+},
+{
+"input": "\u200b12",
+"output": "string"
+},
+{
+"input": "1e999",
+"output": "float"
+},
+{
+"input": "-1e999",
+"output": "float"
+},
+{
+"input": "123456789012345678901234567890",
+"output": "int"
+},
+{
+"input": "-3",
+"output": "float"
+},
+{
+"input": "+3",
+"output": "float"
+},
+{
+"input": "true",
+"output": "string"
+},
+{
+"input": "None",
+"output": "string"
+},
+{
+"input": "NaN1",
+"output": "string"
+},
+{
+"input": "in f",
+"output": "string"
+},
+{
+"input": "infin",
+"output": "string"
+},
+{
+"input": "nan_",
+"output": "string"
+},
+{
+"input": "0_0",
+"output": "float"
+},
+{
+"input": "0e0",
+"output": "float"
+},
+{
+"input": "00.00",
+"output": "float"
+},
+{
+"input": "\u0661\u0662\u0663",
+"output": "int"
+},
+{
+"input": "\u0663.\u0665",
+"output": "float"
+},
+{
+"input": "\u00b2\u00b3",
+"output": "int"
+},
+{
+"input": "1\u2028",
+"output": "float"
+},
+{
+"input": "\u30001\u3000",
+"output": "float"
+}
+]
