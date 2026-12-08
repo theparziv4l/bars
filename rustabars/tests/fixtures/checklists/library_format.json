@@ -1,0 +1,33 @@
+{
+  "checklists": {
+    "groups": [
+      {
+        "name": "SMB Checks",
+        "description": "Hand-written library sample",
+        "is_default_import": true,
+        "requires_auth": false,
+        "speed_profile": "fast",
+        "items": [
+          {
+            "name": "List shares",
+            "description": "enumerate",
+            "command_template": "smbclient -L //{target}",
+            "output_regex": {"share": "Disk\\s+(\\S+)"},
+            "variables": {"user": "guest"},
+            "input_definitions": {"target": {"type": "string"}},
+            "storage_policy": {"variable_mapping": {"share": "smb-share"}},
+            "parameter_schema": {"target": {"type": "string"}},
+            "target_filter": {"tags": ["smb"]},
+            "timeout": 300,
+            "alert_patterns": {"critical": ["ADMIN\\$"]},
+            "finding_template": {"title": "Open share", "severity": "medium"},
+            "tags": ["smb", "enum"],
+            "enabled": true
+          }
+        ]
+      }
+    ]
+  },
+  "flows": {"flows": []},
+  "variables": {"variables": []}
+}

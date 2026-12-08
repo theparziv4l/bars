@@ -1,0 +1,32 @@
+{
+  "groups": [
+    {
+      "name": "Web Recon",
+      "description": "Hand-written sample group",
+      "is_default_import": true,
+      "requires_auth": true,
+      "speed_profile": "stealth",
+      "icon": "globe",
+      "color": "blue",
+      "collapsed": true,
+      "items": [
+        {
+          "name": "HTTP headers",
+          "description": null,
+          "command_template": "curl -sI http://{target}",
+          "output_regex": {"server": "Server: (.+)"},
+          "input_definitions": {"target": {"type": "string"}},
+          "storage_policy": {"variable_mapping": {"server": "web-server"}},
+          "parameter_schema": {"target": {"type": "string"}},
+          "timeout": 120,
+          "alert_patterns": {"high": ["X-Powered-By"]},
+          "finding_template": {"title": "Banner leak", "severity": "low"},
+          "tags": ["web"],
+          "enabled": false
+        },
+        {"name": "Robots", "command_template": "curl -s http://{target}/robots.txt"}
+      ]
+    },
+    {"name": "Empty group", "items": []}
+  ]
+}
