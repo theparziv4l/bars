@@ -1,0 +1,94 @@
+//! egui screens. Owned by the orchestrator; each screen file is owned by its UI task.
+//! Every screen exposes `pub struct State` (Default) and
+//! `pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui)`.
+//! Screens reload cached data when `cx.generation` changes (bumped on every bus event).
+
+pub mod ad_domains;
+pub mod bulk_delete;
+pub mod checklists;
+pub mod dashboard;
+pub mod findings;
+pub mod flow_editor;
+pub mod flow_viewer;
+pub mod hosts;
+pub mod library;
+pub mod output;
+pub mod project;
+pub mod reports;
+pub mod search;
+pub mod variables;
+pub mod widgets;
+
+use eframe::egui;
+use rusqlite::Connection;
+use rustabars::db::Paths;
+use rustabars::events::Bus;
+use rustabars::exec::run::Engine;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Nav {
+    Dashboard,
+    Project(i64),
+    Findings(i64),
+    Host(i64),
+    FlowRun(String),
+    Library,
+    FlowEdit(i64),
+    Group(i64),
+    Search,
+    Reports,
+}
+
+pub struct AppCtx {
+    pub conn: Connection,
+    pub paths: Paths,
+    pub rt: tokio::runtime::Handle,
+    pub bus: Bus,
+    pub engine: Arc<Engine>,
+    pub nav: Nav,
+    /// Bumped on every bus event; screens compare it to refresh cached queries.
+    pub generation: u64,
+    /// Live output per execution id, appended from Output events.
+    pub live: HashMap<i64, String>,
+    /// Messages shown to the user (errors, confirmations).
+    pub toasts: Vec<String>,
+}
+
+impl AppCtx {
+    /// Shows a lib error to the user instead of panicking.
+    pub fn report<T>(&mut self, r: anyhow::Result<T>) -> Option<T> {
+        r.map_err(|e| self.toasts.push(format!("{e:#}"))).ok()
+    }
+}
+
+#[derive(Default)]
+pub struct Screens {
+    pub dashboard: dashboard::State,
+    pub project: project::State,
+    pub findings: findings::State,
+    pub hosts: hosts::State,
+    pub flow_viewer: flow_viewer::State,
+    pub library: library::State,
+    pub flow_editor: flow_editor::State,
+    pub checklists: checklists::State,
+    pub search: search::State,
+    pub reports: reports::State,
+}
+
+/// Routes the central panel to the screen for `cx.nav`.
+pub fn show(s: &mut Screens, cx: &mut AppCtx, ui: &mut egui::Ui) {
+    match cx.nav.clone() {
+        Nav::Dashboard => dashboard::show(&mut s.dashboard, cx, ui),
+        Nav::Project(_) => project::show(&mut s.project, cx, ui),
+        Nav::Findings(_) => findings::show(&mut s.findings, cx, ui),
+        Nav::Host(_) => hosts::show(&mut s.hosts, cx, ui),
+        Nav::FlowRun(_) => flow_viewer::show(&mut s.flow_viewer, cx, ui),
+        Nav::Library => library::show(&mut s.library, cx, ui),
+        Nav::FlowEdit(_) => flow_editor::show(&mut s.flow_editor, cx, ui),
+        Nav::Group(_) => checklists::show(&mut s.checklists, cx, ui),
+        Nav::Search => search::show(&mut s.search, cx, ui),
+        Nav::Reports => reports::show(&mut s.reports, cx, ui),
+    }
+}
