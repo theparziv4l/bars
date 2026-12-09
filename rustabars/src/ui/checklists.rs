@@ -626,9 +626,10 @@ fn output_extraction(form: &mut Form, ui: &mut egui::Ui) {
                     });
                 changed |= cmd != is_cmd;
                 let hint = if cmd { "grep ... | cut ..." } else { "Regex pattern..." };
-                let r = ui.add(
-                    egui::TextEdit::singleline(&mut text).font(egui::TextStyle::Monospace).hint_text(hint).desired_width(f32::INFINITY),
-                );
+                // Leave room for the Delete button: an infinite-width field pushed it (and the
+                // whole editor column) past the panel edge.
+                let width = (ui.available_width() - 70.0).max(80.0);
+                let r = ui.add(egui::TextEdit::singleline(&mut text).font(egui::TextStyle::Monospace).hint_text(hint).desired_width(width));
                 changed |= r.changed();
                 if ui.button("Delete").clicked() {
                     remove = Some(key.clone());
