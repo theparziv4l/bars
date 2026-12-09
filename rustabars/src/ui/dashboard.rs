@@ -360,7 +360,11 @@ fn card(ui: &mut egui::Ui, rect: egui::Rect, s: &ProjectSummary) -> Option<CardA
     ui.painter().rect(rect, 8.0, visuals.faint_bg_color, stroke, egui::StrokeKind::Inside);
 
     let mut action = resp.clicked().then_some(CardAction::Open);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(rect.shrink(12.0)), |ui| {
+    // A child Ui, not scope_builder: a scope advances the parent cursor to the content's bottom,
+    // which pulled the next row of cards up over this one.
+    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(12.0)));
+    {
+        let ui = &mut inner;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 let name = RichText::new(&p.name).strong().size(15.0);
@@ -396,7 +400,7 @@ fn card(ui: &mut egui::Ui, rect: egui::Rect, s: &ProjectSummary) -> Option<CardA
             ui.weak(format!("{} hosts", s.host_count));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.weak(">"));
         });
-    });
+    }
     action
 }
 
@@ -636,6 +640,24 @@ mod tests {
         assert_eq!(progress_label(33.3), "33%");
         assert_eq!(progress_label(0.0), "0%");
         assert_eq!(progress_label(99.5), "100%");
+    }
+
+    #[test]
+    fn drawing_a_card_leaves_the_layout_cursor_alone() {
+        // Rows of cards overlapped: the card's inner scope pulled the cursor back up.
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        add_project(&cx, "Acme", "planning");
+        let (ctx, mut st) = (egui::Context::default(), State::default());
+        frame(&ctx, &mut st, &mut cx);
+        frame(&ctx, &mut st, &mut cx);
+        let s = st.projects.remove(0);
+        let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let (row, _) = ui.allocate_exact_size(egui::vec2(400.0, CARD_H), egui::Sense::hover());
+            let before = ui.cursor().top();
+            card(ui, row, &s);
+            assert_eq!(ui.cursor().top(), before, "card() must not move the parent cursor (row {row:?})");
+        });
     }
 
     fn esc_input() -> egui::RawInput {
