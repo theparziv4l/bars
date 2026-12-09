@@ -302,6 +302,8 @@ pub struct State {
     /// Mappings per wire, keyed by (source node id, target node id).
     mappings: HashMap<(usize, usize), Vec<Mapping>>,
     selected_edge: Option<(usize, usize)>,
+    /// Step whose title was clicked last (egui-snarl selects only on Shift+click).
+    focused: Option<NodeId>,
     new_mapping: NewMapping,
     dirty: bool,
     fit: bool,
@@ -340,6 +342,7 @@ impl State {
         self.loaded_generation = cx.generation;
         self.epoch += 1;
         self.selected_edge = None;
+        self.focused = None;
         self.dirty = false;
         self.snarl = Snarl::new();
         self.mappings.clear();
@@ -433,6 +436,9 @@ impl State {
         if self.selected_edge.is_some_and(|k| gone(&k)) {
             self.selected_edge = None;
         }
+        if self.focused.is_some_and(|n| ids.contains(&n)) {
+            self.focused = None;
+        }
         let mut removed = 0;
         for &id in ids {
             if self.snarl.get_node(id).is_some() {
@@ -460,6 +466,7 @@ struct Viewer<'a> {
     mappings: &'a mut HashMap<(usize, usize), Vec<Mapping>>,
     dirty: &'a mut bool,
     fit: &'a mut bool,
+    focused: &'a mut Option<NodeId>,
     canvas: egui::Rect,
 }
 
@@ -472,7 +479,10 @@ impl SnarlViewer<StepNode> for Viewer<'_> {
         ui.set_min_width(NODE_WIDTH - 40.0);
         let n = &snarl[node];
         ui.vertical(|ui| {
-            ui.label(egui::RichText::new(&n.name).strong());
+            let title = ui.add(egui::Label::new(egui::RichText::new(&n.name).strong()).sense(egui::Sense::click()));
+            if title.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Edit this step").clicked() {
+                *self.focused = Some(node);
+            }
             if n.target_mode != TargetMode::Inherit {
                 ui.small(egui::RichText::new(format!("targets: {}", n.target_mode)).color(egui::Color32::from_rgb(168, 130, 255)));
             }
@@ -661,7 +671,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
 
     let before: Vec<(usize, egui::Pos2)> = st.snarl.nodes_pos_ids().map(|(i, p, _)| (i.0, p)).collect();
     let canvas = ui.available_rect_before_wrap();
-    let mut viewer = Viewer { mappings: &mut st.mappings, dirty: &mut st.dirty, fit: &mut st.fit, canvas };
+    let mut viewer = Viewer { mappings: &mut st.mappings, dirty: &mut st.dirty, fit: &mut st.fit, focused: &mut st.focused, canvas };
     SnarlWidget::new().id(snarl_id).style(SnarlStyle::new()).show(&mut st.snarl, &mut viewer, ui);
     let after: Vec<(usize, egui::Pos2)> = st.snarl.nodes_pos_ids().map(|(i, p, _)| (i.0, p)).collect();
     if before != after {
@@ -713,17 +723,29 @@ fn node_title(st: &State, id: NodeId) -> String {
 fn side_panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, selected: &[NodeId]) {
     egui::Panel::right("flow_editor_side").default_size(330.0).show(ui, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
-            if let [one] = selected
-                && let Some(n) = st.snarl.get_node_mut(*one)
+            if let Some(one) = panel_node(selected, st.focused)
+                && let Some(n) = st.snarl.get_node_mut(one)
             {
                 if node_form(ui, n) {
                     st.dirty = true;
                 }
                 ui.separator();
+            } else {
+                ui.weak("Click a step's title to edit it. Shift+click or Shift+drag selects several.");
+                ui.separator();
             }
             connections(st, cx, ui);
         });
     });
+}
+
+/// The step the side form edits: the one snarl selection, else the step whose title was clicked.
+fn panel_node(selected: &[NodeId], focused: Option<NodeId>) -> Option<NodeId> {
+    match selected {
+        [one] => Some(*one),
+        [] => focused,
+        _ => None,
+    }
 }
 
 /// The step properties form. True when something changed.
@@ -917,6 +939,16 @@ fn combo(ui: &mut egui::Ui, id: &str, value: &mut String, options: &[String], pl
 mod tests {
     use super::*;
     use rusqlite::{Connection, params};
+
+    #[test]
+    fn side_panel_edits_the_single_selected_or_the_clicked_step() {
+        // egui-snarl selects only on Shift+click; a plain click on a title focuses the step.
+        let (a, b) = (NodeId(1), NodeId(2));
+        assert_eq!(panel_node(&[a], Some(b)), Some(a), "a snarl selection wins");
+        assert_eq!(panel_node(&[], Some(b)), Some(b), "else the clicked title");
+        assert_eq!(panel_node(&[a, b], Some(b)), None, "several selected: no single form");
+        assert_eq!(panel_node(&[], None), None);
+    }
 
     fn item(c: &Connection, project: Option<i64>, name: &str, command: &str, regex: &str) -> i64 {
         c.execute("INSERT INTO checklist_groups (project_id, name, is_template) VALUES (?1, 'G', ?2)", params![project, project.is_none()]).unwrap();
@@ -1224,7 +1256,7 @@ mod tests {
         for _ in 0..4 {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 let canvas = ui.available_rect_before_wrap();
-                let mut viewer = Viewer { mappings: &mut st.mappings, dirty: &mut st.dirty, fit: &mut st.fit, canvas };
+                let mut viewer = Viewer { mappings: &mut st.mappings, dirty: &mut st.dirty, fit: &mut st.fit, focused: &mut st.focused, canvas };
                 SnarlWidget::new().id(egui::Id::unique(SNARL_ID)).show(&mut st.snarl, &mut viewer, ui);
                 form_changed |= node_form(ui, &mut node("x"));
             });
