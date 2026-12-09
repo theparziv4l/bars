@@ -428,7 +428,8 @@ fn card_grid(ui: &mut egui::Ui, salt: &str, n: usize, mut card: impl FnMut(&mut 
     let width = ((avail - gap * (cols - 1) as f32) / cols as f32 - 28.0).max(200.0);
     egui::Grid::new(("library_cards", salt)).spacing([gap, gap]).show(ui, |ui| {
         for i in 0..n {
-            card(ui, i, width);
+            // Grid cells lay out left to right; a card stacks its rows top to bottom.
+            ui.vertical(|ui| card(ui, i, width));
             if (i + 1) % cols == 0 {
                 ui.end_row();
             }

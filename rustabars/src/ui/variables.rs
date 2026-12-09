@@ -15,6 +15,7 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 const ROW_HEIGHT: f32 = 56.0;
+const SHORT_ROW_HEIGHT: f32 = 30.0;
 const EDIT_ROW_HEIGHT: f32 = 150.0;
 const ACCENT: Color32 = Color32::from_rgb(129, 140, 248);
 const PURPLE: Color32 = Color32::from_rgb(192, 132, 252);
@@ -287,15 +288,22 @@ fn table(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
     let mut action = None;
     let heights: Vec<f32> = visible
         .iter()
-        .map(|&i| if editing.as_ref().is_some_and(|e| e.id == vars[i].id) { EDIT_ROW_HEIGHT } else { ROW_HEIGHT })
+        .map(|&i| {
+            if editing.as_ref().is_some_and(|e| e.id == vars[i].id) {
+                EDIT_ROW_HEIGHT
+            } else {
+                row_height(&value_text(&vars[i].value))
+            }
+        })
         .collect();
 
     ui.push_id(("project-vars", project_id), |ui| {
+        let height = ui.available_height();
         let mut t = TableBuilder::new(ui)
             .striped(true)
             .vscroll(true)
             .min_scrolled_height(80.0)
-            .max_scroll_height(520.0)
+            .max_scroll_height(height)
             .column(Column::initial(170.0).at_least(60.0).clip(true));
         if show_scope {
             t = t.column(Column::initial(130.0).at_least(60.0).clip(true));
@@ -554,6 +562,12 @@ fn import_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, project_id
     } else if close {
         st.import = None;
     }
+}
+
+/// One-line values get a compact row; long or multi-line ones get room for a scrollable cell.
+/// ponytail: length heuristic, not measured text width; measure with the column width if rows look off.
+fn row_height(value: &str) -> f32 {
+    if value.contains('\n') || value.chars().count() > 90 { ROW_HEIGHT } else { SHORT_ROW_HEIGHT }
 }
 
 #[cfg(test)]

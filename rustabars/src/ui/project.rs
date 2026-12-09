@@ -1108,7 +1108,8 @@ fn flows_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Con
         }
         ui.horizontal_wrapped(|ui| {
             for f in &data.flows {
-                flow_card(ui, f, &mut nav, &mut delete, &mut run);
+                // A wrapped row lays out left to right; a card stacks its rows top to bottom.
+                ui.vertical(|ui| flow_card(ui, f, &mut nav, &mut delete, &mut run));
             }
         });
     });
