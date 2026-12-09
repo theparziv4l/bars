@@ -200,6 +200,26 @@ enum Mode {
     Folder,
 }
 
+/// `YYYY-MM-DD` (UTC) of a Unix timestamp (days-to-civil algorithm).
+pub fn civil_date(unix_secs: u64) -> String {
+    let z = (unix_secs / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// Today's date, `YYYY-MM-DD` (UTC).
+pub fn today_utc() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    civil_date(secs)
+}
+
 /// Outcome of a [`FilePicker`]: drop the picker on either variant.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PickResult {
@@ -442,6 +462,8 @@ impl FilePicker {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn remount_needs_a_gap_of_frames() {
         assert!(!remounted(None, 10));
@@ -455,7 +477,14 @@ mod tests {
         assert_eq!(short_time("bad"), "bad");
     }
 
-    use super::*;
+    #[test]
+    fn civil_date_known_days() {
+        assert_eq!(civil_date(0), "1970-01-01");
+        assert_eq!(civil_date(951_782_400), "2000-02-29");
+        assert_eq!(civil_date(1_704_067_199), "2023-12-31");
+        assert_eq!(civil_date(1_704_067_200), "2024-01-01");
+        assert_eq!(civil_date(1_796_688_000), "2026-12-08");
+    }
 
     fn p(s: &str) -> PathBuf {
         PathBuf::from(s)
