@@ -10,6 +10,7 @@ pub mod files;
 pub mod hosts;
 pub mod library;
 pub mod model;
+pub mod project_io;
 pub mod project_setup;
 pub mod projects;
 pub mod pycompat;
