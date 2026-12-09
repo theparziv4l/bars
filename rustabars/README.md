@@ -32,12 +32,29 @@ SQLite is bundled, so no system SQLite is needed.
 
 | What | Default | Override |
 |---|---|---|
-| Database, evidence, temp files, reports | `~/.local/share/rustabars` (or `$XDG_DATA_HOME/rustabars`) | `RUSTABARS_DATA` |
+| Database and temp files | `~/.local/share/rustabars` (or `$XDG_DATA_HOME/rustabars`) | `RUSTABARS_DATA` |
 | Project folders | `~/Pentests` | `PROJECTS_BASE_PATH` |
 
 The database is `rustabars.db`, in SQLite WAL mode. Rustabars starts with a fresh schema and does
 not open old Bars databases. To bring your templates over, export the library from Bars as JSON and
 use Library > Import in Rustabars. The bundled files in `library/` import directly.
+
+## Project export and import
+
+Dashboard > a project's **Export** writes one `<project>_<date>.rustabars.json` file: the project,
+its AD domains and variables, hosts with services, shares and file listings, checklists, flows,
+flow runs, and every run with its command, full output and parsed results. Downloaded file
+contents are not included, and the file holds no absolute paths. It does hold credentials from
+variables and command output, so it is written readable only by you; treat it like loot.
+
+**Import Project** on the Dashboard always creates a new project (a taken name gets
+" (imported)"). Ids are renumbered, runs that were still in flight come back cancelled, and nothing
+is executed. A file in an unknown format or version, or one with broken references, is refused and
+leaves nothing behind.
+
+Findings, reports and alerts were removed (user decision, 2026-12-09). A database from an earlier
+build is upgraded in place on first start; old `storage/evidence` and `reports` folders in the data
+directory are no longer used and can be deleted.
 
 ## Templates
 

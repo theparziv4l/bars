@@ -617,6 +617,21 @@ A row with no passing test is `todo`, no matter how much code exists.
 
 ---
 
+## 19. Project export and import (new, user request 2026-12-09)
+
+No Python equivalent; added after the port. Status rules as above.
+
+| feature | Python source | Rust location | parity test | status |
+|---|---|---|---|---|
+| Export one project as one JSON file (`format` rustabars-project, `version` 1): project, AD domains, variables, live hosts with services, shares and file listings, checklists, flows, flow runs, runs with full output and parsed results; consistent read snapshot | n/a (new) | src/project_io.rs | `tests/project_io.rs::export_has_documented_shape_and_only_live_rows`, `tests/project_io.rs::export_inside_an_open_transaction_and_afterwards_autocommit` | done |
+| Export holds no absolute paths (project folder, downloaded file paths) and no downloaded file contents; file written 0600 | n/a (new) | src/project_io.rs | `tests/project_io.rs::export_does_not_leak_the_project_folder`, `tests/project_io.rs::export_does_not_leak_download_paths`, `tests/project_io.rs::export_file_is_private` | done |
+| Import always creates a new project, name clash gets " (imported)", " (imported 2)" ...; fresh ids; same file imports twice | n/a (new) | src/project_io.rs | `tests/project_io.rs::import_twice_succeeds_with_suffix`, `tests/project_io.rs::roundtrip_export_import_export_is_stable` | done |
+| Import remaps every reference to rows it created (FKs, flow-run uuids, batch parent ids, domain parents in any file order); project_id always forced, imported groups/flows never become library templates or default imports | n/a (new) | src/project_io.rs | `tests/project_io.rs::import_remaps_references`, `tests/project_io.rs::rows_without_project_id_cannot_plant_library_templates`, `tests/project_io.rs::project_id_is_forced_even_when_the_file_names_another_project`, `tests/project_io.rs::three_level_domain_chain_keeps_links_whatever_the_file_order`, `tests/project_io.rs::execution_chain_keeps_links_whatever_the_file_order` | done |
+| Import refuses unknown format/version, garbage, parent cycles and variables whose host/domain is missing; one transaction, nothing left behind on failure | n/a (new) | src/project_io.rs | `tests/project_io.rs::bad_format_or_version_is_refused_and_leaves_nothing`, `tests/project_io.rs::import_file_rejects_garbage`, `tests/project_io.rs::parent_cycles_are_refused`, `tests/project_io.rs::unresolved_variable_scope_refuses_the_import`, `tests/project_io.rs::failure_midway_rolls_back_and_leaves_no_folder` | done |
+| Import: in-flight runs come back cancelled; nothing executes; unknown columns ignored, missing columns default; works across schema v1/v2; linear time | n/a (new) | src/project_io.rs | `tests/project_io.rs::running_runs_become_cancelled`, `tests/project_io.rs::unknown_columns_are_ignored_and_missing_ones_default`, `tests/project_io.rs::works_on_v1_schema_and_files_cross_schemas`, `tests/project_io.rs::long_reversed_dependency_chain_imports_fast` | done |
+| Dashboard: Export button per project card (save picker, `<project>_<date>.rustabars.json`), Import Project button in the header; work off the UI thread, toasts, list reloads | n/a (new) | src/ui/dashboard.rs | `ui::dashboard::tests::export_button_opens_a_save_picker`, `ui::dashboard::tests::import_button_opens_an_open_picker`, `ui::dashboard::tests::export_job_writes_a_private_file_and_toasts`, `ui::dashboard::tests::import_job_creates_a_project_and_reloads_the_list`, `ui::dashboard::tests::import_of_a_bad_file_shows_an_error_and_creates_nothing` | done |
+| Schema v2: findings, evidence and executions.alerts_triggered removed; v1 databases upgrade in place | n/a (new) | src/db.rs, src/schema.sql | `tests/foundation.rs::upgrade_v1_drops_findings_and_alerts`, `tests/foundation.rs::fresh_db_is_v2` | done |
+
 ## Python tests to port
 
 Test files are under `backend/tests/`. "port" means a Rust test must exist with the stated name (the row it supports is in the sections above). "skip" means web/auth/sync/concurrency plumbing with no Rust equivalent.
