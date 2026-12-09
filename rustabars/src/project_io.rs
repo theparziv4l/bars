@@ -115,7 +115,33 @@ fn read_rows(c: &Connection, table: &str, filter: &str, project_id: i64) -> Resu
 /// The live rows of a project as a document (see the module comment). Fails when the project
 /// does not exist or is deleted.
 pub fn export(c: &Connection, project_id: i64) -> Result<Value> {
-    let project = read_rows(c, "projects", "id = ?1 AND deleted_at IS NULL", project_id)?.into_iter().next().context("Project not found")?;
+    // One read transaction, so a run finishing mid-export cannot leave rows without their parents.
+    // A caller's own transaction is left as it is. This one only reads: always end it.
+    let own = c.is_autocommit();
+    if own {
+        c.execute_batch("BEGIN")?;
+    }
+    let doc = export_rows(c, project_id);
+    if own {
+        let _ = c.execute_batch("ROLLBACK");
+    }
+    doc
+}
+
+/// The folder path is the exporter's own (it names their home directory); import builds its own.
+fn strip_project_path(project: &mut Value) {
+    let Some(text) = project["extra_data"].as_str() else { return };
+    if let Ok(Value::Object(mut extra)) = serde_json::from_str::<Value>(text)
+        && extra.remove("project_path").is_some()
+    {
+        project["extra_data"] = json!(Value::Object(extra).to_string());
+    }
+}
+
+fn export_rows(c: &Connection, project_id: i64) -> Result<Value> {
+    let mut project =
+        read_rows(c, "projects", "id = ?1 AND deleted_at IS NULL", project_id)?.into_iter().next().context("Project not found")?;
+    strip_project_path(&mut project);
     let exported_at: String = c.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now')", [], |r| r.get(0))?;
     let mut doc = Map::new();
     doc.insert("format".into(), json!(FORMAT));
@@ -239,13 +265,20 @@ impl Ctx<'_> {
             values.push(Sql::Text(id.into()));
         }
         for col in cols.iter().filter(|c| c.name != "id") {
-            let Some(raw) = row.get(&col.name) else { continue };
+            // Whatever the file says, a row belongs to the new project, and a reference is a row
+            // this import created or NULL: a missing key must never fall back to a column default
+            // (NULL project_id means library template).
+            let raw = row.get(&col.name);
             let v = if col.name == "project_id" {
                 json!(self.pid)
             } else if let Some(target) = fk_target(&col.name) {
-                self.remap(target, col, raw)?
-            } else {
+                self.remap(target, col, raw.unwrap_or(&Value::Null))?
+            } else if matches!((table, col.name.as_str()), ("checklist_groups" | "flows", "is_template" | "is_default_import")) {
+                json!(0) // imported rows are never library templates
+            } else if let Some(raw) = raw {
                 raw.clone()
+            } else {
+                continue;
             };
             if v.is_null() && col.notnull {
                 continue; // the column default applies
@@ -329,12 +362,12 @@ fn unique_name(c: &Connection, name: &str) -> Result<String> {
     Ok(candidate)
 }
 
-/// Old keys of rows of the same table that must be inserted first.
-fn same_table_deps(table: &str, row: &Map<String, Value>) -> Vec<String> {
+/// Old key of the row of the same table that must be inserted first, if any.
+fn same_table_dep(table: &str, row: &Map<String, Value>) -> Option<String> {
     match table {
-        "ad_domains" => row.get("parent_domain_id").and_then(key_of).into_iter().collect(),
-        "executions" => parent_execution(row).and_then(|v| key_of(&v)).into_iter().collect(),
-        _ => Vec::new(),
+        "ad_domains" => row.get("parent_domain_id").and_then(key_of),
+        "executions" => parent_execution(row).and_then(|v| key_of(&v)),
+        _ => None,
     }
 }
 
@@ -384,6 +417,16 @@ fn prepare(cx: &Ctx, table: &str, row: &mut Map<String, Value>) -> Result<Option
             }
             Ok(None)
         }
+        "project_variables" => {
+            // A variable scoped to a host or domain the file lacks would become a global one.
+            for col in ["host_id", "ad_domain_id"] {
+                if row.get(col).is_some_and(|v| !v.is_null() && cx.mapped(fk_target(col).unwrap_or_default(), v).is_none()) {
+                    let key = row.get("key").and_then(Value::as_str).unwrap_or("?");
+                    bail!("variable {key:?} is scoped to a {col} that is not in the file");
+                }
+            }
+            Ok(None)
+        }
         "discovered_files" => {
             // File contents are not in the export.
             row.insert("local_path".into(), Value::Null);
@@ -394,38 +437,53 @@ fn prepare(cx: &Ctx, table: &str, row: &mut Map<String, Value>) -> Result<Option
     }
 }
 
-/// True while a row this one depends on has not been inserted yet.
-fn blocked(table: &str, key: &str, row: &Map<String, Value>, waiting: &HashSet<String>) -> bool {
-    same_table_deps(table, row).iter().any(|d| d != key && waiting.contains(d))
-}
-
 fn import_table(cx: &mut Ctx, table: &'static str, rows: &[Value]) -> Result<()> {
     let cols = columns(cx.c, table)?;
-    let mut pending = Vec::new();
+    let mut keyed = Vec::new();
     for v in rows {
         let row = v.as_object().with_context(|| format!("{table} holds a row that is not an object"))?;
         let key = row.get("id").and_then(key_of).with_context(|| format!("{table} row without an id"))?;
-        pending.push((key, row));
+        keyed.push((key, row));
     }
-    let mut waiting: HashSet<String> = pending.iter().map(|(k, _)| k.clone()).collect();
-    while !pending.is_empty() {
-        // Rows go in file order; one whose dependency is still to come is held back for the next
-        // pass. A pass that inserts nothing is a cycle: the lot goes in, and its unresolved
-        // references follow the NULL / dropped rules.
-        let cycle = pending.iter().all(|(k, r)| blocked(table, k, r, &waiting));
-        let mut rest = Vec::new();
-        for (key, row) in pending {
-            if !cycle && blocked(table, &key, row, &waiting) {
-                rest.push((key, row));
-                continue;
-            }
-            let mut row = row.clone();
-            let id = prepare(cx, table, &mut row)?;
-            let new = cx.insert(table, &cols, &row, id.as_deref())?;
-            cx.maps.entry(table).or_default().insert(key.clone(), new);
-            waiting.remove(&key);
-        }
-        pending = rest;
+    for i in insert_order(table, &keyed) {
+        let (key, row) = &keyed[i];
+        let mut row = (*row).clone();
+        let id = prepare(cx, table, &mut row)?;
+        let new = cx.insert(table, &cols, &row, id.as_deref())?;
+        cx.maps.entry(table).or_default().insert(key.clone(), new);
     }
     Ok(())
+}
+
+/// Indexes of `rows` in insert order: file order, except that a row whose same-table dependency
+/// comes later in the file goes right after that dependency. Linear in the number of rows. Rows
+/// caught in a cycle go last, in file order (their unresolved references then become NULL or are
+/// dropped).
+fn insert_order(table: &str, rows: &[(String, &Map<String, Value>)]) -> Vec<usize> {
+    let index: HashMap<&str, usize> = rows.iter().enumerate().map(|(i, (k, _))| (k.as_str(), i)).collect();
+    let mut after: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut deferred = HashSet::new();
+    for (i, (_, row)) in rows.iter().enumerate() {
+        let dep = same_table_dep(table, row).and_then(|d| index.get(d.as_str()).copied());
+        if let Some(dep) = dep.filter(|&d| d > i) {
+            after.entry(dep).or_default().push(i);
+            deferred.insert(i);
+        }
+    }
+    let mut order = Vec::with_capacity(rows.len());
+    let mut done = vec![false; rows.len()];
+    for start in (0..rows.len()).filter(|i| !deferred.contains(i)) {
+        let mut stack = vec![start];
+        while let Some(i) = stack.pop() {
+            if std::mem::replace(&mut done[i], true) {
+                continue;
+            }
+            order.push(i);
+            if let Some(children) = after.get(&i) {
+                stack.extend(children.iter().rev());
+            }
+        }
+    }
+    order.extend((0..rows.len()).filter(|&i| !done[i]));
+    order
 }

@@ -434,18 +434,186 @@ fn child_domain_listed_before_its_parent_still_links() {
     assert_eq!(linked, 1);
 }
 
+/// A database still at schema v1 (findings, evidence, `alerts_triggered`).
+fn v1_db() -> Connection {
+    let c = Connection::open_in_memory().unwrap();
+    c.pragma_update(None, "foreign_keys", "ON").unwrap();
+    c.execute_batch(include_str!("fixtures/schema_v1.sql")).unwrap();
+    c
+}
+
 #[test]
-fn works_without_findings_tables_and_alerts_column() {
-    let (mut c, paths, pid) = setup();
-    c.execute_batch("DROP TABLE evidence; DROP TABLE findings; ALTER TABLE executions DROP COLUMN alerts_triggered;").unwrap();
-    let doc = project_io::export(&c, pid).unwrap();
+fn works_on_v1_schema_and_files_cross_schemas() {
+    let c1 = v1_db();
+    let pid = build(&c1);
+    c1.execute("UPDATE executions SET alerts_triggered = '[1]'", []).unwrap();
+    let doc = project_io::export(&c1, pid).unwrap();
     assert!(!doc.to_string().contains("alerts_triggered"));
-    let new = project_io::import(&mut c, &paths, &doc).unwrap();
-    assert_ne!(new, pid);
-    // A file from the old schema still loads: the extra column is ignored.
+    let mut c1 = c1;
+    let paths = Paths::under(&tmp("pio-v1"));
+    project_io::import(&mut c1, &paths, &doc).unwrap();
+    // A v1 file (with the extra column) loads into the current schema, and the reverse.
     let mut old = doc.clone();
     old["executions"].as_array_mut().unwrap()[0]["alerts_triggered"] = json!("[]");
-    project_io::import(&mut c, &paths, &old).unwrap();
+    let mut c2 = db();
+    project_io::import(&mut c2, &paths, &old).unwrap();
+    let id = project_io::import(&mut c2, &paths, &doc).unwrap();
+    let back = project_io::export(&c2, id).unwrap();
+    assert_eq!(back["executions"].as_array().unwrap().len(), 6);
+    assert!(!back.to_string().contains("alerts_triggered"));
+    project_io::import(&mut c1, &paths, &back).unwrap();
+}
+
+/// A file whose group and flow rows have no `project_id` and claim to be default templates.
+fn planted(doc: &mut Value) {
+    for t in ["checklist_groups", "flows"] {
+        for row in doc[t].as_array_mut().unwrap() {
+            let row = row.as_object_mut().unwrap();
+            row.remove("project_id");
+            row.insert("is_template".into(), json!(1));
+            row.insert("is_default_import".into(), json!(1));
+        }
+    }
+}
+
+fn library_rows(c: &Connection) -> (i64, i64, i64) {
+    let n = |sql: &str| -> i64 { c.query_row(sql, [], |r| r.get(0)).unwrap() };
+    (
+        n("SELECT COUNT(*) FROM checklist_groups WHERE project_id IS NULL"),
+        n("SELECT COUNT(*) FROM flows WHERE project_id IS NULL"),
+        n("SELECT COUNT(*) FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id WHERE g.project_id IS NULL"),
+    )
+}
+
+#[test]
+fn rows_without_project_id_cannot_plant_library_templates() {
+    use rustabars::model::ProjectStatus;
+    use rustabars::projects::NewProject;
+    let (mut c, paths, pid) = setup();
+    let mut doc = project_io::export(&c, pid).unwrap();
+    planted(&mut doc);
+    let before = library_rows(&c);
+    let new = project_io::import(&mut c, &paths, &doc).unwrap();
+    assert_eq!(library_rows(&c), before, "import added library rows");
+    // The planted rows belong to the new project and are not templates.
+    let own: i64 = c
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM checklist_groups WHERE project_id = ?1 AND is_template = 0 AND is_default_import = 0)
+                  + (SELECT COUNT(*) FROM flows WHERE project_id = ?1 AND is_template = 0 AND is_default_import = 0)",
+            [new],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(own, 2);
+    // A project created later gets nothing from the file.
+    let other = rustabars::project_setup::create_project(
+        &mut c,
+        &paths,
+        &NewProject { name: "Other".into(), description: None, scope: Value::Null, status: ProjectStatus::Planning },
+        &[],
+    )
+    .unwrap();
+    let got: i64 = c.query_row("SELECT COUNT(*) FROM checklist_groups WHERE project_id = ?1 AND name = 'Recon'", [other], |r| r.get(0)).unwrap();
+    assert_eq!(got, 0);
+    let got: i64 = c.query_row("SELECT COUNT(*) FROM flows WHERE project_id = ?1 AND name = 'Sweep'", [other], |r| r.get(0)).unwrap();
+    assert_eq!(got, 0);
+}
+
+#[test]
+fn project_id_is_forced_even_when_the_file_names_another_project() {
+    let (mut c, paths, pid) = setup();
+    let other = seed_project(&c, "Victim");
+    let mut doc = project_io::export(&c, pid).unwrap();
+    for t in ["ad_domains", "hosts", "checklist_groups", "flows", "project_variables"] {
+        for row in doc[t].as_array_mut().unwrap() {
+            row["project_id"] = json!(other);
+        }
+    }
+    let new = project_io::import(&mut c, &paths, &doc).unwrap();
+    let on_victim: i64 = c
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM hosts WHERE project_id = ?1) + (SELECT COUNT(*) FROM checklist_groups WHERE project_id = ?1)
+                  + (SELECT COUNT(*) FROM flows WHERE project_id = ?1) + (SELECT COUNT(*) FROM project_variables WHERE project_id = ?1)
+                  + (SELECT COUNT(*) FROM ad_domains WHERE project_id = ?1)",
+            [other],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(on_victim, 0);
+    let hosts: i64 = c.query_row("SELECT COUNT(*) FROM hosts WHERE project_id = ?1", [new], |r| r.get(0)).unwrap();
+    assert_eq!(hosts, 2);
+}
+
+#[test]
+fn export_does_not_leak_the_project_folder() {
+    let (c, _, pid) = setup();
+    c.execute("UPDATE projects SET extra_data = ?1", [r#"{"project_path": "/home/someone/Pentests/Alpha", "note": "kept"}"#]).unwrap();
+    let doc = project_io::export(&c, pid).unwrap();
+    assert!(!doc.to_string().contains("/home/someone"), "{doc}");
+    assert!(doc["project"]["extra_data"].as_str().unwrap().contains("kept"));
+}
+
+#[test]
+fn unresolved_variable_scope_refuses_the_import() {
+    let (mut c, paths, pid) = setup();
+    let before = project_count(&c);
+    for (col, key) in [("host_id", "user"), ("ad_domain_id", "dc")] {
+        let mut doc = project_io::export(&c, pid).unwrap();
+        for row in doc["project_variables"].as_array_mut().unwrap() {
+            if row["key"] == key {
+                row[col] = json!(987654);
+            }
+        }
+        let e = project_io::import(&mut c, &paths, &doc).unwrap_err();
+        assert!(format!("{e:#}").contains(key), "{e:#}");
+    }
+    assert_eq!(project_count(&c), before);
+}
+
+#[test]
+fn export_inside_an_open_transaction_and_afterwards_autocommit() {
+    let (c, _, pid) = setup();
+    project_io::export(&c, pid).unwrap();
+    assert!(c.is_autocommit());
+    c.execute_batch("BEGIN").unwrap();
+    project_io::export(&c, pid).unwrap();
+    assert!(!c.is_autocommit(), "caller's transaction is left alone");
+    c.execute_batch("ROLLBACK").unwrap();
+    assert!(project_io::export(&c, 9999).is_err());
+    assert!(c.is_autocommit(), "a failed export ends its own transaction");
+}
+
+#[test]
+fn long_reversed_dependency_chain_imports_fast() {
+    let (mut c, paths, pid) = setup();
+    let mut doc = project_io::export(&c, pid).unwrap();
+    let template = doc["executions"][0].clone();
+    let n = 3000;
+    let mut chain: Vec<Value> = (1..=n)
+        .map(|i| {
+            let mut e = template.clone();
+            e["id"] = json!(i);
+            e["variables_used"] = json!(if i == 1 { "{}".to_string() } else { json!({"parent_execution_id": i - 1}).to_string() });
+            e["flow_execution_id"] = Value::Null;
+            e
+        })
+        .collect();
+    chain.reverse();
+    doc["executions"] = json!(chain);
+    doc["execution_outputs"] = json!([]);
+    doc["discovered_files"] = json!([]);
+    let t = std::time::Instant::now();
+    let new = project_io::import(&mut c, &paths, &doc).unwrap();
+    assert!(t.elapsed().as_secs_f64() < 2.0, "took {:?}", t.elapsed());
+    let linked: i64 = c
+        .query_row(
+            "SELECT COUNT(*) FROM executions e JOIN executions p ON p.id = json_extract(e.variables_used, '$.parent_execution_id')
+             WHERE e.item_id IN (SELECT i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id WHERE g.project_id = ?1)",
+            [new],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(linked, n - 1);
 }
 
 #[test]
