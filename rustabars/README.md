@@ -44,16 +44,17 @@ use Library > Import in Rustabars. The bundled files in `library/` import direct
 Dashboard > a project's **Export** writes one `<project>_<date>.rustabars.json` file: the project,
 its AD domains and variables, hosts with services, shares and file listings, checklists, flows,
 flow runs, and every run with its command, full output and parsed results. Downloaded file
-contents are not included, and the file holds no absolute paths. It does hold credentials from
-variables and command output, so it is written readable only by you; treat it like loot.
+contents are not included, and the project folder and download paths are left out (stored
+commands can still name temp files under your data folder). It holds credentials from variables
+and command output, so it is written readable only by you; treat it like loot.
 
 **Import Project** on the Dashboard always creates a new project (a taken name gets
 " (imported)"). Ids are renumbered, runs that were still in flight come back cancelled, and nothing
-is executed. A file in an unknown format or version, or one with broken references, is refused and
-leaves nothing behind.
+is executed. A file in an unknown format or version, or one whose required references are broken, is
+refused and leaves nothing behind; optional references that cannot be resolved are cleared.
 
 Findings, reports and alerts were removed (user decision, 2026-12-09). A database from an earlier
-build is upgraded in place on first start; old `storage/evidence` and `reports` folders in the data
+build is upgraded in place on first start (older builds cannot open it afterwards); old `storage/evidence` and `reports` folders in the data
 directory are no longer used and can be deleted.
 
 ## Templates
