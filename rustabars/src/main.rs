@@ -2,6 +2,7 @@ mod ui;
 
 use eframe::egui;
 use rustabars::{db, events, exec};
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 use ui::shell::{Incoming, Shell};
@@ -34,7 +35,25 @@ impl eframe::App for App {
     }
 }
 
+/// `--old-version-db <path>` (or `--old-version-db=<path>`): the only command-line option.
+fn old_db_arg() -> anyhow::Result<Option<PathBuf>> {
+    let mut args = std::env::args_os().skip(1);
+    let mut found = None;
+    while let Some(a) = args.next() {
+        if a == "--old-version-db" {
+            let p = args.next().ok_or_else(|| anyhow::anyhow!("--old-version-db needs a path"))?;
+            found = Some(PathBuf::from(p));
+        } else if let Some(p) = a.to_str().and_then(|s| s.strip_prefix("--old-version-db=")) {
+            found = Some(PathBuf::from(p));
+        } else {
+            anyhow::bail!("unknown argument {a:?}\nusage: rustabars [--old-version-db <old Bars database>]");
+        }
+    }
+    Ok(found)
+}
+
 fn main() -> anyhow::Result<()> {
+    let old_db = old_db_arg()?;
     let paths = db::Paths::from_env();
     // Python only logged a failure to create the projects folder; the data dir must exist.
     if let Err(e) = paths.ensure() {
@@ -42,6 +61,13 @@ fn main() -> anyhow::Result<()> {
     }
     std::fs::create_dir_all(&paths.data)?;
     let conn = db::open(&paths.db_file())?;
+    if let Some(old) = old_db {
+        let report = rustabars::legacy::import(&conn, &old)?;
+        eprintln!("imported {} into {}", old.display(), paths.db_file().display());
+        for r in report.iter().filter(|r| r.copied + r.skipped > 0) {
+            eprintln!("  {:<18} {:>7} copied {:>5} skipped", r.table, r.copied, r.skipped);
+        }
+    }
     exec::run::startup_sweep(&conn)?;
     // A crash can leave an SMB password file behind.
     rustabars::files::sweep_stale_authfiles(&paths.tmp_dir());

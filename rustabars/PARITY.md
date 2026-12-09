@@ -636,6 +636,16 @@ No Python equivalent; added after the port. Status rules as above.
 | Imported runs' stored variables point at the new flow, project and parent run | n/a (new) | src/project_io.rs | `tests/project_io.rs::imported_variables_used_points_at_the_new_flow_and_project` | done |
 | A database created by a newer build is refused instead of opened | n/a (new) | src/db.rs | `db::tests::a_database_from_a_newer_build_is_refused` | done |
 
+## 20. Starting from an old Bars database (new, user request 2026-12-09)
+
+No Python equivalent; added after the port. Status rules as above.
+
+| feature | Python source | Rust location | parity test | status |
+|---|---|---|---|---|
+| `--old-version-db <path>` copies an old Bars database (opened read-only, left unchanged) into an empty Rustabars database before the app starts, keeping ids; only shared tables and columns; users, project members, checklist claims, findings, evidence and sync tables (sync_events, sync_cursors, sync_peers) left behind; enum names lower-cased, timestamps to millisecond UTC, NULL in a required column gets the default; search indexes filled | n/a (new) | src/legacy.rs, src/main.rs | `tests/legacy.rs::copies_the_needed_tables_and_leaves_sync_and_auth_behind`, `tests/legacy.rs::opens_paths_with_uri_characters` | done |
+| Rows Rustabars cannot hold are skipped and counted: soft-deleted groups/items/variables, a second live host with the same IP (its services, runs and variables move to the first); references to skipped rows follow the schema's ON DELETE rule | n/a (new) | src/legacy.rs | `tests/legacy.rs::copies_the_needed_tables_and_leaves_sync_and_auth_behind` | done |
+| Refused, with nothing copied, when the Rustabars database already has data, the file is missing (not created) or is not a Bars database | n/a (new) | src/legacy.rs | `tests/legacy.rs::refuses_a_database_that_already_has_data`, `tests/legacy.rs::refuses_a_missing_file_without_creating_it`, `tests/legacy.rs::refuses_a_file_that_is_not_a_bars_database` | done |
+
 ## Python tests to port
 
 Test files are under `backend/tests/`. "port" means a Rust test must exist with the stated name (the row it supports is in the sections above). "skip" means web/auth/sync/concurrency plumbing with no Rust equivalent.

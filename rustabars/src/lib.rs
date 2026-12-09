@@ -8,6 +8,7 @@ pub mod discovery;
 pub mod events;
 pub mod files;
 pub mod hosts;
+pub mod legacy;
 pub mod library;
 pub mod model;
 pub mod project_io;

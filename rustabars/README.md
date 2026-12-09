@@ -35,9 +35,27 @@ SQLite is bundled, so no system SQLite is needed.
 | Database and temp files | `~/.local/share/rustabars` (or `$XDG_DATA_HOME/rustabars`) | `RUSTABARS_DATA` |
 | Project folders | `~/Pentests` | `PROJECTS_BASE_PATH` |
 
-The database is `rustabars.db`, in SQLite WAL mode. Rustabars starts with a fresh schema and does
-not open old Bars databases. To bring your templates over, export the library from Bars as JSON and
-use Library > Import in Rustabars. The bundled files in `library/` import directly.
+The database is `rustabars.db`, in SQLite WAL mode. Rustabars starts with a fresh schema. The
+bundled files in `library/` import directly through Library > Import.
+
+### Starting from an old Bars database
+
+```
+rustabars --old-version-db ~/bars/pentest_toolbox.db
+```
+
+copies an old Bars (Python) database into Rustabars, prints what it copied and skipped, then starts
+the app. The old file is opened read-only and left as it is. It needs an empty Rustabars database
+(no projects, checklists, flows or library variables): run it once, against a fresh
+`RUSTABARS_DATA` if you already have data, and start without the flag afterwards.
+
+Projects, AD domains, hosts, services, checklists, flows, flow runs, runs with their outputs,
+discovered files, project and library variables come over with their ids. Users, project members,
+checklist claims, findings, evidence and the sync tables (`sync_events`, `sync_cursors`,
+`sync_peers`) do not. Rows Rustabars cannot hold are skipped: soft-deleted groups, items and
+variables, and a second live host with the same IP in a project (its services, runs and variables
+move to the first one). Anything still pointing at a skipped row is dropped or cleared, as the
+schema does when a row is deleted.
 
 ## Project export and import
 
