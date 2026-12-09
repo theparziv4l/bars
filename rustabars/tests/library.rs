@@ -6,11 +6,9 @@ use rustabars::{checklists as cl, variables};
 use serde_json::{Map, Value, json};
 
 const BUNDLED: &[&str] = &[
-    "/home/kali/bars/suggested-library.json",
-    "/home/kali/bars/pci-dss-library.json",
-    "/home/kali/bars/external-network-library.json",
-    "/home/kali/bars/full_library_export_2026-07-27.json",
-    "/home/kali/bars/backend/library_seed.json",
+    concat!(env!("CARGO_MANIFEST_DIR"), "/library/suggested-library.json"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/library/pci-dss-library.json"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/library/external-network-library.json"),
 ];
 
 fn load(path: &str) -> Value {

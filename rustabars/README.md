@@ -3,7 +3,7 @@
 Bars, the pentest orchestration tool, as one native Rust desktop binary. It needs no Python, no
 Docker and no browser. Single user, local only.
 
-This is a port of the Python/React app in this repository. `PARITY.md` lists every ported feature
+This is a port of the Python/React app, which lives on the `main` branch. `PARITY.md` lists every ported feature
 with its test, and every place where behavior intentionally differs (fixes F1-F34 and the design
 deviations).
 
@@ -37,8 +37,7 @@ SQLite is bundled, so no system SQLite is needed.
 
 The database is `rustabars.db`, in SQLite WAL mode. Rustabars starts with a fresh schema and does
 not open old Bars databases. To bring your templates over, export the library from Bars as JSON and
-use Library > Import in Rustabars. The bundled `*-library.json` files in the repository root import
-directly.
+use Library > Import in Rustabars. The bundled files in `library/` import directly.
 
 ## Templates
 
@@ -83,8 +82,9 @@ cargo clippy --all-targets -- -D warnings
 
 `src/lib.rs` and everything it declares are headless and fully testable without a window.
 `src/main.rs` and `src/ui/` are the egui front end. The golden fixtures under `tests/fixtures/`
-were produced by running the unmodified Python functions; the generator scripts are in
-`tests/fixtures/gen/`, and the Python oracle is the `backend/` directory.
+were produced by running the unmodified Python functions of the app on the `main` branch. The
+generator scripts were removed with the Python code; they are in this branch's git history under
+`rustabars/tests/fixtures/gen/`.
 
 Do not run `cargo fmt` over the whole crate: the code uses a wider line width than rustfmt's
 default, and a whole-crate format rewrites every file.

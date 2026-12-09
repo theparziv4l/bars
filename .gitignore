@@ -70,3 +70,6 @@ checklist_generation_prompt.md
 sync-to-remote.sh
 scripts/
 docker-compose.sync.yml
+
+# Rust build output
+target/

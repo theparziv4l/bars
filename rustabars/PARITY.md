@@ -22,7 +22,7 @@ A row with no passing test is `todo`, no matter how much code exists.
 
 ## Conventions
 
-- Python source paths are relative to `backend/app/` (for example `api/projects.py:create_project`).
+- The Python app is on the `main` branch. Python source paths are relative to `backend/app/` (for example `api/projects.py:create_project`).
   `fe:` prefixes paths relative to `frontend/src/`. Test files are relative to `backend/tests/`.
 - Rust location is a module from the target layout (`src/db.rs`, `src/exec/run.rs`, `src/ui/project.rs` ...).
 - Parity test: a Rust test name (`templating::tests::shell_quote_single_ctx`) or a fixture directory
