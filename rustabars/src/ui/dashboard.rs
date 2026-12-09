@@ -2,15 +2,17 @@
 //!
 //! Port of `Dashboard.jsx`: stat cards, a grid of project cards (all projects, no cap:
 //! F27, rows are virtualized), delete with confirm, and the New Project modal with
-//! domain chips. Creating a project spawns `ip`, so it runs off the UI thread.
+//! domain chips. Creating a project spawns `ip`, so it runs off the UI thread. Export and
+//! Import move a whole project through a JSON file, also off the UI thread.
 
-use super::widgets;
+use super::widgets::{self, FilePicker, PickResult};
 use super::{AppCtx, Nav};
 use eframe::egui::{self, Color32, RichText};
 use rustabars::model::ProjectStatus;
 use rustabars::projects::{self, NewProject, ProjectSummary};
-use rustabars::{db, project_setup};
+use rustabars::{db, project_io, project_setup};
 use serde_json::{Value, json};
+use std::path::PathBuf;
 use std::sync::mpsc;
 
 const CARD_H: f32 = 170.0;
@@ -78,6 +80,22 @@ pub struct State {
     /// Result of the background create: the new id, or the error text.
     creating: Option<mpsc::Receiver<Result<i64, String>>>,
     pending_delete: Option<(i64, String)>,
+    picker: Option<(FilePicker, Pick)>,
+    /// Result of the background export/import.
+    job: Option<mpsc::Receiver<Result<JobDone, String>>>,
+}
+
+/// What a file picker was opened for.
+#[derive(Debug)]
+enum Pick {
+    Export { id: i64, name: String },
+    Import,
+}
+
+/// A finished export/import: the info toast, and whether the project list changed.
+struct JobDone {
+    text: String,
+    reload: bool,
 }
 
 /// (total, active, completed, pending) for the stat cards; pending counts `planning` only,
@@ -128,6 +146,7 @@ fn reload(st: &mut State, cx: &mut AppCtx) {
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     poll_create(st, cx);
+    poll_job(st, cx, &ctx);
     reload(st, cx);
     if !st.first_frame_done {
         st.first_frame_done = true;
@@ -142,6 +161,12 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("+ New Project").clicked() {
                 st.form = Some(Form::default());
+            }
+            if st.job.is_some() {
+                ui.spinner();
+            }
+            if ui.add_enabled(st.job.is_none(), egui::Button::new("Import Project")).clicked() {
+                open_import(st);
             }
         });
     });
@@ -160,6 +185,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     }
 
     form_modal(st, cx, &ctx);
+    picker_modal(st, cx, &ctx);
     delete_flow(st, cx, &ctx);
 }
 
@@ -205,6 +231,7 @@ fn empty_state(ui: &mut egui::Ui, st: &mut State) {
 
 enum CardAction {
     Open,
+    Export,
     Delete,
 }
 
@@ -236,7 +263,83 @@ fn grid(ui: &mut egui::Ui, st: &mut State, cx: &mut AppCtx) {
 fn apply(st: &mut State, cx: &mut AppCtx, action: CardAction, id: i64, name: String) {
     match action {
         CardAction::Open => cx.nav = Nav::Project(id),
+        CardAction::Export if st.job.is_none() => st.picker = Some((FilePicker::save(start_dir(), &export_file_name(&name)).with_filter(&["json"]), Pick::Export { id, name })),
+        CardAction::Export => {}
         CardAction::Delete => st.pending_delete = Some((id, name)),
+    }
+}
+
+fn start_dir() -> PathBuf {
+    std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
+}
+
+/// Default export file name: the project name and today's UTC date.
+fn export_file_name(project_name: &str) -> String {
+    project_io::default_file_name(project_name, &widgets::today_utc())
+}
+
+fn open_import(st: &mut State) {
+    if st.job.is_none() {
+        st.picker = Some((FilePicker::open(start_dir()).with_filter(&["json"]), Pick::Import));
+    }
+}
+
+/// Shows the file picker; a chosen path starts the job.
+fn picker_modal(st: &mut State, cx: &AppCtx, ctx: &egui::Context) {
+    let Some((picker, _)) = st.picker.as_mut() else { return };
+    match picker.show(ctx) {
+        Some(PickResult::Chosen(path)) => {
+            if let Some((_, what)) = st.picker.take() {
+                start_job(st, cx, ctx, what, path);
+            }
+        }
+        Some(PickResult::Cancelled) => st.picker = None,
+        None => {}
+    }
+}
+
+/// Runs the export or import on its own connection; the result arrives in `poll_job`.
+fn start_job(st: &mut State, cx: &AppCtx, ctx: &egui::Context, what: Pick, path: PathBuf) {
+    let (paths, ctx) = (cx.paths.clone(), ctx.clone());
+    let (tx, rx) = mpsc::channel();
+    cx.rt.spawn_blocking(move || {
+        let r = match what {
+            Pick::Export { id, name } => db::open(&paths.db_file())
+                .and_then(|c| project_io::export_to_file(&c, id, &path))
+                .map(|()| JobDone { text: format!("Exported project {name} to {}", path.display()), reload: false })
+                .map_err(|e| format!("Failed to export project: {e:#}")),
+            Pick::Import => db::open(&paths.db_file())
+                .and_then(|mut c| {
+                    let id = project_io::import_file(&mut c, &paths, &path)?;
+                    Ok(JobDone { text: format!("Imported project {}", projects::get(&c, id)?.name), reload: true })
+                })
+                .map_err(|e| format!("Failed to import project: {e:#}")),
+        };
+        let _ = tx.send(r);
+        ctx.request_repaint();
+    });
+    st.job = Some(rx);
+}
+
+fn poll_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
+    let Some(rx) = &st.job else { return };
+    match rx.try_recv() {
+        Ok(Ok(done)) => {
+            st.job = None;
+            cx.info(done.text);
+            if done.reload {
+                cx.generation += 1;
+            }
+        }
+        Ok(Err(e)) => {
+            st.job = None;
+            cx.toasts.push(e);
+        }
+        Err(mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
+        Err(mpsc::TryRecvError::Disconnected) => {
+            st.job = None;
+            cx.toasts.push("The export/import task stopped unexpectedly".into());
+        }
     }
 }
 
@@ -258,6 +361,9 @@ fn card(ui: &mut egui::Ui, rect: egui::Rect, s: &ProjectSummary) -> Option<CardA
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 if ui.add(egui::Button::new(RichText::new("Delete").small().color(DANGER)).frame(false)).clicked() {
                     action = Some(CardAction::Delete);
+                }
+                if ui.add(egui::Button::new(RichText::new("Export").small()).frame(false)).clicked() {
+                    action = Some(CardAction::Export);
                 }
             });
         });
@@ -645,6 +751,136 @@ mod tests {
         assert!(cx.toasts[0].starts_with("Failed to create project: "), "{:?}", cx.toasts);
         assert!(cx.toasts[0].contains("1 to 255"), "{:?}", cx.toasts);
         assert!(st.form.is_some());
+    }
+
+    fn wait_job(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
+        let t0 = Instant::now();
+        while st.job.is_some() {
+            assert!(t0.elapsed() < Duration::from_secs(30), "job timed out");
+            std::thread::sleep(Duration::from_millis(20));
+            poll_job(st, cx, ctx);
+        }
+    }
+
+    fn temp_file(name: &str) -> std::path::PathBuf {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let dir = std::env::temp_dir().join(format!("rustabars-dash-io-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir.join(name)
+    }
+
+    fn info(text: &str) -> String {
+        format!("{}{text}", super::super::INFO_PREFIX)
+    }
+
+    #[test]
+    fn export_button_opens_a_save_picker() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        let mut st = State::default();
+        apply(&mut st, &mut cx, CardAction::Export, 3, "Acme Corp".into());
+        assert!(matches!(st.picker, Some((_, Pick::Export { id: 3, .. }))));
+        let n = export_file_name("Acme Corp");
+        assert!(n.starts_with("Acme_Corp_") && n.ends_with(".rustabars.json"), "{n}");
+        // Nothing starts while a job is running.
+        st.picker = None;
+        let (_tx, rx) = mpsc::channel();
+        st.job = Some(rx);
+        apply(&mut st, &mut cx, CardAction::Export, 3, "Acme Corp".into());
+        assert!(st.picker.is_none());
+        open_import(&mut st);
+        assert!(st.picker.is_none());
+    }
+
+    #[test]
+    fn import_button_opens_an_open_picker() {
+        let mut st = State::default();
+        open_import(&mut st);
+        assert!(matches!(st.picker, Some((_, Pick::Import))));
+    }
+
+    #[test]
+    fn export_job_writes_a_private_file_and_toasts() {
+        use std::os::unix::fs::PermissionsExt;
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        let id = add_project(&cx, "Acme", "active");
+        cx.conn.execute("INSERT INTO hosts (project_id, ip_address) VALUES (?1, '10.0.0.1')", [id]).unwrap();
+        let (ctx, mut st) = (egui::Context::default(), State::default());
+        let path = temp_file("acme.rustabars.json");
+        start_job(&mut st, &cx, &ctx, Pick::Export { id, name: "Acme".into() }, path.clone());
+        assert!(st.job.is_some());
+        wait_job(&mut st, &mut cx, &ctx);
+        assert_eq!(cx.toasts, [info(&format!("Exported project Acme to {}", path.display()))]);
+        let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(doc["project"]["name"], "Acme");
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+
+    #[test]
+    fn export_of_a_missing_project_shows_an_error() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        let (ctx, mut st) = (egui::Context::default(), State::default());
+        let path = temp_file("gone.rustabars.json");
+        start_job(&mut st, &cx, &ctx, Pick::Export { id: 99, name: "Gone".into() }, path.clone());
+        wait_job(&mut st, &mut cx, &ctx);
+        assert_eq!(cx.toasts.len(), 1);
+        assert!(cx.toasts[0].starts_with("Failed to export project: "), "{:?}", cx.toasts);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn import_job_creates_a_project_and_reloads_the_list() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        let id = add_project(&cx, "Acme", "active");
+        let path = temp_file("acme.rustabars.json");
+        rustabars::project_io::export_to_file(&cx.conn, id, &path).unwrap();
+        let (ctx, mut st) = (egui::Context::default(), State::default());
+        frame(&ctx, &mut st, &mut cx);
+        frame(&ctx, &mut st, &mut cx);
+        assert_eq!(st.projects.len(), 1);
+        start_job(&mut st, &cx, &ctx, Pick::Import, path);
+        wait_job(&mut st, &mut cx, &ctx);
+        assert_eq!(cx.toasts, [info("Imported project Acme (imported)")], "the stored name, as project_io renames a clash");
+        assert_eq!(cx.generation, 1);
+        frame(&ctx, &mut st, &mut cx);
+        assert_eq!(st.projects.len(), 2, "the list reloads");
+    }
+
+    #[test]
+    fn import_of_a_bad_file_shows_an_error_and_creates_nothing() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        let path = temp_file("bad.rustabars.json");
+        std::fs::write(&path, "{ not json").unwrap();
+        let (ctx, mut st) = (egui::Context::default(), State::default());
+        start_job(&mut st, &cx, &ctx, Pick::Import, path);
+        wait_job(&mut st, &mut cx, &ctx);
+        assert_eq!(cx.toasts.len(), 1);
+        assert!(cx.toasts[0].starts_with("Failed to import project: "), "{:?}", cx.toasts);
+        assert_eq!(cx.generation, 0);
+        let n: i64 = cx.conn.query_row("SELECT COUNT(*) FROM projects", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 0);
+    }
+
+    #[test]
+    fn header_and_cards_render_with_picker_and_job() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let mut cx = test_cx(&rt);
+        add_project(&cx, "Acme", "active");
+        let (ctx, mut st) = (egui::Context::default(), State::default());
+        frame(&ctx, &mut st, &mut cx);
+        open_import(&mut st);
+        frame(&ctx, &mut st, &mut cx);
+        let (_tx, rx) = mpsc::channel();
+        st.job = Some(rx);
+        frame(&ctx, &mut st, &mut cx);
+        drop(_tx);
+        frame(&ctx, &mut st, &mut cx);
+        assert!(st.job.is_none(), "a dropped worker is reported");
+        assert!(cx.toasts[0].contains("stopped unexpectedly"));
     }
 
     #[test]
