@@ -48,10 +48,12 @@ contents are not included, and the project folder and download paths are left ou
 commands can still name temp files under your data folder). It holds credentials from variables
 and command output, so it is written readable only by you; treat it like loot.
 
-**Import Project** on the Dashboard always creates a new project (a taken name gets
+**Import Project** on the Dashboard is refused while commands are running, and always creates a new project (a taken name gets
 " (imported)"). Ids are renumbered, runs that were still in flight come back cancelled, and nothing
 is executed. A file in an unknown format or version, or one whose required references are broken, is
-refused and leaves nothing behind; optional references that cannot be resolved are cleared.
+refused and leaves nothing behind; optional references that cannot be resolved are cleared. Flow steps that use library checklist items
+are linked to the same-named library items on the importing machine; if that library lacks them,
+those steps and their runs are skipped and the import says so.
 
 Findings, reports and alerts were removed (user decision, 2026-12-09). A database from an earlier
 build is upgraded in place on first start (older builds cannot open it afterwards); old `storage/evidence` and `reports` folders in the data
