@@ -8,7 +8,7 @@
 //!    Refusals and unresolved placeholders end the run here. Otherwise RUNNING is committed.
 //! 3. The command runs under the global semaphore. No transaction is open while it runs.
 //! 4. `finalize` (blocking): terminal status first, then parse, output rows and variable
-//!    injection, discovery, findings, template-to-project sync, each guarded on its own.
+//!    injection, discovery, template-to-project sync, each guarded on its own.
 //!
 //! Batch fan-out (several targets, no `targets`) is delegated to [`batch::fan_out`].
 
@@ -16,11 +16,11 @@ use crate::db::{self, Paths};
 use crate::events::{Bus, Event};
 use crate::exec::batch;
 use crate::exec::spawn::{self, SpawnResult, SpawnSpec};
-use crate::model::{Alert, ChecklistGroup, ChecklistItem, ExecStatus, Project};
+use crate::model::{ChecklistGroup, ChecklistItem, ExecStatus, Project};
 use crate::parse::output::{self, Extracted};
 use crate::pycompat::{json_dumps, py_str, split_ws};
 use crate::variables::{self, VarCtx, is_unset};
-use crate::{discovery, findings, hosts, projects};
+use crate::{discovery, hosts, projects};
 use anyhow::{Result, anyhow, bail};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value};
@@ -287,7 +287,6 @@ impl Engine {
             p = Arc::clone(&self.sem).acquire_owned() => Some(p?),
             () = cancelled(&mut rx) => None,
         };
-        let mut alerts: Vec<Alert> = Vec::new();
         let mut res = match permit {
             None => SpawnResult { cancelled: true, ..SpawnResult::default() },
             Some(_) => {
@@ -297,53 +296,18 @@ impl Engine {
                     stdin: plan.stdin.clone(),
                     timeout: plan.timeout,
                 };
-                // Alert patterns are compiled once per batch of lines, not per line: a task
-                // takes the stdout lines that piled up while it was busy and matches them
-                // together, so alerts stay live and fast output costs few compilations.
                 let (bus, id) = (self.bus.clone(), plan.id);
-                let (alert_tx, alert_task) = match Some(plan.item.alert_patterns.clone()).filter(|p| !is_unset(p)) {
-                    None => (None, None),
-                    Some(patterns) => {
-                        let (tx, mut lines) = tokio::sync::mpsc::unbounded_channel::<String>();
-                        let bus = bus.clone();
-                        let task = tokio::spawn(async move {
-                            let mut found = Vec::new();
-                            while let Some(mut chunk) = lines.recv().await {
-                                while let Ok(more) = lines.try_recv() {
-                                    chunk.push_str(&more);
-                                }
-                                for alert in output::alerts(&chunk, &patterns) {
-                                    let _ = bus.send(Event::Alert { execution_id: id, alert: alert.clone() });
-                                    found.push(alert);
-                                }
-                            }
-                            found
-                        });
-                        (Some(tx), Some(task))
-                    }
-                };
                 let on_line = move |is_stderr: bool, line: &str| {
-                    let text = format!("{line}\n");
-                    let _ = bus.send(Event::Output { execution_id: id, stderr: is_stderr, line: text.clone() });
-                    if !is_stderr
-                        && let Some(tx) = &alert_tx
-                    {
-                        let _ = tx.send(text);
-                    }
+                    let _ = bus.send(Event::Output { execution_id: id, stderr: is_stderr, line: format!("{line}\n") });
                 };
-                let result = match spawn::run(spec, on_line, rx.clone()).await {
+                match spawn::run(spec, on_line, rx.clone()).await {
                     Ok(r) => r,
                     Err(e) => SpawnResult {
                         exit_code: Some(-1),
                         stderr: format!("\n[Internal Error] {e:#}"),
                         ..SpawnResult::default()
                     },
-                };
-                // The closure, and with it the sender, is gone: the task drains and ends.
-                if let Some(task) = alert_task {
-                    alerts = task.await.unwrap_or_default();
                 }
-                result
             }
         };
         drop(permit);
@@ -364,7 +328,7 @@ impl Engine {
         }
 
         let engine = Arc::clone(self);
-        let events = blocking(move || finalize(&engine.conn()?, &plan, res, cancel_flag, alerts)).await?;
+        let events = blocking(move || finalize(&engine.conn()?, &plan, res, cancel_flag)).await?;
         self.emit_all(events);
         Ok(())
     }
@@ -933,7 +897,7 @@ fn run_extractor(cmd: &str, stdin: Option<&str>, cwd: Option<&Path>) -> Result<S
 }
 
 /// Stores the terminal state, then the enrichment. Returns the events to send after the commits.
-fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, alerts: Vec<Alert>) -> Result<Vec<Event>> {
+fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool) -> Result<Vec<Event>> {
     let id = plan.id;
 
     // The row may have been cancelled in the database only (pause, flow stop): keep that, and
@@ -954,14 +918,13 @@ fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, al
     let completed = if db_cancelled { db_completed } else { None };
 
     // Terminal state first, in its own short write: nothing below may lose it.
-    let alerts_json = serde_json::to_string(&alerts)?;
     let early = db::retry_busy(|| {
         Ok(c.execute(
             &format!(
                 "UPDATE executions SET status = ?1, completed_at = COALESCE(?2, {NOW}), exit_code = ?3, stdout = ?4,
-                   stderr = ?5, alerts_triggered = ?6, updated_at = {NOW} WHERE id = ?7"
+                   stderr = ?5, updated_at = {NOW} WHERE id = ?6"
             ),
-            params![status, completed, res.exit_code, res.stdout, res.stderr, alerts_json, id],
+            params![status, completed, res.exit_code, res.stdout, res.stderr, id],
         )?)
     });
     if let Err(e) = early {
@@ -1011,12 +974,12 @@ fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, al
 
     // The whole enrichment is one write transaction taken up front (`BEGIN IMMEDIATE`, retried
     // when busy): a deferred one would fail its first write with BUSY_SNAPSHOT whenever another
-    // run committed in between, and the hosts, variables and findings would be lost. Each stage
+    // run committed in between, and the hosts and variables would be lost. Each stage
     // stays in its own savepoint, so one failing stage does not take the others down. Events
     // are only kept once the commit went through.
     let enriched = db::atomic(c, "finalize", || {
         let mut ev = Vec::new();
-        enrich(c, plan, &res, extracted.as_deref(), &alerts, sync, &mut ev);
+        enrich(c, plan, &res, extracted.as_deref(), sync, &mut ev);
         Ok(ev)
     });
     let mut ev = match enriched {
@@ -1031,7 +994,7 @@ fn finalize(c: &Connection, plan: &Plan, res: SpawnResult, cancel_flag: bool, al
 }
 
 /// The writes of the finalize phase after the terminal status. Errors are logged, never raised.
-fn enrich(c: &Connection, plan: &Plan, res: &SpawnResult, extracted: Option<&[Extracted]>, alerts: &[Alert], sync: Option<SyncPlan>, ev: &mut Vec<Event>) {
+fn enrich(c: &Connection, plan: &Plan, res: &SpawnResult, extracted: Option<&[Extracted]>, sync: Option<SyncPlan>, ev: &mut Vec<Event>) {
     let id = plan.id;
     let item = &plan.item;
     if let Some(ex) = extracted {
@@ -1056,20 +1019,13 @@ fn enrich(c: &Connection, plan: &Plan, res: &SpawnResult, extracted: Option<&[Ex
         }
     }
 
-    // Template items (library, no project) have nowhere to put hosts, shares or findings.
+    // Template items (library, no project) have nowhere to put hosts or shares.
     if let Some(p) = plan.project_id {
         if !res.stdout.is_empty() {
             let share = extracted.and_then(share_name_of);
             match discovery::persist(c, p, id, plan.host_id, &plan.command, &res.stdout, share.as_deref()) {
                 Ok(d) => discovery_events(p, &d, ev),
                 Err(e) => eprintln!("[exec {id}] discovery failed (non-critical): {e:#}"),
-            }
-        }
-        if !alerts.is_empty() {
-            let made = findings::ingest_alerts(c, p, item.id, plan.host_id, id, alerts, &item.finding_template);
-            match made {
-                Ok(ids) => ev.extend(ids.into_iter().map(|finding_id| Event::FindingCreated { project_id: p, finding_id })),
-                Err(e) => eprintln!("[exec {id}] finding ingest failed (non-critical): {e:#}"),
             }
         }
     } else if let Some(sync) = sync

@@ -1,9 +1,10 @@
 //! Checklist group detail screen (`Nav::Group(id)`) and the task form. Owned by Task 34.
 //!
 //! Ports `ChecklistGroupDetail.jsx` and `ChecklistItemForm.jsx`. Beyond the React form
-//! the editor also exposes description, timeout, tags, enabled, alert patterns, target
-//! filter and the finding template (F3). The three JSON-valued fields are edited as
-//! JSON text, so keys the form does not know about survive a save.
+//! the editor also exposes description, timeout, tags, enabled and the target filter (F3).
+//! The JSON-valued target filter is edited as JSON text. The stored alert patterns and
+//! finding template are not editable (the features are gone), and a save leaves them as they
+//! are because the patch never carries those keys.
 
 use super::{AppCtx, Nav};
 use eframe::egui::{self, Color32, RichText};
@@ -161,9 +162,7 @@ pub struct Form {
     pub storage_policy: Value,
     pub parameter_schema: Value,
     /// JSON text.
-    pub alert_patterns: String,
     pub target_filter: String,
-    pub finding_template: String,
     pub test_sample: String,
     pub test_result: Option<Value>,
     /// `Some` while the "Add Pattern" key prompt is open.
@@ -186,9 +185,7 @@ impl Form {
             input_definitions: json!({}),
             storage_policy: json!({}),
             parameter_schema: json!({}),
-            alert_patterns: "{}".into(),
             target_filter: "{}".into(),
-            finding_template: "{}".into(),
             test_sample: String::new(),
             test_result: None,
             new_key: None,
@@ -216,9 +213,7 @@ impl Form {
             input_definitions: obj(&i.input_definitions),
             storage_policy: obj(&i.storage_policy),
             parameter_schema: obj(&i.parameter_schema),
-            alert_patterns: pretty(&i.alert_patterns),
             target_filter: pretty(&i.target_filter),
-            finding_template: pretty(&i.finding_template),
             ..Self::new()
         }
     }
@@ -231,9 +226,7 @@ impl Form {
         if self.command_template.trim().is_empty() {
             return Err("Command template is required".into());
         }
-        let alert_patterns = parse_obj("alert_patterns", &self.alert_patterns)?;
         let target_filter = parse_obj("target_filter", &self.target_filter)?;
-        let finding_template = parse_obj("finding_template", &self.finding_template)?;
         let output_regex: Map<String, Value> = self.output_regex.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
         let tags: Vec<&str> = self.tags.split(',').map(str::trim).filter(|t| !t.is_empty()).collect();
         let description = if self.description.trim().is_empty() { Value::Null } else { json!(self.description) };
@@ -249,9 +242,7 @@ impl Form {
             "input_definitions": self.input_definitions,
             "storage_policy": self.storage_policy,
             "parameter_schema": self.parameter_schema,
-            "alert_patterns": alert_patterns,
             "target_filter": target_filter,
-            "finding_template": finding_template,
         }))
     }
 }
@@ -543,15 +534,7 @@ fn form_body(form: &mut Form, ui: &mut egui::Ui) {
     variable_storage(form, ui);
 
     let id = form.item_id.unwrap_or(0);
-    json_editor(ui, id, "Alert patterns", r#"Severity to regex list, e.g. {"critical": ["root:.*"]}"#, &mut form.alert_patterns);
     json_editor(ui, id, "Target filter", r#"e.g. {"tags": ["smb"]}, used to resolve {targets}"#, &mut form.target_filter);
-    json_editor(
-        ui,
-        id,
-        "Finding template",
-        r#"Used for findings created from alerts: {"title", "severity", "cwe", "remediation", "references"}"#,
-        &mut form.finding_template,
-    );
 }
 
 fn variable_config(form: &mut Form, ui: &mut egui::Ui) {
@@ -832,17 +815,16 @@ mod tests {
         let mut f = Form::new();
         f.name = "x".into();
         f.command_template = "c".into();
-        f.finding_template = "[1]".into();
-        assert!(f.to_patch().unwrap_err().contains("finding_template"));
-        f.finding_template = "{oops".into();
-        assert!(f.to_patch().unwrap_err().contains("finding_template"));
-        f.finding_template = "  ".into();
-        assert_eq!(f.to_patch().unwrap()["finding_template"], json!({}));
-        f.alert_patterns = "5".into();
-        assert!(f.to_patch().unwrap_err().contains("alert_patterns"));
+        f.target_filter = "[1]".into();
+        assert!(f.to_patch().unwrap_err().contains("target_filter"));
+        f.target_filter = "{oops".into();
+        assert!(f.to_patch().unwrap_err().contains("target_filter"));
+        f.target_filter = "  ".into();
+        assert_eq!(f.to_patch().unwrap()["target_filter"], json!({}));
     }
 
-    /// F3: finding_template (and the other formerly hidden fields) survive an edit round trip.
+    /// F3: the formerly hidden fields survive an edit round trip; the alert patterns and finding
+    /// template, which the form no longer carries, stay as stored.
     #[test]
     fn f03_editor_roundtrips_hidden_fields() {
         let c = rustabars::db::open_memory().unwrap();
@@ -865,7 +847,8 @@ mod tests {
         let mut f = Form::from_item(&item);
         assert_eq!(f.item_id, Some(id));
         assert_eq!(f.tags, "a, b");
-        assert!(f.finding_template.contains("CWE-1"));
+        let patch = f.to_patch().unwrap();
+        assert!(patch.get("alert_patterns").is_none() && patch.get("finding_template").is_none());
         // Saving untouched changes nothing.
         cl::update_item(&c, id, &f.to_patch().unwrap()).unwrap();
         let after = cl::get_item(&c, id).unwrap().item;
@@ -879,14 +862,16 @@ mod tests {
         assert_eq!(after.output_regex, item.output_regex);
         assert_eq!((after.timeout, after.enabled, after.description.as_deref()), (120, false, Some("d")));
         assert_eq!(after.tags, json!(["a", "b"]));
-        // Editing the template and tags persists.
-        f.finding_template = r#"{"title": "New", "severity": "low"}"#.into();
+        // Editing the target filter and tags persists.
+        f.target_filter = r#"{"tags": ["http"]}"#.into();
         f.tags = "x,  y ,,z".into();
         f.timeout = 5;
         f.description = String::new();
         cl::update_item(&c, id, &f.to_patch().unwrap()).unwrap();
         let after = cl::get_item(&c, id).unwrap().item;
-        assert_eq!(after.finding_template, json!({"title": "New", "severity": "low"}));
+        assert_eq!(after.target_filter, json!({"tags": ["http"]}));
+        assert_eq!(after.finding_template, item.finding_template);
+        assert_eq!(after.alert_patterns, item.alert_patterns);
         assert_eq!(after.tags, json!(["x", "y", "z"]));
         assert_eq!(after.timeout, 5);
         assert_eq!(after.description, None);
@@ -899,9 +884,11 @@ mod tests {
         let mut f = Form::new();
         f.name = "n".into();
         f.command_template = "echo hi".into();
-        f.finding_template = r#"{"title": "T"}"#.into();
+        f.target_filter = r#"{"tags": ["smb"]}"#.into();
         let id = cl::create_item(&c, gid, &f.to_patch().unwrap()).unwrap();
-        assert_eq!(cl::get_item(&c, id).unwrap().item.finding_template, json!({"title": "T"}));
+        let item = cl::get_item(&c, id).unwrap().item;
+        assert_eq!(item.target_filter, json!({"tags": ["smb"]}));
+        assert_eq!((item.alert_patterns, item.finding_template), (json!({}), json!({})));
     }
 
     // ---- headless smoke tests: run real frames through the screen code
@@ -944,7 +931,7 @@ mod tests {
             &cx.conn,
             gid,
             &json!({"name": "scan", "command_template": "nmap {target} {ports}", "output_regex": {"ports": "(\\d+)/open"},
-                    "finding_template": {"title": "T"}}),
+                    "target_filter": {"tags": ["smb"]}}),
         )
         .unwrap();
         cx.nav = Nav::Group(gid);
@@ -959,13 +946,13 @@ mod tests {
         st.form.as_mut().unwrap().test_result = run_tester(&st.form.as_ref().unwrap().output_regex, "22/open");
         frames(&mut st, &mut cx, 3);
         st.form.as_mut().unwrap().name = "scan2".into();
-        st.form.as_mut().unwrap().finding_template = r#"{"title": "Edited"}"#.into();
+        st.form.as_mut().unwrap().target_filter = r#"{"tags": ["edited"]}"#.into();
         save(&mut st, &mut cx, gid);
         assert!(st.form.is_none() && st.dirty);
         frames(&mut st, &mut cx, 2);
         let item = &st.items[0].item;
         assert_eq!((item.name.as_str(), item.id), ("scan2", first));
-        assert_eq!(item.finding_template, json!({"title": "Edited"}));
+        assert_eq!(item.target_filter, json!({"tags": ["edited"]}));
 
         // New task: required fields are checked inline and nothing is written.
         st.form = Some(Form::new());
@@ -985,9 +972,9 @@ mod tests {
         let f = st.form.as_mut().unwrap();
         f.name = "x".into();
         f.command_template = "x".into();
-        f.alert_patterns = r#"{"critical": "not a list"}"#.into();
+        f.variables = json!([1]);
         save(&mut st, &mut cx, gid);
-        assert!(st.form.as_ref().unwrap().error.as_deref().unwrap().contains("alert_patterns"));
+        assert!(st.form.as_ref().unwrap().error.as_deref().unwrap().contains("variables"));
 
         // Delete removes the task for good.
         let r = cl::delete_item(&cx.conn, first, true);

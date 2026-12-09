@@ -51,9 +51,6 @@ macro_rules! text_enum {
 text_enum!(ExecStatus { Pending = "pending", Running = "running", Completed = "completed", Failed = "failed", Timeout = "timeout", Cancelled = "cancelled" });
 text_enum!(FlowStatus { Pending = "pending", Running = "running", Paused = "paused", Completed = "completed", Failed = "failed", Cancelled = "cancelled" });
 text_enum!(ProjectStatus { Planning = "planning", Active = "active", Paused = "paused", Completed = "completed", Archived = "archived" });
-// Declaration order is severity rank: derived Ord gives Info < ... < Critical.
-text_enum!(Severity { Info = "info", Low = "low", Medium = "medium", High = "high", Critical = "critical" });
-text_enum!(FindingStatus { Open = "open", Confirmed = "confirmed", Remediated = "remediated", Accepted = "accepted", FalsePositive = "false_positive" });
 text_enum!(OnFailure { Stop = "stop", Continue = "continue", SkipRemaining = "skip_remaining" });
 text_enum!(TargetMode { Inherit = "inherit", All = "all", Filtered = "filtered", Single = "single" });
 
@@ -67,17 +64,6 @@ impl FlowStatus {
     pub fn is_terminal(self) -> bool {
         matches!(self, FlowStatus::Completed | FlowStatus::Failed | FlowStatus::Cancelled)
     }
-}
-
-/// One alert pattern hit in a command's stdout.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Alert {
-    pub severity: Severity,
-    pub pattern: String,
-    /// The match (first group when the pattern has groups); may be empty.
-    pub matched_text: String,
-    /// The stripped line containing `matched_text`; `None` when the match spans a newline.
-    pub context_line: Option<String>,
 }
 
 /// Sort key for IP-ish strings (F22): IPv4 first, then IPv6, numerically; anything else after, as text.
@@ -194,7 +180,7 @@ row_struct!(Execution {
     version: i64 = col "version", status: ExecStatus = col "status", command: String = col "command",
     variables_used: Value = json "variables_used", stdout: Option<String> = col "stdout",
     stderr: Option<String> = col "stderr", exit_code: Option<i64> = col "exit_code",
-    parsed_output: Value = json "parsed_output", alerts_triggered: Value = json "alerts_triggered",
+    parsed_output: Value = json "parsed_output",
     created_at: String = col "created_at", updated_at: String = col "updated_at",
     started_at: Option<String> = col "started_at", completed_at: Option<String> = col "completed_at",
     deleted_at: Option<String> = col "deleted_at", flow_execution_id: Option<String> = col "flow_execution_id",
@@ -223,27 +209,4 @@ row_struct!(LibraryVariable {
     id: i64 = col "id", key: String = col "key", value: Value = json "value", var_type: String = col "var_type",
     description: Option<String> = col "description", is_default_import: bool = col "is_default_import",
     created_at: String = col "created_at",
-});
-
-row_struct!(Finding {
-    id: i64 = col "id", project_id: i64 = col "project_id", title: String = col "title",
-    description: Option<String> = col "description", severity: Severity = col "severity",
-    status: FindingStatus = col "status", cvss_vector: Option<String> = col "cvss_vector",
-    cvss_score: Option<f64> = col "cvss_score", cwe: Option<String> = col "cwe", cve: Option<String> = col "cve",
-    remediation: Option<String> = col "remediation", notes: Option<String> = col "notes",
-    references: Value = json "references", host_id: Option<i64> = col "host_id",
-    service_id: Option<i64> = col "service_id", item_id: Option<i64> = col "item_id",
-    execution_id: Option<i64> = col "execution_id", source: String = col "source",
-    evidence_text: Option<String> = col "evidence_text", occurrences: i64 = col "occurrences",
-    discovered_at: String = col "discovered_at", created_at: String = col "created_at",
-    updated_at: String = col "updated_at", deleted_at: Option<String> = col "deleted_at",
-});
-
-row_struct!(Evidence {
-    id: i64 = col "id", project_id: Option<i64> = col "project_id", finding_id: Option<i64> = col "finding_id",
-    host_id: Option<i64> = col "host_id", execution_id: Option<i64> = col "execution_id", kind: String = col "kind",
-    caption: Option<String> = col "caption", local_path: Option<String> = col "local_path",
-    content: Option<String> = col "content", mime: Option<String> = col "mime",
-    filename: Option<String> = col "filename", created_at: String = col "created_at",
-    deleted_at: Option<String> = col "deleted_at",
 });

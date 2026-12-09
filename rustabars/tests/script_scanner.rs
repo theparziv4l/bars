@@ -52,10 +52,7 @@ fn generates_items_per_service_tag() {
     assert_eq!(http.target_filter, json!({"tags": ["http"]}));
     assert_eq!(http.parameter_schema, json!({"targets": {"type": "file"}}));
     assert_eq!(http.output_regex, json!({"nse_findings": r"\|\s+(\S+):\s+(.+)"}));
-    assert_eq!(
-        http.alert_patterns,
-        json!({"critical": ["VULNERABLE", r"CVE-\d{4}-\d+"], "warning": ["potentially risky", "Anonymous"]})
-    );
+    assert_eq!(http.alert_patterns, json!({}));
     assert_eq!(http.description.as_deref(), Some("Nmap NSE scripts for http on discovered hosts (targets from tag filter)"));
     assert_eq!(items[1].variables, json!({"scripts": "ssh*", "ports": "22", "timing": 4}));
 }

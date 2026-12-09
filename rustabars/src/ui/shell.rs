@@ -1,11 +1,10 @@
-//! The app shell around the screens: sidebar, header (title, running count, notification bell),
-//! toasts, and the intake of bus events (live output, generation, alerts). The pure parts are
+//! The app shell around the screens: sidebar, header (title, running count),
+//! toasts, and the intake of bus events (live output, generation). The pure parts are
 //! plain functions with unit tests at the bottom.
 
 use super::{AppCtx, INFO_PREFIX, Nav};
 use eframe::egui;
 use rustabars::events::Event;
-use rustabars::model::Severity;
 use std::time::{Duration, Instant};
 
 /// Toasts disappear by themselves after this long (like the React toast); "Dismiss" is faster.
@@ -16,8 +15,6 @@ pub const LIVE_CAP: usize = 2 * 1024 * 1024;
 /// How far past the cap the buffer may grow before it is trimmed (so trimming is not per line).
 const LIVE_SLACK: usize = 256 * 1024;
 pub const LIVE_MARKER: &str = "\u{2026} output truncated, full output after completion\n";
-/// Alert entries kept in the bell menu.
-const MAX_NOTIFICATIONS: usize = 200;
 const SOURCE_URL: &str = "https://github.com/saidtunc/bars";
 
 /// What the forwarder hands to the UI thread.
@@ -27,18 +24,8 @@ pub enum Incoming {
     Resync,
 }
 
-/// One alert hit, shown in the bell menu.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Notification {
-    pub execution_id: i64,
-    pub severity: Severity,
-    pub pattern: String,
-    pub matched_text: String,
-}
-
 #[derive(Default)]
 pub struct Shell {
-    pub notifications: Vec<Notification>,
     /// When each toast of `cx.toasts` was first seen (parallel to it).
     toast_seen: Vec<Instant>,
 }
@@ -59,27 +46,9 @@ impl Shell {
                     }
                     cx.generation += 1;
                 }
-                Event::Alert { execution_id, alert } => {
-                    if self.notifications.len() >= MAX_NOTIFICATIONS {
-                        self.notifications.remove(0);
-                    }
-                    self.notifications.push(Notification {
-                        execution_id,
-                        severity: alert.severity,
-                        pattern: alert.pattern,
-                        matched_text: alert.matched_text,
-                    });
-                    cx.generation += 1;
-                }
                 _ => cx.generation += 1,
             },
         }
-    }
-
-    /// Opens the run an entry points to; its entries are cleared.
-    pub fn open_notification(&mut self, cx: &mut AppCtx, execution_id: i64) {
-        self.notifications.retain(|n| n.execution_id != execution_id);
-        cx.nav = Nav::Execution(execution_id);
     }
 
     /// Drops toasts older than [`TOAST_TTL`]; call once a frame before drawing them.
@@ -92,7 +61,7 @@ impl Shell {
             ui.heading("Rustabars");
             ui.separator();
             let section = section_of(&cx.nav);
-            for (label, nav) in [("Dashboard", Nav::Dashboard), ("Library", Nav::Library), ("Search", Nav::Search), ("Reports", Nav::Reports)] {
+            for (label, nav) in [("Dashboard", Nav::Dashboard), ("Library", Nav::Library), ("Search", Nav::Search)] {
                 if ui.selectable_label(section == nav, label).clicked() {
                     cx.nav = nav;
                 }
@@ -109,27 +78,6 @@ impl Shell {
             ui.horizontal(|ui| {
                 ui.heading(title_of(&cx.nav));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let mut open = None;
-                    let label = if self.notifications.is_empty() { "Alerts".to_string() } else { format!("Alerts ({})", self.notifications.len()) };
-                    ui.menu_button(label, |ui| {
-                        if self.notifications.is_empty() {
-                            ui.label("No new alerts");
-                        }
-                        for n in self.notifications.iter().rev() {
-                            let text = format!("[{}] {}: {}  (run #{})", n.severity.as_str(), n.pattern, n.matched_text, n.execution_id);
-                            if ui.button(text).clicked() {
-                                open = Some(n.execution_id);
-                                ui.close();
-                            }
-                        }
-                        if !self.notifications.is_empty() && ui.button("Clear all").clicked() {
-                            self.notifications.clear();
-                            ui.close();
-                        }
-                    });
-                    if let Some(id) = open {
-                        self.open_notification(cx, id);
-                    }
                     let running = cx.engine.running_ids().len();
                     if running > 0 {
                         ui.label(format!("{running} running"));
@@ -204,10 +152,9 @@ pub fn push_live(buf: &mut String, line: &str) {
 /// The sidebar entry a screen belongs to.
 pub fn section_of(nav: &Nav) -> Nav {
     match nav {
-        Nav::Dashboard | Nav::Project(_) | Nav::Findings(_) | Nav::Host(_) | Nav::FlowRun(_) => Nav::Dashboard,
+        Nav::Dashboard | Nav::Project(_) | Nav::Host(_) | Nav::FlowRun(_) => Nav::Dashboard,
         Nav::Library | Nav::FlowEdit(_) | Nav::Group(_) => Nav::Library,
         Nav::Search | Nav::Execution(_) => Nav::Search,
-        Nav::Reports => Nav::Reports,
     }
 }
 
@@ -216,10 +163,9 @@ pub fn title_of(nav: &Nav) -> &'static str {
     match nav {
         Nav::Dashboard => "Dashboard",
         Nav::Library | Nav::FlowEdit(_) | Nav::Group(_) => "Library",
-        Nav::Reports => "Reports",
         Nav::Search => "Search",
         Nav::Execution(_) => "Execution",
-        Nav::Project(_) | Nav::Findings(_) | Nav::Host(_) | Nav::FlowRun(_) => "Project",
+        Nav::Project(_) | Nav::Host(_) | Nav::FlowRun(_) => "Project",
     }
 }
 
@@ -355,25 +301,8 @@ mod tests {
     }
 
     #[test]
-    fn alerts_become_notifications_that_clear_on_open() {
-        use rustabars::model::Alert;
-        let rt = tokio::runtime::Runtime::new().unwrap();
-        let mut cx = test_cx(&rt);
-        let mut shell = Shell::default();
-        let alert = |p: &str| Alert { severity: Severity::High, pattern: p.into(), matched_text: "m".into(), context_line: None };
-        for (id, p) in [(5, "a"), (6, "b"), (5, "c")] {
-            shell.apply(&mut cx, Incoming::Event(Event::Alert { execution_id: id, alert: alert(p) }));
-        }
-        assert_eq!(shell.notifications.len(), 3);
-        assert_eq!(shell.notifications[0], Notification { execution_id: 5, severity: Severity::High, pattern: "a".into(), matched_text: "m".into() });
-        shell.open_notification(&mut cx, 5);
-        assert_eq!(cx.nav, Nav::Execution(5));
-        assert_eq!(shell.notifications.iter().map(|n| n.execution_id).collect::<Vec<_>>(), [6]);
-    }
-
-    #[test]
     fn sections_and_titles() {
-        for nav in [Nav::Project(1), Nav::Findings(1), Nav::Host(1), Nav::FlowRun("r".into())] {
+        for nav in [Nav::Project(1), Nav::Host(1), Nav::FlowRun("r".into())] {
             assert_eq!(section_of(&nav), Nav::Dashboard);
             assert_eq!(title_of(&nav), "Project");
         }
@@ -382,7 +311,6 @@ mod tests {
             assert_eq!(title_of(&nav), "Library");
         }
         assert_eq!(section_of(&Nav::Execution(3)), Nav::Search);
-        assert_eq!(section_of(&Nav::Reports), Nav::Reports);
         assert_eq!(title_of(&Nav::Dashboard), "Dashboard");
     }
 }
