@@ -13,7 +13,7 @@ use super::{AppCtx, widgets};
 use eframe::egui::{self, Color32, FontId, RichText, TextFormat, text::LayoutJob};
 use rusqlite::OptionalExtension;
 use rustabars::events::Event;
-use rustabars::model::{ExecStatus, Execution, Severity};
+use rustabars::model::{ExecStatus, Execution};
 use std::borrow::Cow;
 use std::time::Duration;
 
@@ -229,7 +229,6 @@ enum Tab {
     #[default]
     Output,
     Parsed,
-    Alerts,
 }
 
 #[derive(Default, PartialEq, Clone, Copy)]
@@ -265,13 +264,6 @@ struct HistoryRow {
     started_at: Option<String>,
 }
 
-struct AlertRow {
-    severity: Severity,
-    pattern: String,
-    matched_text: String,
-    context_line: Option<String>,
-}
-
 pub struct State {
     arg: Option<i64>,
     selected: Option<i64>,
@@ -282,7 +274,6 @@ pub struct State {
     hist_stamp: Option<HistStamp>,
     row: Option<Execution>,
     parsed: String,
-    alerts: Vec<AlertRow>,
     history: Vec<HistoryRow>,
     tab: Tab,
     stream: Stream,
@@ -303,7 +294,6 @@ impl Default for State {
             hist_stamp: None,
             row: None,
             parsed: String::new(),
-            alerts: Vec::new(),
             history: Vec::new(),
             tab: Tab::Output,
             stream: Stream::Stdout,
@@ -339,23 +329,6 @@ fn history_stamp(c: &rusqlite::Connection, item_id: i64) -> rusqlite::Result<His
     })
 }
 
-fn parse_alerts(v: &serde_json::Value) -> Vec<AlertRow> {
-    v.as_array()
-        .map(|a| {
-            a.iter()
-                .filter_map(|x| {
-                    Some(AlertRow {
-                        severity: x["severity"].as_str()?.parse().ok()?,
-                        pattern: x["pattern"].as_str().unwrap_or_default().to_string(),
-                        matched_text: x["matched_text"].as_str().unwrap_or_default().to_string(),
-                        context_line: x["context_line"].as_str().map(str::to_string),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 fn set_row(st: &mut State, row: Option<Execution>) {
     st.parsed = match &row {
         Some(r) if r.parsed_output.as_object().is_none_or(|o| !o.is_empty()) && !r.parsed_output.is_null() => {
@@ -363,7 +336,6 @@ fn set_row(st: &mut State, row: Option<Execution>) {
         }
         _ => String::new(),
     };
-    st.alerts = row.as_ref().map(|r| parse_alerts(&r.alerts_triggered)).unwrap_or_default();
     st.row = row;
     st.ver += 1;
 }
@@ -374,7 +346,6 @@ fn select(st: &mut State, id: Option<i64>) {
     st.ver += 1;
     st.hist_stamp = None;
     st.parsed.clear();
-    st.alerts.clear();
     st.gen_seen = u64::MAX; // forces a full reload
     st.stream = Stream::Stdout;
 }
@@ -504,10 +475,8 @@ fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
             stop = true;
         }
         ui.separator();
-        let alerts = format!("Alerts ({})", st.alerts.len());
         ui.selectable_value(&mut st.tab, Tab::Output, "Output");
         ui.selectable_value(&mut st.tab, Tab::Parsed, "Parsed");
-        ui.selectable_value(&mut st.tab, Tab::Alerts, alerts);
         if st.tab == Tab::Output {
             ui.separator();
             ui.add_enabled_ui(!running, |ui| {
@@ -552,9 +521,8 @@ fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     ui.separator();
 
     let font = st.font;
-    let mut copied = false;
     let mut new_font = font;
-    match st.tab {
+    let copied = match st.tab {
         Tab::Output => {
             let src = output_source(status, st.stream);
             let text = match src {
@@ -562,11 +530,10 @@ fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 Src::Stdout => st.row.as_ref().and_then(|r| r.stdout.as_deref()).unwrap_or(""),
                 _ => st.row.as_ref().and_then(|r| r.stderr.as_deref()).unwrap_or(""),
             };
-            let out = viewer(ui, &mut st.out_view, (id, src, st.ver), text, &mut new_font, running, &mut st.viewport_h, "No output");
-            copied = out;
+            viewer(ui, &mut st.out_view, (id, src, st.ver), text, &mut new_font, running, &mut st.viewport_h, "No output")
         }
         Tab::Parsed => {
-            let out = viewer(
+            viewer(
                 ui,
                 &mut st.parsed_view,
                 (id, Src::Parsed, st.ver),
@@ -575,11 +542,9 @@ fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 false,
                 &mut st.viewport_h,
                 "No parsed output",
-            );
-            copied = out;
+            )
         }
-        Tab::Alerts => alerts_tab(ui, &st.alerts),
-    }
+    };
     st.font = new_font;
     if copied {
         cx.info("Output copied");
@@ -612,28 +577,6 @@ fn history_combo(ui: &mut egui::Ui, st: &State, id: i64, pick: &mut Option<i64>,
                     ui.close();
                 }
             });
-        }
-    });
-}
-
-fn alerts_tab(ui: &mut egui::Ui, alerts: &[AlertRow]) {
-    if alerts.is_empty() {
-        ui.label(RichText::new("No alerts").italics().weak());
-        return;
-    }
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        for a in alerts {
-            ui.horizontal_wrapped(|ui| {
-                widgets::severity_badge(ui, a.severity);
-                ui.label(RichText::new(&a.pattern).monospace());
-                if !a.matched_text.is_empty() {
-                    ui.label(RichText::new(&a.matched_text).monospace().strong());
-                }
-            });
-            if let Some(c) = &a.context_line {
-                ui.label(RichText::new(c).monospace().weak());
-            }
-            ui.separator();
         }
     });
 }
@@ -1071,19 +1014,5 @@ mod tests {
             .unwrap();
         assert_eq!((execs, outs), (2, 0));
         assert_ne!(history_stamp(&c, 1).unwrap(), before);
-    }
-
-    #[test]
-    fn alerts_parse_from_stored_json() {
-        let v = serde_json::json!([
-            {"severity": "high", "pattern": "p", "matched_text": "m", "context_line": "ctx"},
-            {"severity": "bogus", "pattern": "x"},
-            {"severity": "info", "pattern": "q", "matched_text": "", "context_line": null},
-        ]);
-        let a = parse_alerts(&v);
-        assert_eq!(a.len(), 2);
-        assert_eq!(a[0].severity, Severity::High);
-        assert_eq!(a[0].context_line.as_deref(), Some("ctx"));
-        assert!(a[1].context_line.is_none());
     }
 }

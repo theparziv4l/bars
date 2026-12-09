@@ -201,7 +201,6 @@ CREATE TABLE IF NOT EXISTS executions (
     stderr             TEXT,
     exit_code          INTEGER,
     parsed_output      TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(parsed_output)),
-    alerts_triggered   TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(alerts_triggered)),
     created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
     updated_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
     started_at         TEXT,
@@ -290,66 +289,6 @@ CREATE TABLE IF NOT EXISTS library_variables (
     created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now'))
 );
 
--- ---------------------------------------------------------------- findings
-CREATE TABLE IF NOT EXISTS findings (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    project_id    INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    title         TEXT NOT NULL,
-    description   TEXT,
-    severity      TEXT NOT NULL DEFAULT 'info'
-                  CHECK (severity IN ('info','low','medium','high','critical')),
-    status        TEXT NOT NULL DEFAULT 'open'
-                  CHECK (status IN ('open','confirmed','remediated','accepted','false_positive')),
-    cvss_vector   TEXT,
-    cvss_score    REAL,
-    cwe           TEXT,
-    cve           TEXT,
-    remediation   TEXT,
-    notes         TEXT,
-    "references"  TEXT NOT NULL DEFAULT '[]' CHECK (json_valid("references")),
-    host_id       INTEGER REFERENCES hosts(id) ON DELETE SET NULL,
-    service_id    INTEGER REFERENCES services(id) ON DELETE SET NULL,
-    item_id       INTEGER REFERENCES checklist_items(id) ON DELETE SET NULL,
-    execution_id  INTEGER REFERENCES executions(id) ON DELETE SET NULL,
-    source        TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('alert','manual')),
-    evidence_text TEXT,
-    occurrences   INTEGER NOT NULL DEFAULT 1,
-    discovered_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
-    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
-    updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
-    deleted_at    TEXT
-);
-CREATE INDEX IF NOT EXISTS ix_findings_project_id   ON findings(project_id);
-CREATE INDEX IF NOT EXISTS ix_findings_severity     ON findings(severity);
-CREATE INDEX IF NOT EXISTS ix_findings_status       ON findings(status);
-CREATE INDEX IF NOT EXISTS ix_findings_host_id      ON findings(host_id);
-CREATE INDEX IF NOT EXISTS ix_findings_service_id   ON findings(service_id);     -- added: FK cascade scans
-CREATE INDEX IF NOT EXISTS ix_findings_item_id      ON findings(item_id);        -- added
-CREATE INDEX IF NOT EXISTS ix_findings_execution_id ON findings(execution_id);   -- added
-CREATE INDEX IF NOT EXISTS ix_findings_deleted_at   ON findings(deleted_at);
-
--- ---------------------------------------------------------------- evidence
-CREATE TABLE IF NOT EXISTS evidence (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    project_id   INTEGER REFERENCES projects(id) ON DELETE CASCADE,
-    finding_id   INTEGER REFERENCES findings(id) ON DELETE CASCADE,
-    host_id      INTEGER REFERENCES hosts(id) ON DELETE SET NULL,
-    execution_id INTEGER REFERENCES executions(id) ON DELETE SET NULL,
-    kind         TEXT NOT NULL DEFAULT 'file' CHECK (kind IN ('screenshot','file','text','output_excerpt')),
-    caption      TEXT,
-    local_path   TEXT,
-    content      TEXT,
-    mime         TEXT,
-    filename     TEXT,
-    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
-    deleted_at   TEXT
-);
-CREATE INDEX IF NOT EXISTS ix_evidence_project_id   ON evidence(project_id);
-CREATE INDEX IF NOT EXISTS ix_evidence_finding_id   ON evidence(finding_id);
-CREATE INDEX IF NOT EXISTS ix_evidence_host_id      ON evidence(host_id);        -- added
-CREATE INDEX IF NOT EXISTS ix_evidence_execution_id ON evidence(execution_id);   -- added
-CREATE INDEX IF NOT EXISTS ix_evidence_deleted_at   ON evidence(deleted_at);
-
 -- ---------------------------------------------------------------- updated_at maintenance (replaces ORM onupdate)
 -- Fires only when the UPDATE did not itself change updated_at (guard also prevents recursion).
 CREATE TRIGGER IF NOT EXISTS trg_projects_updated AFTER UPDATE ON projects
@@ -376,9 +315,6 @@ WHEN NEW.updated_at IS OLD.updated_at BEGIN
 CREATE TRIGGER IF NOT EXISTS trg_project_variables_updated AFTER UPDATE ON project_variables
 WHEN NEW.updated_at IS OLD.updated_at BEGIN
     UPDATE project_variables SET updated_at = strftime('%Y-%m-%d %H:%M:%f','now') WHERE id = NEW.id; END;
-CREATE TRIGGER IF NOT EXISTS trg_findings_updated AFTER UPDATE ON findings
-WHEN NEW.updated_at IS OLD.updated_at BEGIN
-    UPDATE findings SET updated_at = strftime('%Y-%m-%d %H:%M:%f','now') WHERE id = NEW.id; END;
 
 -- ---------------------------------------------------------------- full-text search (trigram = substring match, 3+ chars)
 CREATE VIRTUAL TABLE IF NOT EXISTS executions_fts USING fts5(

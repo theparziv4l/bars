@@ -429,8 +429,8 @@ pub fn update(c: &Connection, id: i64, patch: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Hard delete. Services, discovered files and host-scoped variables cascade; executions,
-/// findings and evidence keep their rows with the host unlinked.
+/// Hard delete. Services, discovered files and host-scoped variables cascade; executions keep
+/// their rows with the host unlinked.
 pub fn delete(c: &Connection, id: i64) -> Result<()> {
     if c.execute("DELETE FROM hosts WHERE id = ?1 AND deleted_at IS NULL", params![id])? == 0 {
         bail!("Host not found");

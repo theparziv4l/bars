@@ -1,7 +1,7 @@
 mod common;
 
 use rusqlite::params;
-use rustabars::model::{ExecStatus, FindingStatus, FlowStatus, OnFailure, ProjectStatus, Severity, TargetMode, ip_sort_key};
+use rustabars::model::{ExecStatus, FlowStatus, OnFailure, ProjectStatus, TargetMode, ip_sort_key};
 use std::str::FromStr;
 
 #[test]
@@ -11,7 +11,7 @@ fn schema_applies_twice() {
     drop(rustabars::db::open(&path).unwrap());
     let c = rustabars::db::open(&path).unwrap();
     let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, 1);
+    assert_eq!(v, 2);
     let fk: i64 = c.query_row("PRAGMA foreign_keys", [], |r| r.get(0)).unwrap();
     assert_eq!(fk, 1);
     let mode: String = c.query_row("PRAGMA journal_mode", [], |r| r.get(0)).unwrap();
@@ -78,14 +78,8 @@ fn enum_roundtrip() {
     roundtrip(&[F::Pending, F::Running, F::Paused, F::Completed, F::Failed, F::Cancelled], F::as_str);
     use ProjectStatus as P;
     roundtrip(&[P::Planning, P::Active, P::Paused, P::Completed, P::Archived], P::as_str);
-    use Severity as S;
-    roundtrip(&[S::Info, S::Low, S::Medium, S::High, S::Critical], S::as_str);
-    use FindingStatus as FS;
-    roundtrip(&[FS::Open, FS::Confirmed, FS::Remediated, FS::Accepted, FS::FalsePositive], FS::as_str);
     roundtrip(&[OnFailure::Stop, OnFailure::Continue, OnFailure::SkipRemaining], OnFailure::as_str);
     roundtrip(&[TargetMode::Inherit, TargetMode::All, TargetMode::Filtered, TargetMode::Single], TargetMode::as_str);
-    assert_eq!(FS::FalsePositive.as_str(), "false_positive");
-    assert!(S::Critical > S::High && S::Low > S::Info);
     assert!(E::Timeout.is_terminal() && !E::Running.is_terminal());
 }
 
@@ -131,7 +125,7 @@ fn paths_under_root() {
     let root = common::tmp("paths");
     let p = rustabars::db::Paths::under(&root);
     p.ensure().unwrap();
-    assert!(p.evidence_dir().is_dir() && p.tmp_dir().is_dir() && p.reports_dir().is_dir());
+    assert!(p.tmp_dir().is_dir());
     assert!(p.db_file().starts_with(&p.data));
 }
 
@@ -146,6 +140,63 @@ fn open_existing_db_does_not_need_write_lock() {
     let second = rustabars::db::open(&path).expect("open while another connection holds the write lock");
     assert!(t.elapsed() < std::time::Duration::from_secs(2), "open waited on the write lock");
     let v: i64 = second.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, 1);
+    assert_eq!(v, 2);
     writer.execute_batch("COMMIT").unwrap();
+}
+
+fn has_table(c: &rusqlite::Connection, name: &str) -> bool {
+    c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name = ?1", [name], |r| r.get::<_, i64>(0)).unwrap() > 0
+}
+
+fn has_column(c: &rusqlite::Connection, table: &str, col: &str) -> bool {
+    c.prepare(&format!("PRAGMA table_info({table})"))
+        .unwrap()
+        .query_map([], |r| r.get::<_, String>(1))
+        .unwrap()
+        .any(|n| n.unwrap() == col)
+}
+
+#[test]
+fn fresh_db_is_v2() {
+    let c = common::db();
+    let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(v, 2);
+    assert!(!has_table(&c, "findings") && !has_table(&c, "evidence"));
+    assert!(!has_column(&c, "executions", "alerts_triggered"));
+    assert!(has_column(&c, "checklist_items", "alert_patterns") && has_column(&c, "checklist_items", "finding_template"));
+}
+
+#[test]
+fn upgrade_v1_drops_findings_and_alerts() {
+    let dir = common::tmp("upgrade-v1");
+    let path = dir.join("t.db");
+    {
+        let c = rusqlite::Connection::open(&path).unwrap();
+        c.execute_batch(include_str!("fixtures/schema_v1.sql")).unwrap();
+        c.execute_batch("PRAGMA user_version = 1").unwrap();
+        let p = common::seed_project(&c, "p");
+        let h = common::seed_host(&c, p, "10.0.0.1");
+        let item = common::seed_item(&c, Some(p), "echo hi");
+        c.execute(
+            "INSERT INTO executions (item_id, host_id, command, alerts_triggered) VALUES (?1, ?2, 'echo hi', '[1]')",
+            params![item, h],
+        )
+        .unwrap();
+        c.execute("INSERT INTO findings (project_id, title) VALUES (?1, 'f')", [p]).unwrap();
+        assert!(has_table(&c, "findings") && has_table(&c, "evidence"));
+    }
+    let c = rustabars::db::open(&path).unwrap();
+    let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(v, 2);
+    assert!(!has_table(&c, "findings") && !has_table(&c, "evidence"));
+    assert!(!has_column(&c, "executions", "alerts_triggered"));
+    let n = |t: &str| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0)).unwrap();
+    assert_eq!((n("hosts"), n("executions")), (1, 1));
+    // the upgraded database is fully usable: triggers and FTS still work
+    c.execute("UPDATE executions SET stdout = 'upgraded output'", []).unwrap();
+    let hits: i64 =
+        c.query_row("SELECT COUNT(*) FROM executions_fts WHERE executions_fts MATCH '\"upgraded\"'", [], |r| r.get(0)).unwrap();
+    assert_eq!(hits, 1);
+    drop(c);
+    rustabars::db::open(&path).expect("second open of an upgraded db");
 }

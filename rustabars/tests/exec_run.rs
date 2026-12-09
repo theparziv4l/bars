@@ -337,16 +337,14 @@ async fn timeout_marks_timeout() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn finalize_runs_parse_inject_discovery_findings_in_order() {
+async fn finalize_runs_parse_inject_discovery_in_order() {
     let mut e = env();
     let item = e.item("echo 'Found 10.0.0.77 vuln-alert'");
     e.c.execute(
-        "UPDATE checklist_items SET output_regex = ?1, storage_policy = ?2, alert_patterns = ?3, finding_template = ?4 WHERE id = ?5",
+        "UPDATE checklist_items SET output_regex = ?1, storage_policy = ?2 WHERE id = ?3",
         params![
             json!({"found": "Found (\\S+)"}).to_string(),
             json!({"variable_mapping": {"found": "found_ip"}}).to_string(),
-            json!({"critical": ["vuln-alert"]}).to_string(),
-            json!({"title": "Vulnerable"}).to_string(),
             item
         ],
     )
@@ -356,8 +354,6 @@ async fn finalize_runs_parse_inject_discovery_findings_in_order() {
 
     let parsed: Value = serde_json::from_str(&e.col::<String>(id, "parsed_output")).unwrap();
     assert_eq!(parsed["found"]["value"], json!(["10.0.0.77"]));
-    let alerts: Value = serde_json::from_str(&e.col::<String>(id, "alerts_triggered")).unwrap();
-    assert_eq!(alerts[0]["matched_text"], "vuln-alert");
     let (val, ty): (String, String) =
         e.c.query_row("SELECT value, data_type FROM execution_outputs WHERE execution_id = ?1 AND \"key\" = 'found'", [id], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
     assert_eq!((val.as_str(), ty.as_str()), (r#"["10.0.0.77"]"#, "list"));
@@ -366,10 +362,8 @@ async fn finalize_runs_parse_inject_discovery_findings_in_order() {
     assert_eq!(var, r#"["10.0.0.77"]"#);
     let host: String = e.c.query_row("SELECT ip_address FROM hosts WHERE project_id = ?1", [e.project], |r| r.get(0)).unwrap();
     assert_eq!(host, "10.0.0.77");
-    let finding: String = e.c.query_row("SELECT title FROM findings WHERE execution_id = ?1", [id], |r| r.get(0)).unwrap();
-    assert_eq!(finding, "Vulnerable");
 
-    // Live events first (output, alert), then the finalize ones in pipeline order, the status last.
+    // Live events first (output), then the finalize ones in pipeline order, the status last.
     let kinds: Vec<&str> = e
         .events()
         .iter()
@@ -377,14 +371,12 @@ async fn finalize_runs_parse_inject_discovery_findings_in_order() {
             Event::ExecutionStatus { status, .. } if *status == ExecStatus::Completed => "done",
             Event::ExecutionStatus { .. } => "status",
             Event::Output { .. } => "output",
-            Event::Alert { .. } => "alert",
             Event::VariableUpdated { .. } => "variable",
             Event::HostCreated { .. } => "host",
-            Event::FindingCreated { .. } => "finding",
             _ => "other",
         })
         .collect();
-    assert_eq!(kinds, ["status", "status", "output", "alert", "variable", "host", "finding", "done"]);
+    assert_eq!(kinds, ["status", "status", "output", "variable", "host", "done"]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -750,7 +742,7 @@ async fn spawn_empty_cwd_is_current_dir() {
 
 /// A1: runs that finalize at the same moment must all keep their enrichment. The write
 /// phase takes the write lock up front, so no run sees BUSY_SNAPSHOT and loses its hosts,
-/// outputs, variables or findings.
+/// outputs or variables.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn concurrent_finalizes_keep_every_runs_enrichment() {
     const RUNS: i64 = 10;
@@ -760,13 +752,11 @@ async fn concurrent_finalizes_keep_every_runs_enrichment() {
         for n in 1..=RUNS {
             let item = e.item(&format!("sleep 0.3; echo 'Found 10.{round}.{n}.1 vuln-alert'"));
             e.c.execute(
-                "UPDATE checklist_items SET name = ?1, output_regex = ?2, storage_policy = ?3, alert_patterns = ?4, finding_template = ?5 WHERE id = ?6",
+                "UPDATE checklist_items SET name = ?1, output_regex = ?2, storage_policy = ?3 WHERE id = ?4",
                 params![
                     format!("Item {n}"),
                     json!({"found": "Found (\\S+)"}).to_string(),
                     json!({"variable_mapping": {"found": format!("found_{n}")}}).to_string(),
-                    json!({"critical": ["vuln-alert"]}).to_string(),
-                    json!({"title": format!("Vulnerable {n}")}).to_string(),
                     item
                 ],
             )
@@ -786,7 +776,6 @@ async fn concurrent_finalizes_keep_every_runs_enrichment() {
         }
         let count = |sql: &str| e.c.query_row(sql, [e.project], |r| r.get::<_, i64>(0)).unwrap();
         assert_eq!(count("SELECT COUNT(*) FROM hosts WHERE project_id = ?1"), RUNS, "hosts, round {round}");
-        assert_eq!(count("SELECT COUNT(*) FROM findings WHERE project_id = ?1"), RUNS, "findings, round {round}");
         assert_eq!(count("SELECT COUNT(*) FROM project_variables WHERE project_id = ?1"), RUNS, "variables, round {round}");
         let outputs: i64 = e.c.query_row("SELECT COUNT(*) FROM execution_outputs", [], |r| r.get(0)).unwrap();
         assert_eq!(outputs, RUNS, "outputs, round {round}");
