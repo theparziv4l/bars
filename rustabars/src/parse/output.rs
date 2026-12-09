@@ -1,11 +1,10 @@
-//! User-regex extraction, `cmd:` extractors, type inference and alert
-//! detection (`core/parser.py:OutputParser`, `core/notifications.py`). Owned by Task 14.
+//! User-regex extraction, `cmd:` extractors and type inference
+//! (`core/parser.py:OutputParser`). Owned by Task 14.
 //!
 //! User patterns run with Python's `re.MULTILINE | re.IGNORECASE` on the `regex`
 //! crate (decision D3): syntax the crate rejects (lookaround, backreferences)
 //! gets the same error result Python gives an invalid pattern.
 
-use crate::model::{Alert, Severity};
 use crate::pycompat::{findall, strip_ansi};
 use regex::{Regex, RegexBuilder};
 use serde_json::{Map, Value, json};
@@ -75,57 +74,6 @@ pub fn parsed_output(ex: &[Extracted]) -> Value {
         map.insert(e.key.clone(), json!({"value": e.value, "data_type": e.data_type, "match_count": match_count}));
     }
     Value::Object(map)
-}
-
-/// Alerts for a command's stdout, as the live stream produced them: every line
-/// plus a `\n` is one chunk. Severities go through `coerce_severity`;
-/// `matched_text` is the match (first group when the pattern has groups) and
-/// `context_line` the stripped first line containing it (`None` when the match
-/// spans a newline), as `detect_alerts` returns them.
-///
-/// An invalid pattern (or a non-list pattern entry) makes Python raise on
-/// every chunk, so nothing is returned. The alert path does not strip ANSI.
-pub fn alerts(stdout: &str, alert_patterns: &Value) -> Vec<Alert> {
-    let Some(by_severity) = alert_patterns.as_object() else { return Vec::new() };
-    let mut compiled = Vec::new();
-    for (severity, patterns) in by_severity {
-        let Some(patterns) = patterns.as_array() else { return Vec::new() };
-        for pattern in patterns {
-            let Some(pattern) = pattern.as_str() else { return Vec::new() };
-            let Ok(re) = compile(pattern) else { return Vec::new() };
-            compiled.push((coerce_severity(severity), pattern, re));
-        }
-    }
-    let mut out = Vec::new();
-    for piece in stdout.split_inclusive('\n') {
-        let line = piece.strip_suffix('\n').unwrap_or(piece);
-        let chunk = format!("{line}\n");
-        for (severity, pattern, re) in &compiled {
-            for m in findall(re, &chunk) {
-                let matched = match m {
-                    Value::String(s) => s,
-                    Value::Array(a) => a[0].as_str().unwrap_or_default().to_string(),
-                    _ => unreachable!("findall yields strings or arrays of strings"),
-                };
-                // Python looks through `chunk.split('\n')`, i.e. `line` and "".
-                let context_line = line.contains(matched.as_str()).then(|| py_strip(line).to_string());
-                out.push(Alert { severity: *severity, pattern: pattern.to_string(), matched_text: matched, context_line });
-            }
-        }
-    }
-    out
-}
-
-/// `coerce_alert_severity` mapped onto the app's `Severity`: Python's three
-/// levels become Critical, Medium (its "warning", which findings store as
-/// medium) and Info. critical/high -> Critical; medium/warning/warn and
-/// anything unknown -> Medium; low/info -> Info.
-fn coerce_severity(key: &str) -> Severity {
-    match py_strip(key).to_lowercase().as_str() {
-        "critical" | "high" => Severity::Critical,
-        "low" | "info" => Severity::Info,
-        _ => Severity::Medium,
-    }
 }
 
 fn compile(pattern: &str) -> Result<Regex, regex::Error> {
@@ -230,22 +178,6 @@ mod tests {
         for c in cases {
             let input = c["input"].as_str().unwrap();
             assert_eq!(infer_type(input), c["output"].as_str().unwrap(), "{input:?}");
-        }
-    }
-
-    #[test]
-    fn severity_aliases() {
-        let cases = golden("severity");
-        assert!(cases.len() >= 20);
-        for c in cases {
-            let input = c["input"].as_str().unwrap();
-            let want = match c["output"].as_str().unwrap() {
-                "critical" => Severity::Critical,
-                "warning" => Severity::Medium,
-                "info" => Severity::Info,
-                other => panic!("unexpected {other}"),
-            };
-            assert_eq!(coerce_severity(input), want, "{input:?}");
         }
     }
 

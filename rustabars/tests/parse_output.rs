@@ -1,7 +1,6 @@
 mod common;
 
-use rustabars::model::Severity;
-use rustabars::parse::output::{alerts, extract, parsed_output};
+use rustabars::parse::output::{extract, parsed_output};
 use serde_json::{Value, json};
 
 /// The fake `cmd:` runner the golden generator used: a per-case table of
@@ -24,19 +23,10 @@ fn cases(file: &str) -> Vec<Value> {
     common::fixture(&format!("parse_output/{file}.json")).as_array().expect("array of cases").clone()
 }
 
-fn severity_name(s: Severity) -> &'static str {
-    match s {
-        Severity::Critical => "critical",
-        Severity::Medium => "warning",
-        Severity::Info => "info",
-        other => panic!("alert severity never coerces to {other:?}"),
-    }
-}
-
 #[test]
 fn output_goldens() {
     let mut failures: Vec<String> = Vec::new();
-    let (mut n_extract, mut n_alerts) = (0, 0);
+    let mut n_extract = 0;
 
     for c in cases("extract") {
         n_extract += 1;
@@ -53,37 +43,8 @@ fn output_goldens() {
         }
     }
 
-    for c in cases("alerts") {
-        n_alerts += 1;
-        let i = &c["input"];
-        let got: Vec<Value> = alerts(i["stdout"].as_str().unwrap(), &i["alert_patterns"])
-            .iter()
-            .map(|a| {
-                let evidence = if a.matched_text.is_empty() { a.context_line.clone().unwrap_or_default() } else { a.matched_text.clone() };
-                json!({
-                    "severity": severity_name(a.severity), "pattern": a.pattern,
-                    "matched_text": a.matched_text, "line": a.context_line, "evidence": evidence,
-                })
-            })
-            .collect();
-        let want: Vec<Value> = c["output"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|a| {
-                json!({
-                    "severity": a["severity"], "pattern": a["pattern"],
-                    "matched_text": a["matched_text"], "line": a["line"], "evidence": a["evidence"],
-                })
-            })
-            .collect();
-        if got != want {
-            failures.push(format!("alerts {}: got {}, want {}", i["id"], json!(got), json!(want)));
-        }
-    }
-
     assert!(failures.is_empty(), "{} golden cases failed:\n{}", failures.len(), failures.join("\n"));
-    assert!(n_extract >= 50 && n_alerts >= 25, "ran {n_extract} extract and {n_alerts} alert cases");
+    assert!(n_extract >= 50, "ran {n_extract} extract cases");
 }
 
 #[test]
@@ -143,7 +104,4 @@ fn non_object_patterns_yield_nothing() {
     assert!(extract("x", &json!(["a"]), &run).is_empty());
     // Python raises on a non-string pattern, which drops the whole parse.
     assert!(extract("x", &json!({"a": "x", "b": 5}), &run).is_empty());
-    assert!(alerts("x\n", &json!(null)).is_empty());
-    assert!(alerts("x\n", &json!({"high": "x"})).is_empty());
-    assert!(alerts("x\n", &json!({"high": ["x", 5]})).is_empty());
 }

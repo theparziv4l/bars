@@ -111,7 +111,6 @@ pub fn generate_service_scans(c: &Connection, project_id: i64, host_ids: &[i64],
                 "target_filter": {"tags": [tag]},
                 "parameter_schema": {"targets": {"type": "file"}},
                 "output_regex": {"nse_findings": r"\|\s+(\S+):\s+(.+)"},
-                "alert_patterns": {"critical": ["VULNERABLE", r"CVE-\d{4}-\d+"], "warning": ["potentially risky", "Anonymous"]},
             });
             let same_name: Option<i64> = c
                 .query_row(

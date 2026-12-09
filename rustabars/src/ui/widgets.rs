@@ -5,7 +5,7 @@
 //! * [`FilePicker`]: keep it in your screen `State` as `Option<FilePicker>`, call
 //!   `show` every frame while it is `Some`, and set it back to `None` on a result.
 //! * [`confirm`]: call every frame while the question is pending; it answers once.
-//! * [`status_badge`] / [`severity_badge`]: one-line coloured labels.
+//! * [`status_badge`]: a one-line coloured label.
 //! * [`esc_pressed`]: use it for every modal you build yourself (F30).
 //!
 //! All modals use `egui::Modal`, so only the topmost one reacts to Escape. Everything
@@ -13,7 +13,7 @@
 
 use eframe::egui::{self, Color32};
 use rustabars::files::{self, Entry};
-use rustabars::model::{ExecStatus, Severity};
+use rustabars::model::ExecStatus;
 use std::path::{Component, Path, PathBuf};
 
 // ------------------------------------------------------------------ Escape (F30)
@@ -84,24 +84,6 @@ pub fn status_colors(s: ExecStatus) -> BadgeColors {
     BadgeColors { fill, border, text }
 }
 
-/// Severity colours: the `SEV` table of `Findings.jsx` (500/20 fill, 500/40 border,
-/// 300 text, flattened to RGBA).
-pub fn severity_colors(s: Severity) -> BadgeColors {
-    let (base, text) = match s {
-        Severity::Critical => ((239, 68, 68), rgb(252, 165, 165)),
-        Severity::High => ((249, 115, 22), rgb(253, 186, 116)),
-        Severity::Medium => ((234, 179, 8), rgb(253, 224, 71)),
-        Severity::Low => ((59, 130, 246), rgb(147, 197, 253)),
-        Severity::Info => ((107, 114, 128), rgb(209, 213, 219)),
-    };
-    let (r, g, b) = base;
-    BadgeColors {
-        fill: Color32::from_rgba_unmultiplied(r, g, b, 51),
-        border: Color32::from_rgba_unmultiplied(r, g, b, 102),
-        text,
-    }
-}
-
 /// "false_positive" -> "False positive"; "info" -> "Info".
 fn label_text(s: &str) -> String {
     let spaced = s.replace('_', " ");
@@ -125,11 +107,6 @@ fn badge(ui: &mut egui::Ui, text: &str, c: BadgeColors) -> egui::Response {
 /// Coloured label for an execution status ("Running", "Completed", ...).
 pub fn status_badge(ui: &mut egui::Ui, s: ExecStatus) {
     badge(ui, &label_text(s.as_str()), status_colors(s));
-}
-
-/// Coloured label for a finding severity ("Critical", ..., "Info").
-pub fn severity_badge(ui: &mut egui::Ui, s: Severity) {
-    badge(ui, &label_text(s.as_str()), severity_colors(s));
 }
 
 // ------------------------------------------------------------------ path helpers
@@ -582,10 +559,6 @@ mod tests {
         for &s in ExecStatus::ALL {
             let c = status_colors(s);
             assert_ne!(c.fill, c.text);
-        }
-        let texts: Vec<_> = Severity::ALL.iter().map(|&s| severity_colors(s).text).collect();
-        for (i, a) in texts.iter().enumerate() {
-            assert!(texts[i + 1..].iter().all(|b| a != b));
         }
         // Failed and timeout share the red palette, as in the React app.
         assert_eq!(status_colors(ExecStatus::Failed), status_colors(ExecStatus::Timeout));

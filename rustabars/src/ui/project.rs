@@ -696,10 +696,6 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, pid: i64) {
                     st.reload |= tab == Tab::Flows;
                 }
             }
-            ui.add_space(8.0);
-            if ui.button("Findings").on_hover_text("View findings for this project").clicked() {
-                cx.nav = Nav::Findings(pid);
-            }
         });
     });
     if let Some(input) = commit

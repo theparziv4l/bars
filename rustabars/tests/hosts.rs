@@ -384,8 +384,6 @@ fn delete_cascades_and_unlinks() {
         params![p, h],
     )
     .unwrap();
-    c.execute("INSERT INTO findings (project_id, title, host_id) VALUES (?1, 'F', ?2)", params![p, h]).unwrap();
-    c.execute("INSERT INTO evidence (project_id, host_id, kind) VALUES (?1, ?2, 'text')", params![p, h]).unwrap();
 
     hosts::delete(&c, h).unwrap();
     let n = |sql: &str| c.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
@@ -395,8 +393,6 @@ fn delete_cascades_and_unlinks() {
     assert_eq!(n("SELECT COUNT(*) FROM project_variables WHERE host_id IS NOT NULL"), 0);
     assert_eq!(n("SELECT COUNT(*) FROM project_variables"), 0);
     assert_eq!(n(&format!("SELECT COUNT(*) FROM executions WHERE id={ex} AND host_id IS NULL")), 1);
-    assert_eq!(n("SELECT COUNT(*) FROM findings WHERE host_id IS NULL"), 1);
-    assert_eq!(n("SELECT COUNT(*) FROM evidence WHERE host_id IS NULL"), 1);
     assert!(hosts::delete(&c, h).is_err()); // already gone
 }
 

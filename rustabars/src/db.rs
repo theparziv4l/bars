@@ -5,6 +5,14 @@ use rusqlite::Connection;
 use std::path::{Path, PathBuf};
 
 const SCHEMA: &str = include_str!("schema.sql");
+const SCHEMA_VERSION: i64 = 2;
+
+/// v1 -> v2: the findings, evidence and alerts features were removed. Dropping `findings` takes its
+/// indexes and `trg_findings_updated` with it; nothing else references `alerts_triggered`.
+const V1_TO_V2: &str = "DROP TABLE IF EXISTS evidence;
+    DROP TABLE IF EXISTS findings;
+    ALTER TABLE executions DROP COLUMN alerts_triggered;
+    PRAGMA user_version = 2;";
 
 /// Where the app keeps its data and where project folders live.
 #[derive(Debug, Clone)]
@@ -34,18 +42,12 @@ impl Paths {
     pub fn db_file(&self) -> PathBuf {
         self.data.join("rustabars.db")
     }
-    pub fn evidence_dir(&self) -> PathBuf {
-        self.data.join("storage/evidence")
-    }
     pub fn tmp_dir(&self) -> PathBuf {
         self.data.join("storage/tmp")
     }
-    pub fn reports_dir(&self) -> PathBuf {
-        self.data.join("reports")
-    }
 
     pub fn ensure(&self) -> Result<()> {
-        for d in [self.data.clone(), self.projects.clone(), self.evidence_dir(), self.tmp_dir(), self.reports_dir()] {
+        for d in [self.data.clone(), self.projects.clone(), self.tmp_dir()] {
             std::fs::create_dir_all(&d).with_context(|| format!("create {}", d.display()))?;
         }
         Ok(())
@@ -128,11 +130,22 @@ pub fn open_memory() -> Result<Connection> {
 fn init(c: Connection) -> Result<Connection> {
     c.pragma_update(None, "foreign_keys", "ON")?;
     c.busy_timeout(std::time::Duration::from_millis(5000))?;
-    // Only a new database needs the schema; re-running the DDL (and writing user_version)
-    // on every open would take the write lock and stall behind any running writer.
+    // Only a new or outdated database needs any DDL; re-running it (and writing user_version) on
+    // every open would take the write lock and stall behind any running writer.
     let version: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     if version == 0 {
-        c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = 1; COMMIT;")).context("apply schema")?;
+        c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;"))
+            .context("apply schema")?;
+    } else if version == 1 {
+        // All-or-nothing; re-check under the write lock in case another process upgraded first.
+        atomic(&c, "upgrade_v2", || {
+            let now: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+            if now == 1 {
+                c.execute_batch(V1_TO_V2)?;
+            }
+            Ok(())
+        })
+        .context("upgrade schema to v2")?;
     }
     Ok(c)
 }

@@ -7,7 +7,6 @@ pub mod ad_domains;
 pub mod bulk_delete;
 pub mod checklists;
 pub mod dashboard;
-pub mod findings;
 pub mod flow_editor;
 pub mod flow_run;
 pub mod flow_viewer;
@@ -15,7 +14,6 @@ pub mod hosts;
 pub mod library;
 pub mod output;
 pub mod project;
-pub mod reports;
 pub mod search;
 pub mod shell;
 pub mod variables;
@@ -36,14 +34,12 @@ pub const INFO_PREFIX: &str = "\u{2714} ";
 pub enum Nav {
     Dashboard,
     Project(i64),
-    Findings(i64),
     Host(i64),
     FlowRun(String),
     Library,
     FlowEdit(i64),
     Group(i64),
     Search,
-    Reports,
     /// Standalone output viewer for one execution.
     Execution(i64),
 }
@@ -82,14 +78,12 @@ impl AppCtx {
 pub struct Screens {
     pub dashboard: dashboard::State,
     pub project: project::State,
-    pub findings: findings::State,
     pub hosts: hosts::State,
     pub flow_viewer: flow_viewer::State,
     pub library: library::State,
     pub flow_editor: flow_editor::State,
     pub checklists: checklists::State,
     pub search: search::State,
-    pub reports: reports::State,
     pub output: output::State,
     /// Where the router saw the navigation last frame, and where it was before that: the
     /// standalone execution screen goes back to the latter.
@@ -111,14 +105,12 @@ pub fn show(s: &mut Screens, cx: &mut AppCtx, ui: &mut egui::Ui) {
     match cx.nav.clone() {
         Nav::Dashboard => dashboard::show(&mut s.dashboard, cx, ui),
         Nav::Project(_) => project::show(&mut s.project, cx, ui),
-        Nav::Findings(_) => findings::show(&mut s.findings, cx, ui),
         Nav::Host(_) => hosts::show(&mut s.hosts, cx, ui),
         Nav::FlowRun(_) => flow_viewer::show(&mut s.flow_viewer, cx, ui),
         Nav::Library => library::show(&mut s.library, cx, ui),
         Nav::FlowEdit(_) => flow_editor::show(&mut s.flow_editor, cx, ui),
         Nav::Group(_) => checklists::show(&mut s.checklists, cx, ui),
         Nav::Search => search::show(&mut s.search, cx, ui),
-        Nav::Reports => reports::show(&mut s.reports, cx, ui),
         Nav::Execution(id) => {
             if ui.button("\u{2190} Back").clicked() {
                 cx.nav = s.nav_before.clone().unwrap_or(Nav::Dashboard);
