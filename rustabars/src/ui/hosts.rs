@@ -1321,9 +1321,11 @@ fn overview_tab(st: &mut State, ui: &mut egui::Ui) {
         } else {
             egui::ScrollArea::vertical().id_salt("host_services").auto_shrink([false, true]).show_rows(ui, 40.0, r.services.len(), |ui, range| {
                 for s in &r.services[range] {
-                    ui.horizontal(|ui| {
+                    // Top-aligned: in a centred row the state chip stretches to the row height.
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                         ui.set_min_height(36.0);
-                        ui.label(RichText::new(format!("{}/{}", s.port, s.protocol)).monospace().color(INFO).strong());
+                        let port = RichText::new(format!("{}/{}", s.port, s.protocol)).monospace().color(INFO).strong();
+                        ui.add_sized([72.0, 18.0], egui::Label::new(port));
                         chip(ui, &s.state, if s.state == "open" { SUCCESS } else { Color32::GRAY });
                         ui.vertical(|ui| {
                             ui.label(RichText::new(s.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("unknown")).strong());
