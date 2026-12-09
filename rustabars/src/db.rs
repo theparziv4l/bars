@@ -1,6 +1,6 @@
 //! Database open, pragmas, schema, and the app's on-disk paths. Owned by the orchestrator.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
 
@@ -133,6 +133,9 @@ fn init(c: Connection) -> Result<Connection> {
     // Only a new or outdated database needs any DDL; re-running it (and writing user_version) on
     // every open would take the write lock and stall behind any running writer.
     let version: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version > SCHEMA_VERSION {
+        bail!("database was created by a newer Rustabars (schema version {version}; this build reads up to {SCHEMA_VERSION})");
+    }
     if version == 0 {
         c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;"))
             .context("apply schema")?;
@@ -159,6 +162,24 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir.join("t.db")
+    }
+
+    #[test]
+    fn a_database_from_a_newer_build_is_refused() {
+        let path = file_db("newer");
+        drop(open(&path).unwrap());
+        {
+            let c = Connection::open(&path).unwrap();
+            c.pragma_update(None, "user_version", SCHEMA_VERSION + 1).unwrap();
+        }
+        let e = open(&path).expect_err("must refuse");
+        assert!(format!("{e:#}").contains("database was created by a newer Rustabars"), "{e:#}");
+        // The version it knows still opens, and nothing was changed.
+        {
+            let c = Connection::open(&path).unwrap();
+            c.pragma_update(None, "user_version", SCHEMA_VERSION).unwrap();
+        }
+        open(&path).unwrap();
     }
 
     /// An outermost `atomic` holds the write lock from its first statement on.

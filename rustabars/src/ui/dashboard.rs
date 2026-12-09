@@ -278,6 +278,15 @@ fn export_file_name(project_name: &str) -> String {
     project_io::default_file_name(project_name, &widgets::today_utc())
 }
 
+/// Success toast of an import: the first warning and how many there are.
+fn import_message(name: &str, warnings: &[String]) -> String {
+    match warnings {
+        [] => format!("Imported project {name}"),
+        [only] => format!("Imported project {name} (1 warning: {only})"),
+        [first, rest @ ..] => format!("Imported project {name} ({} warnings, first: {first})", rest.len() + 1),
+    }
+}
+
 fn open_import(st: &mut State) {
     if st.job.is_none() {
         st.picker = Some((FilePicker::open(start_dir()).with_filter(&["json"]), Pick::Import));
@@ -310,8 +319,8 @@ fn start_job(st: &mut State, cx: &AppCtx, ctx: &egui::Context, what: Pick, path:
                 .map_err(|e| format!("Failed to export project: {e:#}")),
             Pick::Import => db::open(&paths.db_file())
                 .and_then(|mut c| {
-                    let id = project_io::import_file(&mut c, &paths, &path)?;
-                    Ok(JobDone { text: format!("Imported project {}", projects::get(&c, id)?.name), reload: true })
+                    let report = project_io::import_file(&mut c, &paths, &path)?;
+                    Ok(JobDone { text: import_message(&report.project_name, &report.warnings), reload: true })
                 })
                 .map_err(|e| format!("Failed to import project: {e:#}")),
         };
@@ -771,6 +780,16 @@ mod tests {
 
     fn info(text: &str) -> String {
         format!("{}{text}", super::super::INFO_PREFIX)
+    }
+
+    #[test]
+    fn import_toast_shows_the_first_warning_and_the_count() {
+        assert_eq!(import_message("A", &[]), "Imported project A");
+        assert_eq!(import_message("A", &["x".into()]), "Imported project A (1 warning: x)");
+        assert_eq!(
+            import_message("A", &["x".into(), "y".into(), "z".into()]),
+            "Imported project A (3 warnings, first: x)"
+        );
     }
 
     #[test]

@@ -10,9 +10,9 @@ use crate::db::{self, Paths};
 use crate::projects::folder_name;
 use anyhow::{Context, Result, bail};
 use rusqlite::types::{Value as Sql, ValueRef};
-use rusqlite::{Connection, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -24,15 +24,30 @@ pub const VERSION: i64 = 1;
 const SKIPPED_COLUMNS: [&str; 1] = ["alerts_triggered"];
 
 /// Tables in dependency order, with the rows of the project (`?1` is the project id).
-/// Anything that would dangle in a file (rows of trashed items, of soft-deleted hosts or domains)
-/// is left out, so a file never holds a reference it cannot satisfy.
+/// Rows of soft-deleted hosts or domains are left out, so a file never holds a reference it cannot
+/// satisfy. Checklist rows are the project's own items, plus trashed ones (with their groups) that
+/// a step or a run of the project's flows still uses; they stay trashed on import. Steps and runs
+/// of *library* items travel too, but the items do not: see [`library_refs`].
 fn export_tables() -> Vec<(&'static str, String)> {
     let hosts = "(SELECT id FROM hosts WHERE project_id = ?1 AND deleted_at IS NULL)";
     let domains = "(SELECT id FROM ad_domains WHERE project_id = ?1 AND deleted_at IS NULL)";
-    let items = "(SELECT i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
-                  WHERE g.project_id = ?1 AND g.is_trashed = 0 AND i.is_trashed = 0)";
     let flows = "(SELECT id FROM flows WHERE project_id = ?1)";
-    let execs = format!("(SELECT id FROM executions WHERE deleted_at IS NULL AND item_id IN {items})");
+    let flow_runs = format!("(SELECT id FROM flow_executions WHERE flow_id IN {flows})");
+    let items = format!(
+        "(SELECT i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
+          WHERE g.project_id = ?1 AND ((g.is_trashed = 0 AND i.is_trashed = 0)
+            OR i.id IN (SELECT checklist_item_id FROM flow_steps WHERE flow_id IN {flows})
+            OR i.id IN (SELECT item_id FROM executions WHERE deleted_at IS NULL AND flow_execution_id IN {flow_runs})))"
+    );
+    // Library items: their group belongs to no project.
+    let library = "(SELECT i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id WHERE g.project_id IS NULL)";
+    // A run of a library item is this project's when it ran in one of its flows or on one of its
+    // hosts, or was started with its id (see `plan_sync` in exec/run.rs).
+    let ours = format!(
+        "(flow_execution_id IN {flow_runs} OR host_id IN {hosts} OR CAST(json_extract(variables_used, '$.project_id') AS INTEGER) = ?1)"
+    );
+    let exec_filter = format!("deleted_at IS NULL AND (item_id IN {items} OR (item_id IN {library} AND {ours}))");
+    let execs = format!("(SELECT id FROM executions WHERE {exec_filter})");
     vec![
         ("ad_domains", "project_id = ?1 AND deleted_at IS NULL".into()),
         (
@@ -44,12 +59,15 @@ fn export_tables() -> Vec<(&'static str, String)> {
         ("hosts", "project_id = ?1 AND deleted_at IS NULL".into()),
         ("services", format!("host_id IN {hosts}")),
         ("discovered_files", format!("host_id IN {hosts}")),
-        ("checklist_groups", "project_id = ?1 AND is_trashed = 0".into()),
-        ("checklist_items", format!("is_trashed = 0 AND id IN {items}")),
+        (
+            "checklist_groups",
+            format!("project_id = ?1 AND (is_trashed = 0 OR id IN (SELECT group_id FROM checklist_items WHERE id IN {items}))"),
+        ),
+        ("checklist_items", format!("id IN {items}")),
         ("flows", "project_id = ?1".into()),
-        ("flow_steps", format!("flow_id IN {flows} AND checklist_item_id IN {items}")),
+        ("flow_steps", format!("flow_id IN {flows} AND (checklist_item_id IN {items} OR checklist_item_id IN {library})")),
         ("flow_executions", format!("flow_id IN {flows}")),
-        ("executions", format!("deleted_at IS NULL AND item_id IN {items}")),
+        ("executions", exec_filter),
         ("execution_outputs", format!("execution_id IN {execs}")),
     ]
 }
@@ -159,7 +177,31 @@ fn export_rows(c: &Connection, project_id: i64) -> Result<Value> {
         }
         doc.insert(table.into(), Value::Array(rows));
     }
+    let refs = library_refs(c, &doc)?;
+    doc.insert("library_item_refs".into(), Value::Array(refs));
     Ok(Value::Object(doc))
+}
+
+/// The library items that exported steps and runs point at, by group and item name: import looks
+/// them up in the target's library. `id` is the item's id here, the key those rows use.
+fn library_refs(c: &Connection, doc: &Map<String, Value>) -> Result<Vec<Value>> {
+    let ids = |table: &str, col: &str| -> Vec<i64> {
+        doc.get(table).and_then(Value::as_array).into_iter().flatten().filter_map(|r| r.get(col)?.as_i64()).collect()
+    };
+    let own: HashSet<i64> = ids("checklist_items", "id").into_iter().collect();
+    let used: BTreeSet<i64> =
+        ids("flow_steps", "checklist_item_id").into_iter().chain(ids("executions", "item_id")).filter(|id| !own.contains(id)).collect();
+    let mut out = Vec::new();
+    for id in used {
+        let (group_name, item_name): (String, String) = c.query_row(
+            "SELECT g.name, i.name FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
+             WHERE i.id = ?1 AND g.project_id IS NULL",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        out.push(json!({ "id": id, "group_name": group_name, "item_name": item_name }));
+    }
+    Ok(out)
 }
 
 /// Pretty JSON, private to the owner, written next to the target and renamed into place.
@@ -187,22 +229,42 @@ pub fn default_file_name(project_name: &str, date: &str) -> String {
     format!("{}_{}.rustabars.json", clean(project_name), clean(date))
 }
 
-pub fn import_file(c: &mut Connection, paths: &Paths, path: &Path) -> Result<i64> {
+/// What an import did: the new project, and anything in the file it could not bring over.
+#[derive(Debug, Clone)]
+pub struct ImportReport {
+    pub project_id: i64,
+    /// The stored name (a clash with a live project renames it).
+    pub project_name: String,
+    pub warnings: Vec<String>,
+}
+
+pub fn import_file(c: &mut Connection, paths: &Paths, path: &Path) -> Result<ImportReport> {
     let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let doc: Value = serde_json::from_str(&text).with_context(|| format!("{} is not valid JSON", path.display()))?;
     import(c, paths, &doc)
 }
 
-/// Creates a new project from a document and returns its id. All or nothing: the rows go in one
-/// write transaction and the project folder is made only after it commits.
-pub fn import(c: &mut Connection, paths: &Paths, doc: &Value) -> Result<i64> {
+/// Creates a new project from a document. All or nothing: the rows go in one write transaction
+/// and the project folder is made only after it commits. Refused while a command is pending or
+/// running: a large import holds the write lock long enough to starve their output writes.
+pub fn import(c: &mut Connection, paths: &Paths, doc: &Value) -> Result<ImportReport> {
     check_header(doc)?;
     let c: &Connection = c;
-    let (id, folder) = db::atomic(c, "project_import", || import_rows(c, paths, doc))?;
+    let (project_id, project_name, folder, warnings) = db::atomic(c, "project_import", || import_rows(c, paths, doc))?;
     if let Err(e) = std::fs::create_dir_all(&folder) {
         eprintln!("Failed to create project directory {}: {e}", folder.display());
     }
-    Ok(id)
+    Ok(ImportReport { project_id, project_name, warnings })
+}
+
+/// Refuses while any command is pending or running (checked under the write lock).
+fn check_idle(c: &Connection) -> Result<()> {
+    let n: i64 = c.query_row("SELECT COUNT(*) FROM executions WHERE status IN ('pending', 'running')", [], |r| r.get(0))?;
+    if n > 0 {
+        let s = if n == 1 { "" } else { "s" };
+        bail!("Finish or stop the {n} running command{s} before importing a project");
+    }
+    Ok(())
 }
 
 fn check_header(doc: &Value) -> Result<()> {
@@ -221,6 +283,18 @@ struct Ctx<'a> {
     c: &'a Connection,
     pid: i64,
     maps: HashMap<&'static str, HashMap<String, Value>>,
+    /// Library items the target lacks: old item key to index in `lost`.
+    lost_items: HashMap<String, usize>,
+    lost: Vec<LostItem>,
+    /// Old keys of runs left out because their item is lost (their outputs go too).
+    lost_runs: HashSet<String>,
+}
+
+/// A library item the file refers to that the target's library does not have.
+struct LostItem {
+    label: String,
+    steps: usize,
+    runs: usize,
 }
 
 /// Id-like JSON value (integer or string) as a map key.
@@ -315,7 +389,51 @@ fn sql_of(v: &Value) -> Sql {
     }
 }
 
-fn import_rows(c: &Connection, paths: &Paths, doc: &Value) -> Result<(i64, PathBuf)> {
+/// Resolves the file's `library_item_refs` against this database's library and seeds the item map
+/// with the result. A ref the library cannot satisfy is remembered: its steps and runs are skipped.
+/// An older file has no such list.
+fn resolve_library_refs(cx: &mut Ctx, doc: &Value) -> Result<()> {
+    let refs = match doc.get("library_item_refs") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::Array(a)) => a.as_slice(),
+        Some(_) => bail!("library_item_refs is not a list"),
+    };
+    let own: HashSet<String> =
+        doc.get("checklist_items").and_then(Value::as_array).into_iter().flatten().filter_map(|r| key_of(r.get("id")?)).collect();
+    for r in refs {
+        let text = |k: &str| r.get(k).and_then(Value::as_str);
+        let (Some(key), Some(group), Some(item)) = (r.get("id").and_then(key_of), text("group_name"), text("item_name")) else {
+            bail!("library_item_refs holds a malformed entry");
+        };
+        if own.contains(&key) {
+            bail!("library item {key} is also an item of the project in the file");
+        }
+        // Only the library (a group of no project) can satisfy a ref, never another project's items.
+        let found: Option<i64> = cx
+            .c
+            .query_row(
+                "SELECT i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id
+                 WHERE g.project_id IS NULL AND g.is_trashed = 0 AND i.is_trashed = 0 AND g.name = ?1 AND i.name = ?2
+                 ORDER BY i.id LIMIT 1",
+                params![group, item],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match found {
+            Some(id) => {
+                cx.maps.entry("checklist_items").or_default().insert(key, json!(id));
+            }
+            None => {
+                cx.lost_items.insert(key, cx.lost.len());
+                cx.lost.push(LostItem { label: format!("{group} / {item}"), steps: 0, runs: 0 });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn import_rows(c: &Connection, paths: &Paths, doc: &Value) -> Result<(i64, String, PathBuf, Vec<String>)> {
+    check_idle(c)?;
     let project = doc.get("project").and_then(Value::as_object).context("file has no project")?;
     let name = project.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()).context("project has no name")?;
     let name = unique_name(c, name)?;
@@ -331,7 +449,7 @@ fn import_rows(c: &Connection, paths: &Paths, doc: &Value) -> Result<(i64, PathB
     };
     extra.remove("project_path");
     row.insert("extra_data".into(), json!(Value::Object(extra.clone()).to_string()));
-    let mut cx = Ctx { c, pid: 0, maps: HashMap::new() };
+    let mut cx = Ctx { c, pid: 0, maps: HashMap::new(), lost_items: HashMap::new(), lost: Vec::new(), lost_runs: HashSet::new() };
     let pid = cx.insert("projects", &columns(c, "projects")?, &row, None)?.as_i64().context("project id")?;
     cx.pid = pid;
 
@@ -342,6 +460,7 @@ fn import_rows(c: &Connection, paths: &Paths, doc: &Value) -> Result<(i64, PathB
     extra.insert("project_path".into(), json!(folder.to_string_lossy()));
     c.execute("UPDATE projects SET extra_data = ?1 WHERE id = ?2", params![Value::Object(extra).to_string(), pid])?;
 
+    resolve_library_refs(&mut cx, doc)?;
     for table in IMPORT_ORDER {
         let rows = match doc.get(table) {
             None | Some(Value::Null) => &[][..],
@@ -350,7 +469,17 @@ fn import_rows(c: &Connection, paths: &Paths, doc: &Value) -> Result<(i64, PathB
         };
         import_table(&mut cx, table, rows)?;
     }
-    Ok((pid, folder))
+    let warnings = cx
+        .lost
+        .iter()
+        .map(|l| {
+            format!(
+                "Library item \"{}\" is not in this library: skipped {} flow step(s) and {} run(s) that use it",
+                l.label, l.steps, l.runs
+            )
+        })
+        .collect();
+    Ok((pid, name, folder, warnings))
 }
 
 /// `name`, else `name (imported)`, `name (imported 2)`, ... the first no live project has.
@@ -388,6 +517,28 @@ fn parent_execution(row: &Map<String, Value>) -> Option<Value> {
     used.get("parent_execution_id").filter(|v| !v.is_null()).cloned()
 }
 
+/// The ids a run keeps in `variables_used` point into the source database: the batch parent, the
+/// flow and the project. They become the imported ones, or are dropped when the file lacks them.
+fn remap_variables_used(cx: &Ctx, row: &mut Map<String, Value>) {
+    let mut used: Value = match row.get("variables_used") {
+        Some(Value::String(s)) => serde_json::from_str(s).unwrap_or(Value::Null),
+        Some(other) => other.clone(),
+        None => return,
+    };
+    let Some(vars) = used.as_object_mut() else { return };
+    for (key, table) in [("parent_execution_id", "executions"), ("flow_id", "flows")] {
+        let Some(old) = vars.get(key).filter(|v| !v.is_null()).cloned() else { continue };
+        match cx.mapped(table, &old) {
+            Some(new) => vars.insert(key.into(), new),
+            None => vars.remove(key),
+        };
+    }
+    if vars.contains_key("project_id") {
+        vars.insert("project_id".into(), json!(cx.pid));
+    }
+    row.insert("variables_used".into(), json!(used.to_string()));
+}
+
 /// Per-table changes applied to a row before it is inserted. Returns the explicit id, if the
 /// table's ids are generated here (flow runs get a fresh uuid like the engine's).
 fn prepare(cx: &Ctx, table: &str, row: &mut Map<String, Value>) -> Result<Option<String>> {
@@ -409,20 +560,7 @@ fn prepare(cx: &Ctx, table: &str, row: &mut Map<String, Value>) -> Result<Option
                 let new = cx.mapped("flow_executions", v).unwrap_or(Value::Null);
                 row.insert("flow_execution_id".into(), new);
             }
-            if let Some(parent) = parent_execution(row) {
-                let mut used: Value = match row.get("variables_used") {
-                    Some(Value::String(s)) => serde_json::from_str(s)?,
-                    Some(other) => other.clone(),
-                    None => unreachable!("parent_execution found it"),
-                };
-                match cx.mapped("executions", &parent) {
-                    Some(new) => used["parent_execution_id"] = new,
-                    None => {
-                        used.as_object_mut().map(|o| o.remove("parent_execution_id"));
-                    }
-                }
-                row.insert("variables_used".into(), json!(used.to_string()));
-            }
+            remap_variables_used(cx, row);
             Ok(None)
         }
         "project_variables" => {
@@ -445,6 +583,23 @@ fn prepare(cx: &Ctx, table: &str, row: &mut Map<String, Value>) -> Result<Option
     }
 }
 
+/// True (and counted) for a row that depends on a library item the target lacks: a flow step or a
+/// run of it, and the parsed outputs of such a run.
+fn skip_lost(cx: &mut Ctx, table: &str, key: &str, row: &Map<String, Value>) -> bool {
+    let lost_item = |cx: &Ctx, col: &str| row.get(col).and_then(key_of).and_then(|k| cx.lost_items.get(&k).copied());
+    match table {
+        "flow_steps" => lost_item(cx, "checklist_item_id").map(|i| cx.lost[i].steps += 1).is_some(),
+        "executions" => {
+            let Some(i) = lost_item(cx, "item_id") else { return false };
+            cx.lost[i].runs += 1;
+            cx.lost_runs.insert(key.to_string());
+            true
+        }
+        "execution_outputs" => row.get("execution_id").and_then(key_of).is_some_and(|k| cx.lost_runs.contains(&k)),
+        _ => false,
+    }
+}
+
 fn import_table(cx: &mut Ctx, table: &'static str, rows: &[Value]) -> Result<()> {
     let cols = columns(cx.c, table)?;
     let mut keyed = Vec::new();
@@ -455,6 +610,9 @@ fn import_table(cx: &mut Ctx, table: &'static str, rows: &[Value]) -> Result<()>
     }
     for i in insert_order(table, &keyed)? {
         let (key, row) = &keyed[i];
+        if skip_lost(cx, table, key, row) {
+            continue;
+        }
         let mut row = (*row).clone();
         let id = prepare(cx, table, &mut row)?;
         let new = cx.insert(table, &cols, &row, id.as_deref())?;
