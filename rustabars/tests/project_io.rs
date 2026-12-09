@@ -554,6 +554,110 @@ fn export_does_not_leak_the_project_folder() {
 }
 
 #[test]
+fn export_does_not_leak_download_paths() {
+    let (c, paths, pid) = setup();
+    let local = paths.projects.join("Alpha/downloads/10.0.0.1/secret.txt");
+    c.execute("UPDATE discovered_files SET local_path = ?1, downloaded_at = '2024-02-02 00:00:00' WHERE name = 'a.txt'", [local.to_string_lossy()])
+        .unwrap();
+    let doc = project_io::export(&c, pid).unwrap();
+    let text = doc.to_string();
+    assert!(!text.contains(&*paths.projects.to_string_lossy()), "{text}");
+    assert!(!text.contains("secret.txt"));
+    assert!(rows(&doc, "discovered_files").iter().all(|f| f["local_path"].is_null() && f["downloaded_at"].is_null()));
+}
+
+/// Domains created a, x (child of a), corp, then a re-parented under corp: the file lists
+/// a -> corp, x -> a, corp, so a parent is listed before the row it waits for.
+#[test]
+fn three_level_domain_chain_keeps_links_whatever_the_file_order() {
+    let c = db();
+    let pid = seed_project(&c, "Chain");
+    c.execute("INSERT INTO ad_domains (project_id, name) VALUES (?1, 'a.corp.local')", [pid]).unwrap();
+    let a = c.last_insert_rowid();
+    c.execute("INSERT INTO ad_domains (project_id, name, parent_domain_id) VALUES (?1, 'x.a.corp.local', ?2)", params![pid, a]).unwrap();
+    c.execute("INSERT INTO ad_domains (project_id, name) VALUES (?1, 'corp.local')", [pid]).unwrap();
+    let corp = c.last_insert_rowid();
+    c.execute("UPDATE ad_domains SET parent_domain_id = ?1 WHERE id = ?2", params![corp, a]).unwrap();
+    let mut c = c;
+    let paths = Paths::under(&tmp("pio-chain"));
+    let doc = project_io::export(&c, pid).unwrap();
+    let new = project_io::import(&mut c, &paths, &doc).unwrap();
+    let parent_of = |name: &str| -> Option<String> {
+        c.query_row(
+            "SELECT p.name FROM ad_domains d LEFT JOIN ad_domains p ON p.id = d.parent_domain_id WHERE d.project_id = ?1 AND d.name = ?2",
+            params![new, name],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(parent_of("x.a.corp.local").as_deref(), Some("a.corp.local"));
+    assert_eq!(parent_of("a.corp.local").as_deref(), Some("corp.local"));
+    assert_eq!(parent_of("corp.local"), None);
+}
+
+/// Executions e1 (child of e3), e2 (child of e1), e3 in that file order.
+fn exec_chain_doc(c: &Connection, pid: i64, parents: [Option<i64>; 3]) -> Value {
+    let mut doc = project_io::export(c, pid).unwrap();
+    let template = doc["executions"][0].clone();
+    let rows: Vec<Value> = (1..=3)
+        .map(|i| {
+            let mut e = template.clone();
+            e["id"] = json!(i);
+            e["command"] = json!(format!("e{i}"));
+            e["flow_execution_id"] = Value::Null;
+            e["variables_used"] = json!(match parents[i as usize - 1] {
+                Some(p) => json!({"parent_execution_id": p}).to_string(),
+                None => "{}".to_string(),
+            });
+            e
+        })
+        .collect();
+    doc["executions"] = json!(rows);
+    doc["execution_outputs"] = json!([]);
+    doc["discovered_files"] = json!([]);
+    doc
+}
+
+#[test]
+fn execution_chain_keeps_links_whatever_the_file_order() {
+    let (mut c, paths, pid) = setup();
+    let doc = exec_chain_doc(&c, pid, [Some(3), Some(1), None]);
+    let new = project_io::import(&mut c, &paths, &doc).unwrap();
+    let parent_cmd = |cmd: &str| -> Option<String> {
+        c.query_row(
+            "SELECT p.command FROM executions e LEFT JOIN executions p ON p.id = json_extract(e.variables_used, '$.parent_execution_id')
+             WHERE e.command = ?2 AND e.item_id IN (SELECT i.id FROM checklist_items i JOIN checklist_groups g ON g.id = i.group_id WHERE g.project_id = ?1)",
+            params![new, cmd],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(parent_cmd("e2").as_deref(), Some("e1"));
+    assert_eq!(parent_cmd("e1").as_deref(), Some("e3"));
+    assert_eq!(parent_cmd("e3"), None);
+}
+
+#[test]
+fn parent_cycles_are_refused() {
+    let (mut c, paths, pid) = setup();
+    let before = project_count(&c);
+    let doc = exec_chain_doc(&c, pid, [Some(2), Some(1), None]);
+    let e = project_io::import(&mut c, &paths, &doc).unwrap_err();
+    assert!(format!("{e:#}").contains("cycle"), "{e:#}");
+    let doc = exec_chain_doc(&c, pid, [Some(1), None, None]);
+    assert!(project_io::import(&mut c, &paths, &doc).is_err(), "a row that is its own parent");
+    let mut doc = project_io::export(&c, pid).unwrap();
+    let domains = doc["ad_domains"].as_array_mut().unwrap();
+    let (a, b) = (domains[0]["id"].clone(), domains[1]["id"].clone());
+    domains[0]["parent_domain_id"] = b;
+    domains[1]["parent_domain_id"] = a;
+    let e = project_io::import(&mut c, &paths, &doc).unwrap_err();
+    assert!(format!("{e:#}").contains("cycle"), "{e:#}");
+    assert_eq!(project_count(&c), before);
+    assert!(no_project_folders(&paths));
+}
+
+#[test]
 fn unresolved_variable_scope_refuses_the_import() {
     let (mut c, paths, pid) = setup();
     let before = project_count(&c);

@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail};
 use rusqlite::types::{Value as Sql, ValueRef};
 use rusqlite::{Connection, params, params_from_iter};
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -149,7 +149,15 @@ fn export_rows(c: &Connection, project_id: i64) -> Result<Value> {
     doc.insert("exported_at".into(), json!(exported_at));
     doc.insert("project".into(), project);
     for (table, filter) in export_tables() {
-        doc.insert(table.into(), Value::Array(read_rows(c, table, &filter, project_id)?));
+        let mut rows = read_rows(c, table, &filter, project_id)?;
+        if table == "discovered_files" {
+            // Downloaded copies stay on this machine, and their paths name its folders.
+            for row in rows.iter_mut().filter_map(Value::as_object_mut) {
+                row.insert("local_path".into(), Value::Null);
+                row.insert("downloaded_at".into(), Value::Null);
+            }
+        }
+        doc.insert(table.into(), Value::Array(rows));
     }
     Ok(Value::Object(doc))
 }
@@ -445,7 +453,7 @@ fn import_table(cx: &mut Ctx, table: &'static str, rows: &[Value]) -> Result<()>
         let key = row.get("id").and_then(key_of).with_context(|| format!("{table} row without an id"))?;
         keyed.push((key, row));
     }
-    for i in insert_order(table, &keyed) {
+    for i in insert_order(table, &keyed)? {
         let (key, row) = &keyed[i];
         let mut row = (*row).clone();
         let id = prepare(cx, table, &mut row)?;
@@ -455,35 +463,33 @@ fn import_table(cx: &mut Ctx, table: &'static str, rows: &[Value]) -> Result<()>
     Ok(())
 }
 
-/// Indexes of `rows` in insert order: file order, except that a row whose same-table dependency
-/// comes later in the file goes right after that dependency. Linear in the number of rows. Rows
-/// caught in a cycle go last, in file order (their unresolved references then become NULL or are
-/// dropped).
-fn insert_order(table: &str, rows: &[(String, &Map<String, Value>)]) -> Vec<usize> {
+/// Indexes of `rows` in insert order: file order, except that a row whose parent (a row of the same
+/// table in the file) has not been inserted yet waits and goes right after it. Linear in the
+/// number of rows. A parent that is not in the file is no dependency (the link becomes NULL or is
+/// dropped); rows that wait on each other, or on themselves, are refused.
+fn insert_order(table: &str, rows: &[(String, &Map<String, Value>)]) -> Result<Vec<usize>> {
     let index: HashMap<&str, usize> = rows.iter().enumerate().map(|(i, (k, _))| (k.as_str(), i)).collect();
-    let mut after: HashMap<usize, Vec<usize>> = HashMap::new();
-    let mut deferred = HashSet::new();
-    for (i, (_, row)) in rows.iter().enumerate() {
-        let dep = same_table_dep(table, row).and_then(|d| index.get(d.as_str()).copied());
-        if let Some(dep) = dep.filter(|&d| d > i) {
-            after.entry(dep).or_default().push(i);
-            deferred.insert(i);
-        }
-    }
-    let mut order = Vec::with_capacity(rows.len());
+    let parents: Vec<Option<usize>> =
+        rows.iter().map(|(_, row)| same_table_dep(table, row).and_then(|d| index.get(d.as_str()).copied())).collect();
+    let mut waiting: HashMap<usize, Vec<usize>> = HashMap::new();
     let mut done = vec![false; rows.len()];
-    for start in (0..rows.len()).filter(|i| !deferred.contains(i)) {
+    let mut order = Vec::with_capacity(rows.len());
+    for (start, &parent) in parents.iter().enumerate() {
+        if let Some(p) = parent.filter(|&p| p == start || !done[p]) {
+            waiting.entry(p).or_default().push(start);
+            continue;
+        }
         let mut stack = vec![start];
         while let Some(i) = stack.pop() {
-            if std::mem::replace(&mut done[i], true) {
-                continue;
-            }
+            done[i] = true;
             order.push(i);
-            if let Some(children) = after.get(&i) {
-                stack.extend(children.iter().rev());
+            if let Some(children) = waiting.remove(&i) {
+                stack.extend(children.into_iter().rev());
             }
         }
     }
-    order.extend((0..rows.len()).filter(|&i| !done[i]));
-    order
+    if let Some(stuck) = (0..rows.len()).find(|&i| !done[i]) {
+        bail!("{table} rows refer to each other as parents in a cycle (row {})", rows[stuck].0);
+    }
+    Ok(order)
 }
