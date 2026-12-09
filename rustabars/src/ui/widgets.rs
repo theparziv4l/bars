@@ -84,7 +84,7 @@ pub fn status_colors(s: ExecStatus) -> BadgeColors {
     BadgeColors { fill, border, text }
 }
 
-/// "false_positive" -> "False positive"; "info" -> "Info".
+/// "completed" -> "Completed"; "two_words" -> "Two words".
 fn label_text(s: &str) -> String {
     let spaced = s.replace('_', " ");
     let mut chars = spaced.chars();
@@ -578,8 +578,8 @@ mod tests {
 
     #[test]
     fn labels() {
-        assert_eq!(label_text("info"), "Info");
-        assert_eq!(label_text("false_positive"), "False positive");
+        assert_eq!(label_text("completed"), "Completed");
+        assert_eq!(label_text("two_words"), "Two words");
         assert_eq!(label_text(""), "");
     }
 

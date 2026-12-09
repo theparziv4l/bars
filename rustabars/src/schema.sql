@@ -1,4 +1,4 @@
--- Rustabars schema. Applied on every open (all statements are IF NOT EXISTS).
+-- Rustabars schema. Applied once, to an empty database (user_version 0); older versions are upgraded by the migrations in db.rs.
 -- Enums are stored lower-case. Timestamps are UTC text 'YYYY-MM-DD HH:MM:SS.SSS'.
 -- JSON columns are TEXT checked with json_valid().
 
