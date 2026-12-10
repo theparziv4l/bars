@@ -3,8 +3,10 @@
 
 pub mod ad_domains;
 pub mod checklists;
+pub mod cldap;
 pub mod db;
 pub mod discovery;
+pub mod dns_resolve;
 pub mod events;
 pub mod files;
 pub mod hosts;

@@ -10,7 +10,7 @@ use super::{AppCtx, Nav};
 use eframe::egui::{self, Color32, RichText};
 use rustabars::model::ProjectStatus;
 use rustabars::projects::{self, NewProject, ProjectSummary};
-use rustabars::{db, project_io, project_setup};
+use rustabars::{db, dns_resolve, project_io, project_setup};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -25,6 +25,10 @@ const GRAY: Color32 = Color32::from_rgb(0x9C, 0xA3, 0xAF);
 const ACCENT: Color32 = Color32::from_rgb(0x38, 0xBD, 0xF8);
 const DANGER: Color32 = Color32::from_rgb(0xEF, 0x44, 0x44);
 
+/// A running project creation: one DNS lookup summary per domain (Ok found / Err why not), or
+/// the creation error.
+type CreateRx = mpsc::Receiver<Result<Vec<Result<String, String>>, String>>;
+
 /// The New Project form. Dropping it (closing the modal) resets every field.
 #[derive(Default, Debug, PartialEq)]
 struct Form {
@@ -32,6 +36,8 @@ struct Form {
     description: String,
     domains: Vec<String>,
     domain_input: String,
+    /// DNS servers for the project's domains (comma or space separated IPs).
+    dns: String,
 }
 
 impl Form {
@@ -78,7 +84,7 @@ pub struct State {
     first_frame_done: bool,
     form: Option<Form>,
     /// Result of the background create: the new id, or the error text.
-    creating: Option<mpsc::Receiver<Result<i64, String>>>,
+    creating: Option<CreateRx>,
     pending_delete: Option<(i64, String)>,
     picker: Option<(FilePicker, Pick)>,
     /// Result of the background export/import.
@@ -154,10 +160,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     }
 
     ui.horizontal(|ui| {
-        ui.vertical(|ui| {
-            ui.heading("Projects");
-            ui.weak("Manage your penetration testing engagements");
-        });
+        // Buttons first (right to left), so the subtitle truncates instead of running under them.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("+ New Project").clicked() {
                 st.form = Some(Form::default());
@@ -168,6 +171,12 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
             if ui.add_enabled(st.job.is_none(), egui::Button::new("Import Project")).clicked() {
                 open_import(st);
             }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.vertical(|ui| {
+                    ui.heading("Projects");
+                    ui.add(egui::Label::new(RichText::new("Manage your penetration testing engagements").weak()).truncate());
+                });
+            });
         });
     });
     ui.add_space(8.0);
@@ -193,8 +202,17 @@ fn stat_cards(ui: &mut egui::Ui, projects: &[ProjectSummary]) {
     let statuses: Vec<ProjectStatus> = projects.iter().map(|p| p.project.status).collect();
     let counts = stat_counts(&statuses);
     let cards = [("Total Projects", ACCENT), ("Active", GREEN), ("Completed", BLUE), ("Pending", AMBER)];
-    ui.columns(4, |cols| {
-        for ((col, (label, color)), n) in cols.iter_mut().zip(cards).zip(counts) {
+    // Two per row when four would squeeze the labels (narrow window or large text).
+    let per_row = if ui.available_width() < 600.0 { 2 } else { 4 };
+    let all: Vec<_> = cards.into_iter().zip(counts).collect();
+    for row in all.chunks(per_row) {
+        stat_row(ui, row);
+    }
+}
+
+fn stat_row(ui: &mut egui::Ui, row: &[((&str, egui::Color32), usize)]) {
+    ui.columns(row.len(), |cols| {
+        for (col, &((label, color), n)) in cols.iter_mut().zip(row) {
             egui::Frame::group(col.style()).show(col, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
@@ -425,7 +443,7 @@ fn form_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
         ui.label("Project Name");
         let name = ui.add(egui::TextEdit::singleline(&mut form.name).hint_text("e.g., Client ABC Pentest").desired_width(f32::INFINITY));
         // Enter submits, like the React form.
-        if name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !form.name.is_empty() && !busy {
+        if name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !form.name.is_empty() && !busy && dns_resolve::parse_servers(&form.dns).is_ok() {
             create = true;
         }
         ui.label("Description");
@@ -464,6 +482,18 @@ fn form_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             form.domains.retain(|x| *x != d);
         }
         ui.weak("Default library templates will be auto-imported for each domain");
+        ui.add_space(4.0);
+        ui.label("DNS Servers");
+        ui.add(egui::TextEdit::singleline(&mut form.dns).hint_text("e.g., 10.0.0.53, 10.0.0.54").desired_width(f32::INFINITY));
+        match dns_resolve::parse_servers(&form.dns) {
+            Err(e) => {
+                ui.colored_label(ui.visuals().error_fg_color, format!("{e}"));
+            }
+            Ok(s) if !s.is_empty() => {
+                ui.weak("Each domain's PDC and DCs are looked up here ({pdcip}, {pdcfqdn}, ...)");
+            }
+            Ok(_) => {}
+        }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if ui.add_enabled(!busy, egui::Button::new("Cancel")).clicked() {
@@ -471,7 +501,7 @@ fn form_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             }
             if busy {
                 ui.spinner();
-            } else if ui.add_enabled(!form.name.is_empty(), egui::Button::new("Create Project")).clicked() {
+            } else if ui.add_enabled(!form.name.is_empty() && dns_resolve::parse_servers(&form.dns).is_ok(), egui::Button::new("Create Project")).clicked() {
                 create = true;
             }
         });
@@ -490,10 +520,16 @@ fn form_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
 fn start_create(st: &mut State, cx: &AppCtx, ctx: &egui::Context) {
     let Some(form) = &st.form else { return };
     let (project, domains) = form.payload();
+    let servers = dns_resolve::parse_servers(&form.dns).unwrap_or_default();
     let (paths, ctx) = (cx.paths.clone(), ctx.clone());
     let (tx, rx) = mpsc::channel();
     cx.rt.spawn_blocking(move || {
-        let r = db::open(&paths.db_file()).and_then(|mut c| project_setup::create_project(&mut c, &paths, &project, &domains));
+        // After the default imports (they write empty variables), so the looked-up values stay.
+        let r = db::open(&paths.db_file()).and_then(|mut c| {
+            let id = project_setup::create_project(&mut c, &paths, &project, &domains)?;
+            dns_resolve::set_project_servers(&c, id, &servers)?;
+            dns_resolve::resolve_project(&c, id, &dns_resolve::SYSTEM)
+        });
         let _ = tx.send(r.map_err(|e| format!("{e:#}")));
         ctx.request_repaint();
     });
@@ -509,9 +545,15 @@ fn poll_create(st: &mut State, cx: &mut AppCtx) {
     };
     st.creating = None;
     match result {
-        Ok(_) => {
+        Ok(lines) => {
             st.form = None;
             cx.info("Project created successfully");
+            for l in lines {
+                match l {
+                    Ok(l) => cx.info(format!("DNS: {l}")),
+                    Err(e) => cx.toasts.push(format!("DNS lookup failed for {e}")),
+                }
+            }
             cx.generation += 1;
         }
         Err(e) => cx.toasts.push(format!("Failed to create project: {e}")),
@@ -708,7 +750,7 @@ mod tests {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let mut cx = test_cx(&rt);
         let (ctx, mut st) = (egui::Context::default(), State::default());
-        st.form = Some(Form { name: "x".into(), description: "d".into(), domains: vec!["a.local".into()], domain_input: "typed".into() });
+        st.form = Some(Form { name: "x".into(), description: "d".into(), domains: vec!["a.local".into()], domain_input: "typed".into(), ..Form::default() });
         frame(&ctx, &mut st, &mut cx);
         assert!(st.form.is_some());
         // Escape closes the modal; reopening gives an empty form.
@@ -751,7 +793,7 @@ mod tests {
         let mut cx = test_cx(&rt);
         let (ctx, mut st) = (egui::Context::default(), State::default());
         frame(&ctx, &mut st, &mut cx);
-        st.form = Some(Form { name: "New one".into(), description: "desc".into(), domains: vec!["corp.local".into()], domain_input: "typed.local".into() });
+        st.form = Some(Form { name: "New one".into(), description: "desc".into(), domains: vec!["corp.local".into()], domain_input: "typed.local".into(), ..Form::default() });
         start_create(&mut st, &cx, &ctx);
         assert!(st.creating.is_some());
         let t0 = Instant::now();

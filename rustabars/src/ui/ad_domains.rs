@@ -9,9 +9,13 @@ use super::{AppCtx, widgets};
 use eframe::egui::{self, Color32, RichText};
 use rustabars::ad_domains as lib;
 use rustabars::model::AdDomain;
-use rustabars::project_setup;
+use rustabars::{dns_resolve, project_setup, variables};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::mpsc;
+
+/// A DNS lookup running for one domain: its summary line (Ok found / Err why not), or a DB error.
+type ResolveRx = mpsc::Receiver<anyhow::Result<Result<String, String>>>;
 
 const TRUST_TYPES: [(&str, &str); 6] = [
     ("", "None"),
@@ -78,6 +82,12 @@ pub struct State {
     editing: Option<(i64, Form)>,
     expanded: HashSet<i64>,
     confirm_delete: Option<(i64, String)>,
+    /// DNS servers as typed, and as stored (the field follows the DB until the user edits it).
+    dns_text: String,
+    dns_saved: String,
+    /// Looked-up variables per domain: (key, value) in `dns_resolve::VARIABLE_KEYS` order.
+    vars: HashMap<i64, Vec<(String, String)>>,
+    resolving: Option<(i64, ResolveRx)>,
 }
 
 impl State {
@@ -99,6 +109,66 @@ impl State {
             if let Some(list) = cx.report(lib::list(&cx.conn, project_id)) {
                 self.domains = list;
             }
+            if let Some(servers) = cx.report(dns_resolve::project_servers(&cx.conn, project_id)) {
+                let saved = servers.join(", ");
+                if self.dns_text == self.dns_saved {
+                    self.dns_text = saved.clone();
+                }
+                self.dns_saved = saved;
+            }
+            self.vars.clear();
+            for d in &self.domains {
+                let Some(vars) = cx.report(variables::list_in_domain(&cx.conn, project_id, d.id)) else { continue };
+                let vals = dns_resolve::VARIABLE_KEYS
+                    .iter()
+                    .filter_map(|k| vars.iter().find(|v| v.key == *k && v.host_id.is_none()).map(|v| (k.to_string(), rustabars::templating::value_text(&v.value))))
+                    .filter(|(_, v)| !v.is_empty())
+                    .collect();
+                self.vars.insert(d.id, vals);
+            }
+        }
+    }
+
+    /// Looks the domain up on the project's DNS servers off the UI thread; see [`Self::poll_resolve`].
+    fn start_resolve(&mut self, cx: &AppCtx, ctx: &egui::Context, project_id: i64, domain_id: i64, name: String) {
+        if self.resolving.is_some() {
+            return; // one lookup at a time
+        }
+        let (tx, rx) = mpsc::channel();
+        let (db_file, ctx) = (cx.paths.db_file(), ctx.clone());
+        cx.rt.spawn_blocking(move || {
+            let r = rustabars::db::open(&db_file).and_then(|c| {
+                let servers = dns_resolve::project_servers(&c, project_id)?;
+                let r = dns_resolve::lookup(&name, &servers, &dns_resolve::SYSTEM);
+                if let Ok(info) = &r {
+                    dns_resolve::apply(&c, domain_id, info)?;
+                }
+                Ok(dns_resolve::summary(&name, &r))
+            });
+            let _ = tx.send(r);
+            ctx.request_repaint();
+        });
+        self.resolving = Some((domain_id, rx));
+    }
+
+    fn poll_resolve(&mut self, cx: &mut AppCtx) {
+        let Some((id, rx)) = &self.resolving else { return };
+        let r = match rx.try_recv() {
+            Ok(r) => r,
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(mpsc::TryRecvError::Disconnected) => Err(anyhow::anyhow!("lookup stopped unexpectedly")),
+        };
+        let id = *id;
+        self.resolving = None;
+        match r {
+            Ok(Ok(line)) => {
+                cx.info(format!("DNS: {line}"));
+                self.expanded.insert(id);
+                self.loaded = None;
+                cx.generation += 1;
+            }
+            Ok(Err(e)) => cx.toasts.push(format!("DNS lookup failed for {e}")),
+            Err(e) => cx.toasts.push(format!("DNS lookup failed: {e:#}")),
         }
     }
 }
@@ -205,6 +275,7 @@ enum Action {
 
 pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
     st.reload(cx, project_id);
+    st.poll_resolve(cx);
     let ctx = ui.ctx().clone();
     // Snapshot before drawing: egui closes a popup on Escape during the frame, so checking
     // afterwards would let that same Escape also close the form.
@@ -222,9 +293,13 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
         });
     });
     ui.add_space(4.0);
+    dns_row(st, cx, ui, project_id);
+    ui.add_space(4.0);
 
     let domains = std::mem::take(&mut st.domains);
     let mut changed = false;
+    let mut resolve: Option<(i64, String)> = None;
+    let has_dns = !st.dns_saved.is_empty();
 
     if st.adding {
         let parents = parent_options(&domains, None);
@@ -244,6 +319,9 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
                                 cx.toasts.push(format!("Domain defaults import failed: {e:#}"));
                             }
                             cx.info(format!("Domain \"{name}\" added"));
+                            if has_dns {
+                                resolve = Some((id, name.clone()));
+                            }
                             st.close_add(true);
                             changed = true;
                         }
@@ -300,6 +378,15 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
                     if ui.button("Edit").clicked() {
                         action = Some(Action::Edit(d.id));
                     }
+                    if st.resolving.as_ref().is_some_and(|(id, _)| *id == d.id) {
+                        ui.spinner();
+                    } else {
+                        let b = ui.add_enabled(has_dns && st.resolving.is_none(), egui::Button::new("Resolve"));
+                        let b = b.on_hover_text("Look up the PDC and DCs on the project's DNS servers").on_disabled_hover_text("Set the DNS servers above first");
+                        if b.clicked() {
+                            resolve = Some((d.id, d.name.clone()));
+                        }
+                    }
                 });
             });
             if expanded && !is_editing {
@@ -322,6 +409,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
                         ui.label(desc);
                     });
                 }
+                domain_vars(ui, d.id, st.vars.get(&d.id).map_or(&[][..], Vec::as_slice), domains.len() == 1);
             }
             if let Some((_, form)) = st.editing.as_mut().filter(|(id, _)| *id == d.id) {
                 ui.separator();
@@ -397,11 +485,62 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64)
     }
 
     st.domains = domains;
+    if let Some((id, name)) = resolve {
+        st.start_resolve(cx, &ctx, project_id, id, name);
+    }
     if changed {
         st.loaded = None;
         cx.generation += 1;
         ctx.request_repaint();
     }
+}
+
+/// The project's DNS servers, editable; saved to the `dns_servers` variable.
+fn dns_row(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, project_id: i64) {
+    let parsed = dns_resolve::parse_servers(&st.dns_text);
+    ui.horizontal(|ui| {
+        ui.label("DNS Servers");
+        let edit = ui.add(egui::TextEdit::singleline(&mut st.dns_text).hint_text("e.g., 10.0.0.53, 10.0.0.54").desired_width(240.0));
+        let dirty = st.dns_text != st.dns_saved;
+        let save = ui.add_enabled(dirty && parsed.is_ok(), egui::Button::new("Save")).clicked()
+            || (dirty && parsed.is_ok() && edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+        ui.weak("{dns_servers}").on_hover_text("Available in commands as {dns_servers}");
+        if save
+            && let Ok(servers) = &parsed
+            && cx.report(dns_resolve::set_project_servers(&cx.conn, project_id, servers)).is_some()
+        {
+            cx.info("DNS servers saved");
+            st.dns_text = servers.join(", ");
+            st.dns_saved = st.dns_text.clone();
+            st.loaded = None;
+            cx.generation += 1;
+        }
+    });
+    if let Err(e) = parsed {
+        ui.colored_label(ui.visuals().error_fg_color, e.to_string());
+    }
+}
+
+/// The looked-up values of a domain with the placeholder each is used by (click copies it).
+fn domain_vars(ui: &mut egui::Ui, id: i64, vars: &[(String, String)], only_domain: bool) {
+    ui.add_space(4.0);
+    if vars.is_empty() {
+        ui.weak("Not looked up yet: set the DNS servers and press Resolve.");
+        return;
+    }
+    let scope = if only_domain { "Use in commands (also project-wide while this is the only domain):" } else { "Use in commands of this domain's checklists and flows:" };
+    ui.weak(scope);
+    egui::Grid::new(("ad-vars", id)).num_columns(2).spacing([16.0, 2.0]).show(ui, |ui| {
+        for (k, v) in vars {
+            let ph = format!("{{{k}}}");
+            let r = ui.add(egui::Label::new(RichText::new(&ph).monospace().color(Color32::from_rgb(0x38, 0xBD, 0xF8))).sense(egui::Sense::click()));
+            if r.on_hover_text("Click to copy").clicked() {
+                ui.ctx().copy_text(ph);
+            }
+            ui.add(egui::Label::new(RichText::new(v).monospace()).truncate());
+            ui.end_row();
+        }
+    });
 }
 
 #[cfg(test)]
