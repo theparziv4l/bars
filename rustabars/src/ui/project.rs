@@ -35,8 +35,6 @@ const ORANGE: Color32 = Color32::from_rgb(251, 146, 60);
 const PURPLE: Color32 = Color32::from_rgb(192, 132, 252);
 const GRAY: Color32 = Color32::from_rgb(156, 163, 175);
 
-/// Width of the right-hand action cluster of an item row; the name column leaves it free.
-const ROW_ACTIONS_W: f32 = 270.0;
 const HOST_ROW_H: f32 = 24.0;
 
 // ------------------------------------------------------------------ data
@@ -505,6 +503,9 @@ pub struct State {
     selected: Vec<i64>,
     /// (group id, generation it was requested at).
     scroll_to: Option<(i64, u64)>,
+    /// Checklist filter: words to find, and which last-run status to show.
+    query: String,
+    status_filter: StatusFilter,
     exec: Option<ExecModal>,
     delete: Option<DeleteDlg>,
     flow_delete: Option<i64>,
@@ -538,6 +539,8 @@ impl State {
         self.collapsed.clear();
         self.selected.clear();
         self.scroll_to = None;
+        self.query.clear();
+        self.status_filter = StatusFilter::All;
         self.exec = None;
         self.delete = None;
         self.flow_delete = None;
@@ -660,33 +663,7 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, pid: i64) {
         if ui.button("< Back").on_hover_text("Back to the dashboard").clicked() {
             cx.nav = Nav::Dashboard;
         }
-        ui.vertical(|ui| {
-            match &mut st.rename {
-                Some(r) => {
-                    let edit = ui.add(egui::TextEdit::singleline(&mut r.buf).font(egui::TextStyle::Heading).char_limit(255).desired_width(360.0));
-                    if !r.focused {
-                        r.focused = true;
-                        edit.request_focus();
-                    }
-                    if edit.lost_focus() {
-                        let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
-                        if !escaped {
-                            commit = Some(r.buf.clone());
-                        }
-                        st.rename = None;
-                    }
-                }
-                None => {
-                    let title = ui.add(egui::Label::new(RichText::new(&name).heading().strong()).sense(egui::Sense::click()));
-                    if title.on_hover_text("Click to rename").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                        st.rename = Some(Rename { buf: name.clone(), focused: false });
-                    }
-                }
-            }
-            if !description.is_empty() {
-                ui.weak(&description);
-            }
-        });
+        // Tabs first (right to left), so a long name truncates instead of running under them.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             // Right to left: the last tab is added first.
             for (tab, label) in [(Tab::Variables, "Variables"), (Tab::Assets, "Assets"), (Tab::Flows, "Flows"), (Tab::Checklist, "Checklist")] {
@@ -696,6 +673,35 @@ fn header(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, pid: i64) {
                     st.reload |= tab == Tab::Flows;
                 }
             }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.vertical(|ui| {
+                    match &mut st.rename {
+                        Some(r) => {
+                            let edit = ui.add(egui::TextEdit::singleline(&mut r.buf).font(egui::TextStyle::Heading).char_limit(255).desired_width(ui.available_width().min(360.0)));
+                            if !r.focused {
+                                r.focused = true;
+                                edit.request_focus();
+                            }
+                            if edit.lost_focus() {
+                                let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
+                                if !escaped {
+                                    commit = Some(r.buf.clone());
+                                }
+                                st.rename = None;
+                            }
+                        }
+                        None => {
+                            let title = ui.add(egui::Label::new(RichText::new(&name).heading().strong()).truncate().sense(egui::Sense::click()));
+                            if title.on_hover_text("Click to rename").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                                st.rename = Some(Rename { buf: name.clone(), focused: false });
+                            }
+                        }
+                    }
+                    if !description.is_empty() {
+                        ui.add(egui::Label::new(RichText::new(&description).weak()).truncate());
+                    }
+                });
+            });
         });
     });
     if let Some(input) = commit
@@ -723,80 +729,180 @@ enum Act {
     BulkDelete(bool),
     RunAll,
     ClearSelection,
+    GoToGroup(i64),
+}
+
+/// Last-run status filter of the checklist panel.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+enum StatusFilter {
+    #[default]
+    All,
+    NotStarted,
+    Running,
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+impl StatusFilter {
+    const ALL: [StatusFilter; 6] = [Self::All, Self::NotStarted, Self::Running, Self::Completed, Self::Failed, Self::Cancelled];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::All => "All statuses",
+            Self::NotStarted => "Not started",
+            Self::Running => "Running",
+            Self::Completed => "Completed",
+            Self::Failed => "Failed / timeout",
+            Self::Cancelled => "Cancelled",
+        }
+    }
+
+    fn matches(self, s: Option<ExecStatus>) -> bool {
+        match self {
+            Self::All => true,
+            Self::NotStarted => s.is_none(),
+            Self::Running => matches!(s, Some(ExecStatus::Pending | ExecStatus::Running)),
+            Self::Completed => s == Some(ExecStatus::Completed),
+            Self::Failed => matches!(s, Some(ExecStatus::Failed | ExecStatus::Timeout)),
+            Self::Cancelled => s == Some(ExecStatus::Cancelled),
+        }
+    }
+}
+
+/// Lowercased search words of the filter box.
+fn query_words(q: &str) -> Vec<String> {
+    q.split_whitespace().map(str::to_lowercase).collect()
+}
+
+/// An item passes the filter when its status matches and every word is found (any case) in the
+/// group name or the item's name, description or command.
+fn item_matches(group: &str, v: &ItemView, words: &[String], status: StatusFilter) -> bool {
+    if !status.matches(v.last_status) {
+        return false;
+    }
+    if words.is_empty() {
+        return true;
+    }
+    let hay = format!("{group}\n{}\n{}\n{}", v.item.name, v.item.description.as_deref().unwrap_or(""), v.item.command_template).to_lowercase();
+    words.iter().all(|w| hay.contains(w.as_str()))
 }
 
 fn checklist_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Context, pid: i64) {
     let Some(data) = st.data.take() else { return };
     let mut acts: Vec<Act> = Vec::new();
-    StripBuilder::new(ui).size(Size::remainder().at_least(300.0)).size(Size::exact(300.0)).horizontal(|mut strip| {
-        strip.cell(|ui| {
-            ui.heading("Checklists");
-            ui.horizontal(|ui| {
-                if ui.button("Generate Service Scans").on_hover_text("Create NSE script scan items per service type (targets from host tags)").clicked() {
-                    acts.push(Act::Generate);
-                }
-                if ui.button("Import").clicked() {
-                    acts.push(Act::Import(false));
-                }
-                if ui.button("Delete...").clicked() {
-                    acts.push(Act::BulkDelete(false));
-                }
-            });
-            ui.add_space(4.0);
-            egui::ScrollArea::vertical().id_salt("project_groups").auto_shrink([false, false]).show(ui, |ui| {
-                if data.groups.is_empty() {
-                    egui::Frame::group(ui.style()).show(ui, |ui| {
-                        ui.vertical_centered(|ui| {
-                            ui.add_space(16.0);
-                            ui.label("No checklist groups yet");
-                            ui.weak("Create a group or import from library to get started.");
-                            ui.add_space(16.0);
-                        });
-                    });
-                }
-                for g in &data.groups {
-                    let scroll = match st.scroll_to {
-                        Some((id, _)) if id == g.group.id => {
-                            st.scroll_to = None;
-                            true
-                        }
-                        _ => false,
-                    };
-                    group_card(ui, g, !st.collapsed.contains(&g.group.id), &st.selected, &data.batch, scroll, &mut acts);
-                    ui.add_space(6.0);
-                }
-                // A requested group that is not in freshly loaded data is gone: forget the hint.
-                if st.scroll_to.is_some_and(|(_, gen_req)| st.data_gen >= gen_req) {
-                    st.scroll_to = None;
-                }
-            });
+    // Two columns when there is room; a narrow window or large text stacks progress on top.
+    let w = ui.available_width();
+    if w >= 640.0 {
+        let side = (w * 0.35).clamp(220.0, 300.0);
+        StripBuilder::new(ui).size(Size::remainder()).size(Size::exact(side)).horizontal(|mut strip| {
+            strip.cell(|ui| groups_panel(st, ui, &data, &mut acts));
+            strip.cell(|ui| side_panel(st, ui, &data, &mut acts));
         });
-        strip.cell(|ui| {
-            ui.add_space(4.0);
-            if !st.selected.is_empty() {
-                egui::Frame::new().fill(INFO.gamma_multiply(0.5)).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(format!("{} Selected", st.selected.len())).strong());
-                        if ui.button("Run All").clicked() {
-                            acts.push(Act::RunAll);
-                        }
-                        if ui.button("Cancel").clicked() {
-                            acts.push(Act::ClearSelection);
-                        }
-                    });
-                });
-                ui.add_space(6.0);
-            }
-            progress_card(ui, &data);
-        });
-    });
+    } else {
+        selection_bar(st, ui, &mut acts);
+        egui::CollapsingHeader::new("Progress").id_salt("project_progress_narrow").show(ui, |ui| progress_card(ui, &data, &mut acts));
+        groups_panel(st, ui, &data, &mut acts);
+    }
     st.data = Some(data);
     for act in acts {
         apply(st, cx, ctx, pid, act);
     }
 }
 
-fn progress_card(ui: &mut egui::Ui, data: &Data) {
+fn groups_panel(st: &mut State, ui: &mut egui::Ui, data: &Data, acts: &mut Vec<Act>) {
+    ui.heading("Checklists");
+    ui.horizontal(|ui| {
+        if ui.button("Generate Service Scans").on_hover_text("Create NSE script scan items per service type (targets from host tags)").clicked() {
+            acts.push(Act::Generate);
+        }
+        if ui.button("Import").clicked() {
+            acts.push(Act::Import(false));
+        }
+        if ui.button("Delete...").clicked() {
+            acts.push(Act::BulkDelete(false));
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut st.query).hint_text("Search name, description, command\u{2026}").desired_width(260.0));
+        egui::ComboBox::from_id_salt("checklist_status_filter").selected_text(st.status_filter.label()).show_ui(ui, |ui| {
+            for f in StatusFilter::ALL {
+                ui.selectable_value(&mut st.status_filter, f, f.label());
+            }
+        });
+        if (!st.query.is_empty() || st.status_filter != StatusFilter::All) && ui.small_button("Clear").clicked() {
+            st.query.clear();
+            st.status_filter = StatusFilter::All;
+        }
+    });
+    let words = query_words(&st.query);
+    let filtering = !words.is_empty() || st.status_filter != StatusFilter::All;
+    ui.add_space(4.0);
+    egui::ScrollArea::vertical().id_salt("project_groups").auto_shrink([false, false]).show(ui, |ui| {
+        if data.groups.is_empty() {
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(16.0);
+                    ui.label("No checklist groups yet");
+                    ui.weak("Create a group or import from library to get started.");
+                    ui.add_space(16.0);
+                });
+            });
+        }
+        let mut shown = 0;
+        for g in &data.groups {
+            let items: Vec<&ItemView> = g.items.iter().filter(|v| item_matches(&g.group.name, v, &words, st.status_filter)).collect();
+            if filtering && items.is_empty() {
+                continue;
+            }
+            shown += 1;
+            let scroll = match st.scroll_to {
+                Some((id, _)) if id == g.group.id => {
+                    st.scroll_to = None;
+                    true
+                }
+                _ => false,
+            };
+            // While filtering every group with a match is open, so matches are not hidden.
+            let expanded = filtering || !st.collapsed.contains(&g.group.id);
+            group_card(ui, g, &items, expanded, &st.selected, &data.batch, scroll, acts);
+            ui.add_space(6.0);
+        }
+        if filtering && shown == 0 {
+            ui.weak("No items match the filter.");
+        }
+        // A requested group that is not in freshly loaded data is gone: forget the hint.
+        if st.scroll_to.is_some_and(|(_, gen_req)| st.data_gen >= gen_req) {
+            st.scroll_to = None;
+        }
+    });
+}
+
+fn side_panel(st: &State, ui: &mut egui::Ui, data: &Data, acts: &mut Vec<Act>) {
+    ui.add_space(4.0);
+    selection_bar(st, ui, acts);
+    progress_card(ui, data, acts);
+}
+
+/// "N Selected" with Run All / Cancel, while items are selected.
+fn selection_bar(st: &State, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
+    if !st.selected.is_empty() {
+        egui::Frame::new().fill(INFO.gamma_multiply(0.5)).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{} Selected", st.selected.len())).strong());
+                if ui.button("Run All").clicked() {
+                    acts.push(Act::RunAll);
+                }
+                if ui.button("Cancel").clicked() {
+                    acts.push(Act::ClearSelection);
+                }
+            });
+        });
+        ui.add_space(6.0);
+    }
+}
+
+fn progress_card(ui: &mut egui::Ui, data: &Data, acts: &mut Vec<Act>) {
     egui::Frame::group(ui.style()).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(RichText::new("Progress").strong());
@@ -808,16 +914,31 @@ fn progress_card(ui: &mut egui::Ui, data: &Data) {
         ui.add(egui::ProgressBar::new((data.progress / 100.0).clamp(0.0, 1.0) as f32).desired_height(8.0));
         for g in &data.groups {
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(&g.group.name).small().weak());
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new(format!("{}%", g.stats.percentage)).small()));
+            let row = ui.vertical(|ui| {
+                ui.horizontal(|ui| {
+                    // Percentage first, so a long name truncates instead of pushing it out.
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new(format!("{}%", g.stats.percentage)).small());
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.add(egui::Label::new(RichText::new(&g.group.name).small().weak()).truncate().selectable(false));
+                        });
+                    });
+                });
+                ui.add(egui::ProgressBar::new((g.stats.percentage / 100.0).clamp(0.0, 1.0) as f32).desired_height(4.0));
             });
-            ui.add(egui::ProgressBar::new((g.stats.percentage / 100.0).clamp(0.0, 1.0) as f32).desired_height(4.0));
+            let row = row.response.interact(egui::Sense::click());
+            if row.hovered() {
+                ui.painter().rect_stroke(row.rect.expand(2.0), 4.0, ui.visuals().widgets.hovered.bg_stroke, egui::StrokeKind::Outside);
+            }
+            if row.on_hover_text("Go to this group").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                acts.push(Act::GoToGroup(g.group.id));
+            }
         }
     });
 }
 
-fn group_card(ui: &mut egui::Ui, g: &GroupData, expanded: bool, selected: &[i64], batch: &HashMap<i64, BatchInfo>, scroll: bool, acts: &mut Vec<Act>) {
+#[allow(clippy::too_many_arguments)]
+fn group_card(ui: &mut egui::Ui, g: &GroupData, items: &[&ItemView], expanded: bool, selected: &[i64], batch: &HashMap<i64, BatchInfo>, scroll: bool, acts: &mut Vec<Act>) {
     egui::Frame::group(ui.style()).show(ui, |ui| {
         ui.set_width(ui.available_width());
         if scroll {
@@ -826,27 +947,31 @@ fn group_card(ui: &mut egui::Ui, g: &GroupData, expanded: bool, selected: &[i64]
         ui.horizontal(|ui| {
             let (_, arrow) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::click());
             egui::collapsing_header::paint_default_icon(ui, if expanded { 1.0 } else { 0.0 }, &arrow);
-            let name = ui.add(egui::Label::new(RichText::new(&g.group.name).strong().size(15.0)).sense(egui::Sense::click()));
-            if arrow.clicked() || name.clicked() {
-                acts.push(Act::ToggleGroup(g.group.id));
-            }
-            if let Some(d) = &g.domain {
-                chip(ui, d, PURPLE);
-            }
-            if let Some((label, color)) = speed_badge(&g.group.speed_profile) {
-                chip(ui, label, color);
-            }
-            chip(ui, &format!("{}/{}", g.stats.completed, g.stats.total), INFO);
+            let mut toggle = arrow.clicked();
+            // Right side first, so a long name truncates instead of pushing the row wider.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.small_button("Delete").on_hover_text("Delete Group").clicked() {
                     acts.push(Act::DeleteGroup(g.group.id));
                 }
                 ui.add(egui::ProgressBar::new((g.stats.percentage / 100.0).clamp(0.0, 1.0) as f32).desired_width(96.0).desired_height(6.0));
+                chip(ui, &format!("{}/{}", g.stats.completed, g.stats.total), INFO);
+                if let Some((label, color)) = speed_badge(&g.group.speed_profile) {
+                    chip(ui, label, color);
+                }
+                if let Some(d) = &g.domain {
+                    chip(ui, d, PURPLE);
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    toggle |= ui.add(egui::Label::new(RichText::new(&g.group.name).strong().size(15.0)).truncate().sense(egui::Sense::click())).clicked();
+                });
             });
+            if toggle {
+                acts.push(Act::ToggleGroup(g.group.id));
+            }
         });
         if expanded {
             ui.add_space(4.0);
-            for v in &g.items {
+            for v in items {
                 item_row(ui, v, selected.contains(&v.item.id), batch.get(&v.item.id), acts);
             }
         }
@@ -879,15 +1004,11 @@ fn item_row(ui: &mut egui::Ui, v: &ItemView, selected: bool, batch: Option<&Batc
                 acts.push(Act::Toggle(item.id));
             }
             status_dot(ui, v.last_status);
-            ui.scope(|ui| {
-                ui.set_max_width((ui.available_width() - ROW_ACTIONS_W).max(120.0));
-                ui.vertical(|ui| {
-                    ui.add(egui::Label::new(RichText::new(&item.name).strong()).truncate());
-                    if let Some(d) = item.description.as_deref().filter(|d| !d.is_empty()) {
-                        ui.add(egui::Label::new(RichText::new(d.lines().next().unwrap_or("")).small().weak()).truncate());
-                    }
-                });
-            });
+            // A narrow row (small window, large text) shows icons so the name keeps some room.
+            let compact = ui.available_width() < 560.0;
+            let label = |text: &'static str, icon: &'static str| if compact { icon } else { text };
+            // Actions first (right to left), so the name gets what is left and truncates
+            // instead of running under the buttons at any text size.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let running = batch.is_some_and(|b| b.running) || matches!(v.last_status, Some(ExecStatus::Running | ExecStatus::Pending));
                 if running {
@@ -899,17 +1020,17 @@ fn item_row(ui: &mut egui::Ui, v: &ItemView, selected: bool, batch: Option<&Batc
                         }
                     }
                 } else {
-                    if ui.small_button("Delete").on_hover_text("Delete Item").clicked() {
+                    if ui.small_button(label("Delete", "\u{1F5D1}")).on_hover_text("Delete Item").clicked() {
                         acts.push(Act::DeleteItem(item.id));
                     }
-                    if ui.small_button("Configure").on_hover_text("Configure & Run").clicked() {
+                    if ui.small_button(label("Configure", "\u{2699}")).on_hover_text("Configure & Run").clicked() {
                         acts.push(Act::Configure(item.id));
                     }
-                    if ui.small_button("Run").on_hover_text("Quick Run").clicked() {
+                    if ui.small_button(label("Run", "\u{23F5}")).on_hover_text("Quick Run").clicked() {
                         acts.push(Act::QuickRun(item.id));
                     }
                 }
-                if ui.small_button("Output").on_hover_text("View output").clicked() {
+                if ui.small_button(label("Output", "\u{2630}")).on_hover_text("View output").clicked() {
                     acts.push(Act::Output(item.id));
                 }
                 if let Some(b) = batch {
@@ -923,6 +1044,14 @@ fn item_row(ui: &mut egui::Ui, v: &ItemView, selected: bool, batch: Option<&Batc
                     });
                     badge.response.on_hover_text(format!("{} successful / {} completed / {} total", b.success, b.completed, b.total));
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.vertical(|ui| {
+                        ui.add(egui::Label::new(RichText::new(&item.name).strong()).truncate());
+                        if let Some(d) = item.description.as_deref().filter(|d| !d.is_empty()) {
+                            ui.add(egui::Label::new(RichText::new(d.lines().next().unwrap_or("")).small().weak()).truncate());
+                        }
+                    });
+                });
             });
         });
     });
@@ -948,6 +1077,21 @@ fn apply(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, pid: i64, act: Ac
             }
         }
         Act::ClearSelection => st.selected.clear(),
+        Act::GoToGroup(id) => {
+            st.collapsed.remove(&id);
+            // A group the filter hides never scrolls into view: drop the filter then.
+            let words = query_words(&st.query);
+            let hidden = st
+                .data
+                .as_ref()
+                .and_then(|d| d.groups.iter().find(|g| g.group.id == id))
+                .is_some_and(|g| !g.items.iter().any(|v| item_matches(&g.group.name, v, &words, st.status_filter)));
+            if hidden {
+                st.query.clear();
+                st.status_filter = StatusFilter::All;
+            }
+            st.scroll_to = Some((id, st.data_gen));
+        }
         Act::QuickRun(id) => {
             let Some(item) = st.data.as_ref().and_then(|d| find_item(d, id)).map(|v| v.item.clone()) else { return };
             if cx.report(cx.engine.start(quick_request(&item))).is_some() {
@@ -1102,12 +1246,17 @@ fn flows_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Con
             });
             return;
         }
-        ui.horizontal_wrapped(|ui| {
-            for f in &data.flows {
-                // A wrapped row lays out left to right; a card stacks its rows top to bottom.
-                ui.vertical(|ui| flow_card(ui, f, &mut nav, &mut delete, &mut run));
-            }
-        });
+        // As many columns of at least FLOW_CARD_W as fit; the cards share the width.
+        let gap = ui.spacing().item_spacing.x;
+        let cols = (((ui.available_width() + gap) / (FLOW_CARD_W + gap)).floor() as usize).max(1);
+        for row in data.flows.chunks(cols) {
+            ui.columns(cols, |cs| {
+                for (c, f) in cs.iter_mut().zip(row) {
+                    flow_card(c, f, &mut nav, &mut delete, &mut run);
+                }
+            });
+            ui.add_space(gap);
+        }
     });
     if let Some(n) = nav {
         cx.nav = n;
@@ -1125,24 +1274,25 @@ fn flows_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui::Con
     }
 }
 
+const FLOW_CARD_W: f32 = 300.0;
+
 fn flow_card(ui: &mut egui::Ui, f: &FlowCard, nav: &mut Option<Nav>, delete: &mut Option<i64>, run: &mut Option<i64>) {
     egui::Frame::group(ui.style()).show(ui, |ui| {
-        ui.set_width(300.0);
-        ui.horizontal(|ui| {
-            let title = ui.add(egui::Label::new(RichText::new(&f.flow.name).strong().size(15.0)).truncate().sense(egui::Sense::click()));
-            if let Some(target) = open_flow_nav(f)
-                && title.on_hover_text("Open the latest run").on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
-            {
-                *nav = Some(target);
-            }
-            if let Some(d) = &f.domain {
-                chip(ui, d, PURPLE);
-            }
-        });
+        ui.set_width(ui.available_width());
+        // A truncated title shows the full name on hover.
+        let title = ui.add(egui::Label::new(RichText::new(&f.flow.name).strong().size(15.0)).truncate().sense(egui::Sense::click()));
+        if let Some(target) = open_flow_nav(f)
+            && title.on_hover_text("Open the latest run").on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+        {
+            *nav = Some(target);
+        }
         let desc = f.flow.description.as_deref().filter(|d| !d.is_empty()).unwrap_or("No description");
         ui.add(egui::Label::new(RichText::new(desc).weak()).truncate());
         ui.separator();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            if let Some(d) = &f.domain {
+                chip(ui, d, PURPLE);
+            }
             ui.weak(format!("{} steps", f.steps));
             ui.weak(format!("Updated {}", date_part(&f.flow.updated_at)));
         });
@@ -1800,7 +1950,12 @@ fn delete_group_or_item(c: &Connection, group: bool, id: i64, hard: bool) -> Res
 fn output_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
     let Some(o) = &st.out else { return };
     let screen = ctx.content_rect();
-    let (w, h) = ((screen.width() * 0.8).min(1100.0), screen.height() * 0.8);
+    // Fullscreen: the modal fills the window, leaving a small margin.
+    let (w, h) = if st.output.fullscreen {
+        (screen.width() - 40.0, screen.height() - 40.0)
+    } else {
+        ((screen.width() * 0.8).min(1100.0), screen.height() * 0.8)
+    };
     let mut close = false;
     let exec_id = o.exec_id;
     let title = o.title.clone();
@@ -1814,7 +1969,7 @@ fn output_modal(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context) {
             });
         });
         ui.separator();
-        output::show(&mut st.output, cx, ui, exec_id);
+        output::show_in_modal(&mut st.output, cx, ui, exec_id);
     });
     // The viewer's fullscreen mode takes Escape first (it ran above).
     if close || widgets::modal_closed(ctx, &r) {
@@ -2001,6 +2156,38 @@ mod tests {
     }
 
     #[test]
+    fn checklist_filter_and_go_to_group() {
+        let (mut cx, _rt, _root) = test_cx("filter");
+        let (pid, g, ping) = project(&cx);
+        let scan = cl::create_item(&cx.conn, g, &json!({"name": "Nmap", "description": "Full TCP", "command_template": "nmap -p- {target}"})).unwrap();
+        cx.conn.execute("INSERT INTO executions (item_id, status, command) VALUES (?1, 'failed', 'x')", [scan]).unwrap();
+        cx.nav = Nav::Project(pid);
+        let mut st = State::default();
+        loaded(&mut st, &mut cx);
+        let d = st.data.as_ref().unwrap();
+        let names = |words: &[String], f: StatusFilter| -> Vec<i64> {
+            d.groups[0].items.iter().filter(|v| item_matches("Recon", v, words, f)).map(|v| v.item.id).collect()
+        };
+        assert_eq!(names(&query_words("TCP  NMAP"), StatusFilter::All), [scan], "every word, any case, description counts");
+        assert_eq!(names(&query_words("{target}"), StatusFilter::All), [ping, scan], "command counts");
+        assert_eq!(names(&query_words("recon"), StatusFilter::All), [ping, scan], "group name counts");
+        assert_eq!(names(&[], StatusFilter::Failed), [scan]);
+        assert_eq!(names(&[], StatusFilter::NotStarted), [ping]);
+        assert!(names(&query_words("nmap"), StatusFilter::NotStarted).is_empty());
+        frames(&mut st, &mut cx, 2);
+
+        // Clicking a group in the progress card opens it and scrolls there; a filter that hides it is dropped.
+        st.collapsed.insert(g);
+        st.query = "nothing-matches".into();
+        apply(&mut st, &mut cx, &egui::Context::default(), pid, Act::GoToGroup(g));
+        assert!(!st.collapsed.contains(&g));
+        assert!(st.query.is_empty());
+        assert!(st.scroll_to.is_some());
+        frames(&mut st, &mut cx, 1);
+        assert!(st.scroll_to.is_none(), "the group was drawn and scrolled to");
+    }
+
+    #[test]
     fn checklist_toolbar_actions() {
         let (mut cx, _rt, _root) = test_cx("toolbar");
         let (pid, _, _) = project(&cx);
@@ -2095,6 +2282,11 @@ mod tests {
         apply(&mut st, &mut cx, &ctx, pid, Act::Output(i));
         assert!(st.out.is_some());
         frames(&mut st, &mut cx, 3);
+        // Fullscreen grows the modal (no overlay window under it).
+        st.output.fullscreen = true;
+        frames(&mut st, &mut cx, 2);
+        assert!(st.output.fullscreen && st.out.is_some());
+        st.output.fullscreen = false;
         st.out = None;
         st.flow_delete = Some(1);
         frames(&mut st, &mut cx, 2);

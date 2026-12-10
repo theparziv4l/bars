@@ -82,7 +82,13 @@ fn main() -> anyhow::Result<()> {
     let (tx, rx) = mpsc::channel();
     let handle = rt.handle().clone();
 
-    let opts = eframe::NativeOptions::default();
+    let zoom = ui::shell::saved_zoom(&paths.data);
+    let opts = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size(ui::shell::START_WINDOW * zoom)
+            .with_min_inner_size(ui::shell::min_window(zoom, None)),
+        ..Default::default()
+    };
     eframe::run_native(
         "Rustabars",
         opts,
@@ -111,6 +117,8 @@ fn main() -> anyhow::Result<()> {
                     }
                 }
             });
+            let mut shell = Shell::default();
+            shell.look_saved = ui::shell::load_look(&cc.egui_ctx, &paths.data);
             let cx = AppCtx {
                 conn,
                 paths,
@@ -123,7 +131,7 @@ fn main() -> anyhow::Result<()> {
                 live: Default::default(),
                 toasts: Vec::new(),
             };
-            Ok(Box::new(App { cx, screens: Screens::default(), shell: Shell::default(), rx }))
+            Ok(Box::new(App { cx, screens: Screens::default(), shell, rx }))
         }),
     )
     .map_err(|e| anyhow::anyhow!("{e}"))?;

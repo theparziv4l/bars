@@ -280,7 +280,7 @@ pub struct State {
     font: f32,
     out_view: View,
     parsed_view: View,
-    fullscreen: bool,
+    pub fullscreen: bool,
     viewport_h: f32,
 }
 
@@ -440,6 +440,16 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, execution_id: i6
     }
 }
 
+/// [`show`] for a viewer inside a modal. The fullscreen overlay window would be drawn under the
+/// modal and its backdrop (nothing visible), so the modal grows instead: it reads `fullscreen`.
+pub fn show_in_modal(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, execution_id: i64) {
+    refresh(st, cx, execution_id);
+    if st.fullscreen && widgets::esc_pressed(ui.ctx()) {
+        st.fullscreen = false;
+    }
+    panel(st, cx, ui);
+}
+
 fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     let Some(id) = st.selected else {
         ui.label(RichText::new("No executions remaining").italics().weak());
@@ -488,8 +498,9 @@ fn panel(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
             }
         }
         ui.separator();
-        let label = if st.fullscreen { "Exit fullscreen" } else { "Fullscreen" };
-        if ui.button(label).clicked() {
+        // One icon; highlighted while fullscreen.
+        let tip = if st.fullscreen { "Exit fullscreen (Esc)" } else { "Fullscreen" };
+        if ui.selectable_label(st.fullscreen, "\u{26F6}").on_hover_text(tip).clicked() {
             st.fullscreen = !st.fullscreen;
         }
     });

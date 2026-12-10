@@ -803,7 +803,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         if ui.button("\u{2190} Back").clicked() {
             cx.nav = Nav::Dashboard;
         }
-        ui.colored_label(Color32::LIGHT_RED, st.error.as_deref().unwrap_or("Flow run not found."));
+        ui.colored_label(ui.visuals().error_fg_color, st.error.as_deref().unwrap_or("Flow run not found."));
         if ui.button("Refresh").clicked() {
             st.gen_seen = None;
             st.force = true;
@@ -812,7 +812,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     };
     header(st, cx, ui, &run);
     if let Some(e) = &st.error {
-        ui.colored_label(Color32::LIGHT_RED, format!("Could not refresh (showing the last data): {e}"));
+        ui.colored_label(ui.visuals().error_fg_color, format!("Could not refresh (showing the last data): {e}"));
     }
     ui.separator();
     if st.exec.is_some() {

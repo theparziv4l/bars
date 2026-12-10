@@ -384,7 +384,7 @@ impl FilePicker {
                 }
             });
             if let Some(e) = &self.error {
-                ui.colored_label(Color32::LIGHT_RED, e);
+                ui.colored_label(ui.visuals().error_fg_color, e);
             }
             egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show(ui, |ui| {
                 for e in &self.entries {

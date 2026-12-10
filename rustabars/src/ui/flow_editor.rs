@@ -644,7 +644,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         });
     });
     if !cycle.is_empty() {
-        ui.colored_label(egui::Color32::LIGHT_RED, "The connections form a cycle. Remove one before saving.");
+        ui.colored_label(ui.visuals().error_fg_color, "The connections form a cycle. Remove one before saving.");
     }
     if do_save {
         st.save(cx);
@@ -783,7 +783,7 @@ fn node_form(ui: &mut egui::Ui, n: &mut StepNode) -> bool {
         ui.end_row();
     });
     if parse_timeout(&n.timeout).is_err() {
-        ui.colored_label(egui::Color32::LIGHT_RED, "Timeout must be a whole number of seconds, 1 or more");
+        ui.colored_label(ui.visuals().error_fg_color, "Timeout must be a whole number of seconds, 1 or more");
     }
     changed
 }

@@ -319,7 +319,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         return;
     }
     if let Some(e) = st.load_error.clone() {
-        ui.colored_label(egui::Color32::LIGHT_RED, e);
+        ui.colored_label(ui.visuals().error_fg_color, e);
         ui.horizontal(|ui| {
             if ui.button("< Back").clicked() {
                 cx.nav = Nav::Library;
@@ -486,7 +486,7 @@ fn form_ui(form: &mut Form, ui: &mut egui::Ui) -> Option<Act> {
     egui::Panel::bottom("group_item_form_actions").show(ui, |ui| {
         ui.add_space(4.0);
         if let Some(e) = &form.error {
-            ui.colored_label(Color32::LIGHT_RED, e);
+            ui.colored_label(ui.visuals().error_fg_color, e);
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("Save Task").clicked() {

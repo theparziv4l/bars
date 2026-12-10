@@ -5,6 +5,7 @@
 use super::{AppCtx, INFO_PREFIX, Nav};
 use eframe::egui;
 use rustabars::events::Event;
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Toasts disappear by themselves after this long (like the React toast); "Dismiss" is faster.
@@ -15,6 +16,10 @@ pub const LIVE_CAP: usize = 2 * 1024 * 1024;
 /// How far past the cap the buffer may grow before it is trimmed (so trimming is not per line).
 const LIVE_SLACK: usize = 256 * 1024;
 pub const LIVE_MARKER: &str = "\u{2026} output truncated, full output after completion\n";
+/// Window size at 100% text: the first size, and the smallest that keeps every screen laid out.
+/// Both grow with the text size (zoom).
+pub const START_WINDOW: egui::Vec2 = egui::vec2(1360.0, 860.0);
+pub const MIN_WINDOW: egui::Vec2 = egui::vec2(1100.0, 700.0);
 const SOURCE_URL: &str = "https://github.com/saidtunc/bars";
 
 /// What the forwarder hands to the UI thread.
@@ -28,6 +33,8 @@ pub enum Incoming {
 pub struct Shell {
     /// When each toast of `cx.toasts` was first seen (parallel to it).
     toast_seen: Vec<Instant>,
+    /// The appearance line last written to `ui.txt` (see [`look_line`]).
+    pub look_saved: String,
 }
 
 impl Shell {
@@ -69,8 +76,35 @@ impl Shell {
             ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                 // AGPL-3.0 section 13: whoever uses the program is offered its source.
                 ui.hyperlink_to("Rustabars \u{2014} AGPL-3.0 \u{b7} Source", SOURCE_URL);
+                ui.separator();
+                // Bottom up: the last row is added first.
+                let ctx = ui.ctx().clone();
+                ui.horizontal(|ui| {
+                    if ui.small_button("A-").on_hover_text("Smaller text (Ctrl -)").clicked() {
+                        egui::gui_zoom::zoom_out(&ctx);
+                    }
+                    if ui.small_button(format!("{:.0}%", ctx.zoom_factor() * 100.0)).on_hover_text("Reset text size (Ctrl 0)").clicked() {
+                        ctx.set_zoom_factor(1.0);
+                    }
+                    if ui.small_button("A+").on_hover_text("Larger text (Ctrl +)").clicked() {
+                        egui::gui_zoom::zoom_in(&ctx);
+                    }
+                });
+                egui::widgets::global_theme_preference_buttons(ui);
+                ui.weak("Appearance");
             });
         });
+        // Keyboard zoom changes it too, so compare every frame instead of on click.
+        let line = look_line(ui.ctx().options(|o| o.theme_preference), ui.ctx().zoom_factor());
+        if line != self.look_saved {
+            if let Err(e) = std::fs::write(look_file(&cx.paths.data), &line) {
+                cx.toasts.push(format!("Failed to save appearance: {e}"));
+            }
+            self.look_saved = line;
+            // Larger text needs a larger window; the window manager grows it to the new minimum.
+            // The command is in points, which egui scales by the zoom itself: no `* zoom` here.
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::MinInnerSize(min_window(1.0, ui.ctx().input(|i| i.viewport().monitor_size))));
+        }
     }
 
     pub fn header(&mut self, cx: &mut AppCtx, ui: &mut egui::Ui) {
@@ -95,7 +129,8 @@ impl Shell {
         ui.ctx().request_repaint_after(Duration::from_millis(500));
         egui::Panel::bottom("toasts").show(ui, |ui| {
             for t in &cx.toasts {
-                let color = if t.starts_with(INFO_PREFIX) { egui::Color32::LIGHT_GREEN } else { egui::Color32::LIGHT_RED };
+                let ok = if ui.visuals().dark_mode { egui::Color32::LIGHT_GREEN } else { egui::Color32::DARK_GREEN };
+                let color = if t.starts_with(INFO_PREFIX) { ok } else { ui.visuals().error_fg_color };
                 ui.colored_label(color, t);
             }
             if ui.button("Dismiss").clicked() {
@@ -104,6 +139,54 @@ impl Shell {
             }
         });
     }
+}
+
+/// Where the theme and text size are kept between runs.
+pub fn look_file(data: &Path) -> std::path::PathBuf {
+    data.join("ui.txt")
+}
+
+/// "dark 1.2": theme preference and zoom factor, the content of `ui.txt`.
+pub fn look_line(theme: egui::ThemePreference, zoom: f32) -> String {
+    let t = match theme {
+        egui::ThemePreference::Dark => "dark",
+        egui::ThemePreference::Light => "light",
+        egui::ThemePreference::System => "system",
+    };
+    format!("{t} {zoom:.2}")
+}
+
+pub fn parse_look(s: &str) -> Option<(egui::ThemePreference, f32)> {
+    let mut it = s.split_whitespace();
+    let theme = match it.next()? {
+        "dark" => egui::ThemePreference::Dark,
+        "light" => egui::ThemePreference::Light,
+        "system" => egui::ThemePreference::System,
+        _ => return None,
+    };
+    let zoom: f32 = it.next()?.parse().ok()?;
+    zoom.is_finite().then_some((theme, zoom.clamp(0.5, 3.0)))
+}
+
+/// The smallest window for zoom `z`, kept inside the monitor when its size is known.
+pub fn min_window(z: f32, monitor: Option<egui::Vec2>) -> egui::Vec2 {
+    let want = MIN_WINDOW * z;
+    monitor.map_or(want, |m| want.min(m))
+}
+
+/// The saved zoom factor, read before the window opens to size it.
+pub fn saved_zoom(data: &Path) -> f32 {
+    std::fs::read_to_string(look_file(data)).ok().as_deref().and_then(parse_look).map_or(1.0, |l| l.1)
+}
+
+/// Applies the saved appearance (if any) and returns the line to compare against.
+pub fn load_look(ctx: &egui::Context, data: &Path) -> String {
+    if let Some((theme, zoom)) = std::fs::read_to_string(look_file(data)).ok().as_deref().and_then(parse_look) {
+        ctx.set_theme(theme);
+        ctx.set_zoom_factor(zoom);
+        return look_line(theme, zoom);
+    }
+    look_line(ctx.options(|o| o.theme_preference), ctx.zoom_factor())
 }
 
 /// Bumps the generation so every screen reloads, and forgets the live output of runs that are
@@ -298,6 +381,19 @@ mod tests {
         let mut left: Vec<i64> = cx.live.keys().copied().collect();
         left.sort_unstable();
         assert_eq!(left, [2], "the finished run and the vanished row lose their buffer");
+    }
+
+    #[test]
+    fn look_round_trips_and_rejects_junk() {
+        let line = look_line(egui::ThemePreference::Light, 1.25);
+        assert_eq!(line, "light 1.25");
+        assert_eq!(parse_look(&line), Some((egui::ThemePreference::Light, 1.25)));
+        assert_eq!(parse_look("dark 9"), Some((egui::ThemePreference::Dark, 3.0)));
+        assert_eq!(parse_look("dark NaN"), None);
+        assert_eq!(parse_look("blue 1"), None);
+        assert_eq!(parse_look(""), None);
+        assert_eq!(min_window(2.0, None), MIN_WINDOW * 2.0);
+        assert_eq!(min_window(2.0, Some(egui::vec2(1920.0, 1080.0))), egui::vec2(1920.0, 1080.0));
     }
 
     #[test]

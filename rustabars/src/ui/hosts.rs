@@ -1718,7 +1718,8 @@ fn dashboard_modals(st: &mut State, cx: &mut AppCtx, ctx: &egui::Context, host_i
                     ui.heading(format!("Execution Output #{}", e.id));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         close = ui.button("Close").clicked();
-                        if ui.button(if fullscreen { "Exit fullscreen" } else { "Fullscreen" }).clicked() {
+                        let tip = if fullscreen { "Exit fullscreen" } else { "Fullscreen" };
+                        if ui.selectable_label(fullscreen, "\u{26F6}").on_hover_text(tip).clicked() {
                             st.fullscreen = !fullscreen;
                         }
                         if ui.button("Copy").clicked() {
