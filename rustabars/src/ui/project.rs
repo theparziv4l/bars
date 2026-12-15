@@ -801,7 +801,7 @@ fn checklist_tab(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui, ctx: &egui:
         });
     } else {
         selection_bar(st, ui, &mut acts);
-        egui::CollapsingHeader::new("Progress").id_salt("project_progress_narrow").show(ui, |ui| progress_card(ui, &data, &mut acts));
+        egui::CollapsingHeader::new("Progress").id_salt("project_progress_narrow").show(ui, |ui| progress_card(ui, &data, 200.0, &mut acts));
         groups_panel(st, ui, &data, &mut acts);
     }
     st.data = Some(data);
@@ -881,7 +881,9 @@ fn groups_panel(st: &mut State, ui: &mut egui::Ui, data: &Data, acts: &mut Vec<A
 fn side_panel(st: &State, ui: &mut egui::Ui, data: &Data, acts: &mut Vec<Act>) {
     ui.add_space(4.0);
     selection_bar(st, ui, acts);
-    progress_card(ui, data, acts);
+    // Frame margins and the Overall row take about 70px; the group list scrolls in the rest.
+    let max_h = (ui.available_height() - 70.0).max(80.0);
+    progress_card(ui, data, max_h, acts);
 }
 
 /// "N Selected" with Run All / Cancel, while items are selected.
@@ -902,7 +904,8 @@ fn selection_bar(st: &State, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
     }
 }
 
-fn progress_card(ui: &mut egui::Ui, data: &Data, acts: &mut Vec<Act>) {
+/// `max_h` caps the group list; past it the list scrolls.
+fn progress_card(ui: &mut egui::Ui, data: &Data, max_h: f32, acts: &mut Vec<Act>) {
     egui::Frame::group(ui.style()).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(RichText::new("Progress").strong());
@@ -912,28 +915,30 @@ fn progress_card(ui: &mut egui::Ui, data: &Data, acts: &mut Vec<Act>) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(format!("{}%", data.progress.round())));
         });
         ui.add(egui::ProgressBar::new((data.progress / 100.0).clamp(0.0, 1.0) as f32).desired_height(8.0));
-        for g in &data.groups {
-            ui.add_space(4.0);
-            let row = ui.vertical(|ui| {
-                ui.horizontal(|ui| {
-                    // Percentage first, so a long name truncates instead of pushing it out.
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(format!("{}%", g.stats.percentage)).small());
-                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                            ui.add(egui::Label::new(RichText::new(&g.group.name).small().weak()).truncate().selectable(false));
+        egui::ScrollArea::vertical().id_salt("progress_groups").max_height(max_h).auto_shrink([false, true]).show(ui, |ui| {
+            for g in &data.groups {
+                ui.add_space(4.0);
+                let row = ui.vertical(|ui| {
+                    ui.horizontal(|ui| {
+                        // Percentage first, so a long name truncates instead of pushing it out.
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(RichText::new(format!("{}%", g.stats.percentage)).small());
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                ui.add(egui::Label::new(RichText::new(&g.group.name).small().weak()).truncate().selectable(false));
+                            });
                         });
                     });
+                    ui.add(egui::ProgressBar::new((g.stats.percentage / 100.0).clamp(0.0, 1.0) as f32).desired_height(4.0));
                 });
-                ui.add(egui::ProgressBar::new((g.stats.percentage / 100.0).clamp(0.0, 1.0) as f32).desired_height(4.0));
-            });
-            let row = row.response.interact(egui::Sense::click());
-            if row.hovered() {
-                ui.painter().rect_stroke(row.rect.expand(2.0), 4.0, ui.visuals().widgets.hovered.bg_stroke, egui::StrokeKind::Outside);
+                let row = row.response.interact(egui::Sense::click());
+                if row.hovered() {
+                    ui.painter().rect_stroke(row.rect.expand(2.0), 4.0, ui.visuals().widgets.hovered.bg_stroke, egui::StrokeKind::Outside);
+                }
+                if row.on_hover_text("Go to this group").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    acts.push(Act::GoToGroup(g.group.id));
+                }
             }
-            if row.on_hover_text("Go to this group").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                acts.push(Act::GoToGroup(g.group.id));
-            }
-        }
+        });
     });
 }
 
@@ -2535,6 +2540,23 @@ mod tests {
         let d = load(&cx.conn, pid).unwrap();
         assert_eq!(d.progress, 50.0);
         assert_eq!(d.groups[0].stats.percentage, 50.0);
+    }
+
+    #[test]
+    fn progress_card_scrolls_many_groups() {
+        let (cx, _rt, _root) = test_cx("progress_scroll");
+        let (pid, _, _) = project(&cx);
+        for n in 0..60 {
+            cl::create_group(&cx.conn, Some(pid), &json!({"name": format!("G{n}")})).unwrap();
+        }
+        let d = load(&cx.conn, pid).unwrap();
+        let ctx = egui::Context::default();
+        let mut h = 0.0;
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            h = ui.scope(|ui| super::progress_card(ui, &d, 150.0, &mut Vec::new())).response.rect.height();
+        });
+        out.textures_delta.clear();
+        assert!(h < 300.0, "60 groups must scroll inside the card, got height {h}");
     }
 
     #[test]
