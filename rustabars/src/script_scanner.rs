@@ -180,15 +180,16 @@ fn clean_extra_args(extra_args: &str) -> Result<String> {
 /// What one host's script scan runs: all the same for the command and the item.
 struct HostScan {
     project_id: i64,
-    scripts: String,
-    ports: String,
+    /// (scripts, ports) of the TCP and the UDP services; at least one is set.
+    tcp: Option<(String, String)>,
+    udp: Option<(String, String)>,
     target: String,
     /// Cleaned, possibly empty.
     extra_args: String,
 }
 
 /// Python `launch_host_script_scan` up to the command: the host's open mapped services combine
-/// into one sorted, de-duplicated script list and port list. `service_names` limits the
+/// into one sorted, de-duplicated script list and port list per protocol. `service_names` limits the
 /// services (case-insensitively; a service without a name is not limited). The target is the IP,
 /// else the hostname, else the host id.
 fn host_scan(c: &Connection, host_id: i64, service_names: Option<&[String]>, extra_args: &str) -> Result<HostScan> {
@@ -197,17 +198,24 @@ fn host_scan(c: &Connection, host_id: i64, service_names: Option<&[String]>, ext
     if row.host.excluded {
         bail!("Host is excluded from scope");
     }
-    let (mut scripts, mut ports) = (BTreeSet::new(), BTreeSet::new());
+    // Index 0 is TCP, 1 is UDP.
+    let mut found: [(BTreeSet<&str>, BTreeSet<i64>); 2] = Default::default();
     for s in row.services.iter().filter(|s| s.state == "open") {
         let name = s.name.as_deref().unwrap_or_default();
         let listed = name.is_empty()
             || service_names.is_none_or(|names| names.iter().any(|n| n.to_lowercase() == name.to_lowercase()));
         if let (true, Some(wild)) = (listed, scripts_for(&name.trim().to_lowercase())) {
+            let (scripts, ports) = &mut found[usize::from(s.protocol == "udp")];
             scripts.extend(wild.split(','));
             ports.insert(s.port);
         }
     }
-    if scripts.is_empty() {
+    let [tcp, udp] = found.map(|(scripts, ports)| {
+        (!scripts.is_empty()).then(|| {
+            (scripts.into_iter().collect::<Vec<_>>().join(","), ports.iter().map(i64::to_string).collect::<Vec<_>>().join(","))
+        })
+    });
+    if tcp.is_none() && udp.is_none() {
         bail!("No mapped services found for this host");
     }
     let target = [row.host.ip_address, row.host.hostname]
@@ -217,8 +225,8 @@ fn host_scan(c: &Connection, host_id: i64, service_names: Option<&[String]>, ext
         .unwrap_or_else(|| host_id.to_string());
     Ok(HostScan {
         project_id: row.host.project_id,
-        scripts: scripts.into_iter().collect::<Vec<_>>().join(","),
-        ports: ports.iter().map(i64::to_string).collect::<Vec<_>>().join(","),
+        tcp,
+        udp,
         target,
         extra_args,
     })
@@ -227,6 +235,9 @@ fn host_scan(c: &Connection, host_id: i64, service_names: Option<&[String]>, ext
 /// The command Python's `launch_host_script_scan` runs for one host:
 /// `nmap -sV --script <scripts> -p <ports> <target> -T<timing>[ <extra_args>]`, with `extra_args`
 /// cleaned (see [`clean_extra_args`]). Returns the host's project id and the command.
+///
+/// UDP services get their own `nmap -sU ...` run after the TCP one (joined with `&&`): a bare
+/// `-p` only scans TCP, and a separate run keeps the TCP results when `-sU` lacks root.
 pub fn host_script_scan_command(
     c: &Connection,
     host_id: i64,
@@ -235,13 +246,17 @@ pub fn host_script_scan_command(
     extra_args: &str,
 ) -> Result<(i64, String)> {
     let h = host_scan(c, host_id, service_names, extra_args)?;
-    // The target can be a hostname taken from tool output, so it is data for the shell, not syntax.
-    let mut cmd = format!("nmap -sV --script {} -p {} {} -T{timing}", shlex_quote(&h.scripts), h.ports, shlex_quote(&h.target));
-    if !h.extra_args.is_empty() {
-        cmd.push(' ');
-        cmd.push_str(&h.extra_args);
-    }
-    Ok((h.project_id, cmd))
+    let runs = [("nmap -sV", &h.tcp), ("nmap -sU -sV", &h.udp)].into_iter().filter_map(|(nmap, set)| {
+        let (scripts, ports) = set.as_ref()?;
+        // The target can be a hostname taken from tool output, so it is data for the shell, not syntax.
+        let mut cmd = format!("{nmap} --script {} -p {ports} {} -T{timing}", shlex_quote(scripts), shlex_quote(&h.target));
+        if !h.extra_args.is_empty() {
+            cmd.push(' ');
+            cmd.push_str(&h.extra_args);
+        }
+        Some(cmd)
+    });
+    Ok((h.project_id, runs.collect::<Vec<_>>().join(" && ")))
 }
 
 /// Python `launch_host_script_scan`, item part: the project's "Host Script Scan" item in its

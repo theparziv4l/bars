@@ -273,3 +273,20 @@ fn ignores_trashed_group() {
     assert!(cl::get_group(&c, old).unwrap().is_trashed);
     assert_eq!(cl::list_items(&c, old).unwrap().len(), 2);
 }
+
+/// UDP services get their own `nmap -sU` run; `-p` alone would only scan them over TCP.
+#[test]
+fn host_scan_udp_services_get_a_separate_su_scan() {
+    let (c, _, h1, h2) = setup();
+    hosts::add_service(&c, h1, &json!({"port": 161, "protocol": "udp", "name": "snmp", "state": "open"})).unwrap();
+    hosts::add_service(&c, h1, &json!({"port": 53, "protocol": "udp", "name": "domain", "state": "open"})).unwrap();
+    assert_eq!(
+        cmd(&c, h1, "-v").unwrap(),
+        "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4 -v \
+         && nmap -sU -sV --script 'dns*,snmp*' -p 53,161 10.0.0.1 -T4 -v"
+    );
+    // Only UDP services: only the UDP run.
+    c.execute("DELETE FROM services WHERE host_id = ?1", [h2]).unwrap();
+    hosts::add_service(&c, h2, &json!({"port": 161, "protocol": "udp", "name": "snmp", "state": "open"})).unwrap();
+    assert_eq!(cmd(&c, h2, "").unwrap(), "nmap -sU -sV --script 'snmp*' -p 161 10.0.0.2 -T4");
+}
