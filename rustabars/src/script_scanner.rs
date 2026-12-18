@@ -233,8 +233,8 @@ fn host_scan(c: &Connection, host_id: i64, service_names: Option<&[String]>, ext
 }
 
 /// The command Python's `launch_host_script_scan` runs for one host:
-/// `nmap -sV --script <scripts> -p <ports> <target> -T<timing>[ <extra_args>]`, with `extra_args`
-/// cleaned (see [`clean_extra_args`]). Returns the host's project id and the command.
+/// `nmap -sV --script '(<w1> or <w2>) and not dos' -p <ports> <target> -T<timing>[ <extra_args>]`,
+/// with `extra_args` cleaned (see [`clean_extra_args`]). Returns the host's project id and the command.
 ///
 /// UDP services get their own `nmap -sU ...` run after the TCP one (joined with `&&`): a bare
 /// `-p` only scans TCP, and a separate run keeps the TCP results when `-sU` lacks root.
@@ -248,8 +248,10 @@ pub fn host_script_scan_command(
     let h = host_scan(c, host_id, service_names, extra_args)?;
     let runs = [("nmap -sV", &h.tcp), ("nmap -sU -sV", &h.udp)].into_iter().filter_map(|(nmap, set)| {
         let (scripts, ports) = set.as_ref()?;
+        // Name wildcards select scripts of every category: leave out the `dos` ones.
+        let scripts = format!("({}) and not dos", scripts.replace(',', " or "));
         // The target can be a hostname taken from tool output, so it is data for the shell, not syntax.
-        let mut cmd = format!("{nmap} --script {} -p {ports} {} -T{timing}", shlex_quote(scripts), shlex_quote(&h.target));
+        let mut cmd = format!("{nmap} --script {} -p {ports} {} -T{timing}", shlex_quote(&scripts), shlex_quote(&h.target));
         if !h.extra_args.is_empty() {
             cmd.push(' ');
             cmd.push_str(&h.extra_args);

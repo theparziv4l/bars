@@ -4,7 +4,7 @@ Bars, the pentest orchestration tool, as one native Rust desktop binary. It need
 Docker and no browser. Single user, local only.
 
 This is a port of the Python/React app, which lives on the `main` branch. `PARITY.md` lists every ported feature
-with its test, and every place where behavior intentionally differs (fixes F1-F35 and the design
+with its test, and every place where behavior intentionally differs (fixes F1-F36 and the design
 deviations).
 
 ## Build

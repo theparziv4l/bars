@@ -177,11 +177,11 @@ fn host_scan_item_ignores_trashed_item_and_group() {
 fn host_scan_command_build() {
     let (c, p, h1, _) = setup();
     // Scripts sorted and unique across services, ports sorted numerically.
-    assert_eq!(host_script_scan_command(&c, h1, None, 4, "").unwrap(), (p, "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4".to_string()));
-    assert_eq!(cmd(&c, h1, "--min-rate 100").unwrap(), "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4 --min-rate 100");
+    assert_eq!(host_script_scan_command(&c, h1, None, 4, "").unwrap(), (p, "nmap -sV --script '(http* or ssh* or ssl*) and not dos' -p 22,80,443 10.0.0.1 -T4".to_string()));
+    assert_eq!(cmd(&c, h1, "--min-rate 100").unwrap(), "nmap -sV --script '(http* or ssh* or ssl*) and not dos' -p 22,80,443 10.0.0.1 -T4 --min-rate 100");
     let names = ["HTTP".to_string()];
     let (_, c2) = host_script_scan_command(&c, h1, Some(&names), 2, "").unwrap();
-    assert_eq!(c2, "nmap -sV --script 'http*' -p 80 10.0.0.1 -T2");
+    assert_eq!(c2, "nmap -sV --script '(http*) and not dos' -p 80 10.0.0.1 -T2");
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn host_scan_quotes_the_target() {
     let command = cmd(&c, h1, "").unwrap();
     assert!(command.contains(" -p 22,80,443 'web;touch /tmp/x`id`' -T4"), "{command}");
     // The script wildcards are quoted too, so the shell never globs them against the cwd.
-    assert!(command.contains("--script 'http*,ssh*,ssl*' "), "{command}");
+    assert!(command.contains("--script '(http* or ssh* or ssl*) and not dos' "), "{command}");
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn host_scan_guards() {
 #[test]
 fn host_scan_extra_args_are_tokenized_and_requoted() {
     let (c, _, h1, _) = setup();
-    let base = "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4";
+    let base = "nmap -sV --script '(http* or ssh* or ssl*) and not dos' -p 22,80,443 10.0.0.1 -T4";
     assert_eq!(cmd(&c, h1, "  --min-rate   100  ").unwrap(), format!("{base} --min-rate 100"));
     assert_eq!(cmd(&c, h1, "-oN 'my file.txt'").unwrap(), format!("{base} -oN 'my file.txt'"));
     // Metacharacters inside quotes stay data, requoted so the shell sees them literally.
@@ -282,11 +282,11 @@ fn host_scan_udp_services_get_a_separate_su_scan() {
     hosts::add_service(&c, h1, &json!({"port": 53, "protocol": "udp", "name": "domain", "state": "open"})).unwrap();
     assert_eq!(
         cmd(&c, h1, "-v").unwrap(),
-        "nmap -sV --script 'http*,ssh*,ssl*' -p 22,80,443 10.0.0.1 -T4 -v \
-         && nmap -sU -sV --script 'dns*,snmp*' -p 53,161 10.0.0.1 -T4 -v"
+        "nmap -sV --script '(http* or ssh* or ssl*) and not dos' -p 22,80,443 10.0.0.1 -T4 -v \
+         && nmap -sU -sV --script '(dns* or snmp*) and not dos' -p 53,161 10.0.0.1 -T4 -v"
     );
     // Only UDP services: only the UDP run.
     c.execute("DELETE FROM services WHERE host_id = ?1", [h2]).unwrap();
     hosts::add_service(&c, h2, &json!({"port": 161, "protocol": "udp", "name": "snmp", "state": "open"})).unwrap();
-    assert_eq!(cmd(&c, h2, "").unwrap(), "nmap -sU -sV --script 'snmp*' -p 161 10.0.0.2 -T4");
+    assert_eq!(cmd(&c, h2, "").unwrap(), "nmap -sU -sV --script '(snmp*) and not dos' -p 161 10.0.0.2 -T4");
 }
