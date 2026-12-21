@@ -77,6 +77,22 @@ Findings, reports and alerts were removed (user decision, 2026-12-09). A databas
 build is upgraded in place on first start (older builds cannot open it afterwards); old `storage/evidence` and `reports` folders in the data
 directory are no longer used and can be deleted.
 
+## MCP server for reporting
+
+**Settings > MCP server** turns on a read-only [MCP](https://modelcontextprotocol.io) server (Streamable
+HTTP, `http://127.0.0.1:<port>/mcp`, default port 18765) so an agent can gather evidence and write the
+report. The port, on/off state and a bearer token are kept in `mcp.txt` in the data folder (mode 0600);
+the screen shows a ready `claude mcp add --transport http rustabars ... --header "Authorization: Bearer ..."`
+line with a Copy button.
+
+Tools: `list_projects`, `get_project`, `list_variables`, `list_hosts`, `get_host`, `list_services`,
+`list_checklists`, `list_executions`, `get_execution` (output with grep / regex / invert / context / line
+range), `search`, `list_files`, `list_project_files`, `read_project_file`, `screenshot_output` (terminal-style
+PNG of a run or project file, with highlighted lines, saved to `<project>/evidence/`).
+
+It cannot run commands: the database is opened read-only, and the only thing it writes is the evidence
+PNGs. It listens on 127.0.0.1 only, and checks the token, the Host header and any Origin header.
+
 ## Templates
 
 Commands use the same `{placeholder}` syntax as Bars, with these differences:

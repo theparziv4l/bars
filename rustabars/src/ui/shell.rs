@@ -68,7 +68,7 @@ impl Shell {
             ui.heading("Rustabars");
             ui.separator();
             let section = section_of(&cx.nav);
-            for (label, nav) in [("Dashboard", Nav::Dashboard), ("Library", Nav::Library), ("Search", Nav::Search)] {
+            for (label, nav) in [("Dashboard", Nav::Dashboard), ("Library", Nav::Library), ("Search", Nav::Search), ("Settings", Nav::Settings)] {
                 if ui.selectable_label(section == nav, label).clicked() {
                     cx.nav = nav;
                 }
@@ -238,6 +238,7 @@ pub fn section_of(nav: &Nav) -> Nav {
         Nav::Dashboard | Nav::Project(_) | Nav::Host(_) | Nav::FlowRun(_) => Nav::Dashboard,
         Nav::Library | Nav::FlowEdit(_) | Nav::Group(_) => Nav::Library,
         Nav::Search | Nav::Execution(_) => Nav::Search,
+        Nav::Settings => Nav::Settings,
     }
 }
 
@@ -248,6 +249,7 @@ pub fn title_of(nav: &Nav) -> &'static str {
         Nav::Library | Nav::FlowEdit(_) | Nav::Group(_) => "Library",
         Nav::Search => "Search",
         Nav::Execution(_) => "Execution",
+        Nav::Settings => "Settings",
         Nav::Project(_) | Nav::Host(_) | Nav::FlowRun(_) => "Project",
     }
 }

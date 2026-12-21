@@ -15,6 +15,7 @@ pub mod library;
 pub mod output;
 pub mod project;
 pub mod search;
+pub mod settings;
 pub mod shell;
 pub mod variables;
 pub mod widgets;
@@ -42,6 +43,7 @@ pub enum Nav {
     Search,
     /// Standalone output viewer for one execution.
     Execution(i64),
+    Settings,
 }
 
 pub struct AppCtx {
@@ -85,6 +87,7 @@ pub struct Screens {
     pub checklists: checklists::State,
     pub search: search::State,
     pub output: output::State,
+    pub settings: settings::State,
     /// Where the router saw the navigation last frame, and where it was before that: the
     /// standalone execution screen goes back to the latter.
     nav_seen: Option<Nav>,
@@ -111,6 +114,7 @@ pub fn show(s: &mut Screens, cx: &mut AppCtx, ui: &mut egui::Ui) {
         Nav::FlowEdit(_) => flow_editor::show(&mut s.flow_editor, cx, ui),
         Nav::Group(_) => checklists::show(&mut s.checklists, cx, ui),
         Nav::Search => search::show(&mut s.search, cx, ui),
+        Nav::Settings => settings::show(&mut s.settings, cx, ui),
         Nav::Execution(id) => {
             if ui.button("\u{2190} Back").clicked() {
                 cx.nav = s.nav_before.clone().unwrap_or(Nav::Dashboard);

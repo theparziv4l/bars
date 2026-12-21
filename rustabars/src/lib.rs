@@ -12,6 +12,7 @@ pub mod files;
 pub mod hosts;
 pub mod legacy;
 pub mod library;
+pub mod mcp;
 pub mod model;
 pub mod project_io;
 pub mod project_setup;

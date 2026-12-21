@@ -131,7 +131,10 @@ fn main() -> anyhow::Result<()> {
                 live: Default::default(),
                 toasts: Vec::new(),
             };
-            Ok(Box::new(App { cx, screens: Screens::default(), shell, rx }))
+            let mut screens = Screens::default();
+            // The reporting MCP server starts with the app when it is switched on.
+            screens.settings.start_saved(&cx.paths);
+            Ok(Box::new(App { cx, screens, shell, rx }))
         }),
     )
     .map_err(|e| anyhow::anyhow!("{e}"))?;

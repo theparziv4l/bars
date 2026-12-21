@@ -15,6 +15,9 @@ serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 regex = "1"
 anyhow = "1"
 libc = "0.2"
+ab_glyph = "0.2"
+png = "0.18"
+epaint_default_fonts = "0.37"
 
 [profile.release]
 strip = true
