@@ -16,7 +16,9 @@ Start with list_projects, then get_project / list_hosts / list_services / list_e
 Read a run's output with get_execution (grep, context and line ranges keep it short) and turn \
 the lines that prove a finding into an evidence image with screenshot_output (saved under the \
 project's evidence/ folder). search finds text across all run outputs, files and hosts. \
-Nothing here runs commands or changes data.";
+To get a file onto your own machine (screenshots, tool outputs), use the download_url that \
+screenshot_output and get_file_link return: `curl -fsSL -o <name> <download_url>` (no token \
+needed, valid for one hour). Nothing here runs commands or changes data.";
 
 const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_VALUE_CHARS: usize = 4000;
@@ -155,9 +157,16 @@ pub fn list() -> Vec<Value> {
                 "hide_command": {"type": "boolean", "description": "Do not show the '$ command' line."},
                 "line_numbers": {"type": "boolean"},
                 "width": {"type": "integer", "description": "Columns before wrapping (40-240, default 120)."},
-                "save": {"type": "boolean", "description": "Save under <project>/evidence/ (default true)."},
+                "save": {"type": "boolean", "description": "Save under <project>/evidence/ (default true) and return a download_url."},
+                "name": {"type": "string", "description": "File name for the saved PNG, e.g. smb-signing-dc01 (default exec-<id>). A timestamp is added."},
             })),
             &[],
+        ),
+        tool(
+            "get_file_link",
+            "A download URL for a file inside the project folder (evidence screenshots, tool outputs, downloaded loot), so an agent on another machine can save it locally: curl -fsSL -o <name> <download_url>. Valid for one hour, no token needed.",
+            json!({"project_id": pid, "path": {"type": "string", "description": "Path relative to the project folder, e.g. evidence/exec-12-20261221-101500.png."}}),
+            &["project_id", "path"],
         ),
     ]
 }
@@ -181,6 +190,7 @@ pub fn call(cx: &Ctx, name: &str, a: &Value) -> Value {
         "list_project_files" => list_project_files(cx, a).map(text_json),
         "read_project_file" => read_project_file(cx, a),
         "screenshot_output" => screenshot(cx, a),
+        "get_file_link" => get_file_link(cx, a).map(text_json),
         _ => Err(anyhow!("unknown tool: {name}")),
     };
     r.unwrap_or_else(|e| json!({"content": [{"type": "text", "text": format!("Error: {e:#}")}], "isError": true}))
@@ -712,8 +722,7 @@ fn screenshot(cx: &Ctx, a: &Value) -> Result<Value> {
         let (p, text) = read_text(cx, a, "file")?;
         let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let sel = f.apply(&[("file", &text)]);
-        let stem: String = name.chars().map(|ch| if ch.is_ascii_alphanumeric() || ch == '-' { ch } else { '_' }).collect();
-        (req_i(a, "project_id")?, name.clone(), Some(format!("cat {name}")), sel, format!("file-{stem}"))
+        (req_i(a, "project_id")?, name.clone(), Some(format!("cat {name}")), sel, format!("file-{}", safe_name(&name)))
     } else {
         bail!("Give execution_id, or project_id and file");
     };
@@ -747,15 +756,45 @@ fn screenshot(cx: &Ctx, a: &Value) -> Result<Value> {
     let png = shot::render(&title, &rows, width)?;
     let mut info = json!({"title": title, "width_px": png.1, "height_px": png.2, "rows": rows.len()});
     if opt_b(a, "save", true) {
-        info["saved_to"] = match save_evidence(cx, project_id, &stem, &png.0) {
-            Ok(p) => json!(p),
-            Err(e) => json!(format!("not saved: {e:#}")),
-        };
+        let stem = opt_s(a, "name").map(|n| safe_name(n.trim_end_matches(".png"))).unwrap_or(stem);
+        match save_evidence(cx, project_id, &stem, &png.0) {
+            Ok(p) => {
+                let url = cx.file_link(&p);
+                info["download"] = download_json(&p, &url);
+                info["saved_to"] = json!(p);
+            }
+            Err(e) => info["saved_to"] = json!(format!("not saved: {e:#}")),
+        }
     }
     Ok(json!({"content": [
         {"type": "image", "data": shot::base64(&png.0), "mimeType": "image/png"},
         {"type": "text", "text": serde_json::to_string_pretty(&info)?},
     ]}))
+}
+
+fn safe_name(s: &str) -> String {
+    let n: String = s.chars().take(80).map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+    if n.is_empty() { "evidence".into() } else { n }
+}
+
+fn download_json(p: &Path, url: &str) -> Value {
+    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    json!({"download_url": url, "file_name": name, "expires_in_seconds": super::LINK_TTL.as_secs(),
+           "curl": format!("curl -fsSL -o '{}' '{url}'", name.replace('\'', "_"))})
+}
+
+fn get_file_link(cx: &Ctx, a: &Value) -> Result<Value> {
+    let base = project_dir(cx, req_i(a, "project_id")?)?;
+    let rel = opt_s(a, "path").ok_or_else(|| anyhow!("path is required"))?;
+    let p = inside(&base, &rel)?;
+    if !p.is_file() {
+        bail!("Not a file: {rel}");
+    }
+    let url = cx.file_link(&p);
+    let mut v = download_json(&p, &url);
+    v["size"] = json!(std::fs::metadata(&p)?.len());
+    v["path"] = json!(p);
+    Ok(v)
 }
 
 fn save_evidence(cx: &Ctx, project_id: i64, stem: &str, png: &[u8]) -> Result<PathBuf> {

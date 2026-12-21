@@ -12,6 +12,8 @@ pub struct State {
     port_text: String,
     server: Option<Server>,
     error: Option<String>,
+    /// Host clients use (LAN address or 127.0.0.1), worked out when the server is (re)started.
+    host: String,
 }
 
 impl State {
@@ -28,8 +30,9 @@ impl State {
         let Some(cfg) = &self.cfg else { return };
         self.server = None;
         self.error = None;
+        self.host = mcp::client_host(cfg);
         if cfg.enabled {
-            match Server::start(paths, cfg.port, &cfg.token) {
+            match Server::start(paths, cfg.port, &cfg.token, cfg.lan) {
                 Ok(s) => self.server = Some(s),
                 Err(e) => self.error = Some(format!("{e:#}")),
             }
@@ -55,9 +58,8 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
             "Lets an AI agent (Claude Code and other MCP clients) read this app's data to write reports: \
              projects, scope and variables, hosts and services, run outputs with filtering, search, \
              project files, and terminal screenshots saved as evidence. It cannot run commands and opens \
-             the database read-only. Listens on 127.0.0.1 only and needs the token below.",
+             the database read-only. Every client needs the token below.",
         );
-        ui.add_space(8.0);
         let Some(cfg) = st.cfg.as_mut() else { return };
         ui.horizontal(|ui| {
             if ui.checkbox(&mut cfg.enabled, "Enable MCP server").changed() {
@@ -77,12 +79,29 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 ui.colored_label(ui.visuals().error_fg_color, "1-65535");
             }
         });
+        if ui
+            .checkbox(&mut cfg.lan, "Allow connections from other machines (LAN)")
+            .on_hover_text("Listen on every interface instead of 127.0.0.1 only")
+            .changed()
+        {
+            changed = true;
+        }
+        if cfg.lan {
+            ui.colored_label(
+                ui.visuals().warn_fg_color,
+                "Plain HTTP: the token and the data (credentials included) cross the network unencrypted. \
+                 Use it on a trusted network only, and allow the port in the firewall if one is on.",
+            );
+            if st.host == "127.0.0.1" {
+                ui.colored_label(ui.visuals().error_fg_color, "No LAN address found; the command below uses 127.0.0.1.");
+            }
+        }
         ui.horizontal(|ui| {
             ui.label("Status:");
             match (&st.server, &st.error) {
                 (Some(s), _) => {
                     let ok = if ui.visuals().dark_mode { egui::Color32::LIGHT_GREEN } else { egui::Color32::DARK_GREEN };
-                    ui.colored_label(ok, format!("running at {}", mcp::url(s.port)));
+                    ui.colored_label(ok, format!("running at {}", mcp::url(&st.host, s.port)));
                 }
                 (None, Some(e)) => {
                     ui.colored_label(ui.visuals().error_fg_color, format!("failed to start: {e}"));
@@ -94,8 +113,12 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
         });
         ui.add_space(10.0);
         ui.strong("Add to Claude Code");
-        ui.weak("Paste this in a terminal (scope it with -s user or -s project if you like):");
-        let mut command = mcp::claude_command(cfg);
+        ui.weak(if cfg.lan {
+            "Paste this in a terminal on the machine where the agent runs (add -s user to keep it for every project):"
+        } else {
+            "Paste this in a terminal on this machine (add -s user to keep it for every project):"
+        });
+        let mut command = mcp::claude_command(cfg, &st.host);
         ui.horizontal(|ui| {
             ui.add(
                 egui::TextEdit::multiline(&mut command)
@@ -105,7 +128,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                     .interactive(true),
             );
             if ui.button("\u{1f4cb} Copy").clicked() {
-                ui.ctx().copy_text(mcp::claude_command(cfg));
+                ui.ctx().copy_text(mcp::claude_command(cfg, &st.host));
                 cx.info("Command copied");
             }
         });
@@ -115,7 +138,7 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
                 changed = true;
             }
             if ui.button("Copy URL").clicked() {
-                ui.ctx().copy_text(mcp::url(cfg.port));
+                ui.ctx().copy_text(mcp::url(&st.host, cfg.port));
                 cx.info("URL copied");
             }
         });

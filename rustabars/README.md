@@ -88,10 +88,18 @@ line with a Copy button.
 Tools: `list_projects`, `get_project`, `list_variables`, `list_hosts`, `get_host`, `list_services`,
 `list_checklists`, `list_executions`, `get_execution` (output with grep / regex / invert / context / line
 range), `search`, `list_files`, `list_project_files`, `read_project_file`, `screenshot_output` (terminal-style
-PNG of a run or project file, with highlighted lines, saved to `<project>/evidence/`).
+PNG of a run or project file, with highlighted lines, saved to `<project>/evidence/`), `get_file_link`.
 
 It cannot run commands: the database is opened read-only, and the only thing it writes is the evidence
-PNGs. It listens on 127.0.0.1 only, and checks the token, the Host header and any Origin header.
+PNGs. By default it listens on 127.0.0.1 only and checks the token, the Host header and any Origin header.
+
+**Allow connections from other machines (LAN)** makes it listen on every interface; the command shown
+then uses this machine's LAN address, to paste on the agent's machine. It is plain HTTP, so the token and
+the data cross the network unencrypted: use it on a trusted network only.
+
+An agent on another machine gets files (screenshots, tool outputs) through the tools: `screenshot_output`
+and `get_file_link` return a `download_url` (`GET /files/<random key>/<name>`, valid for one hour, no
+token needed) that it saves with `curl -fsSL -o <name> <download_url>`.
 
 ## Templates
 

@@ -11,8 +11,13 @@ use std::net::TcpStream;
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
 fn http(port: u16, method: &str, host: &str, auth: Option<&str>, origin: Option<&str>, body: &str) -> (u16, String) {
+    let (code, out) = http_path(port, method, "/mcp", host, auth, origin, body);
+    (code, String::from_utf8(out).unwrap())
+}
+
+fn http_path(port: u16, method: &str, path: &str, host: &str, auth: Option<&str>, origin: Option<&str>, body: &str) -> (u16, Vec<u8>) {
     let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    let mut req = format!("{method} /mcp HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n", body.len());
+    let mut req = format!("{method} {path} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n", body.len());
     if let Some(a) = auth {
         req += &format!("Authorization: Bearer {a}\r\n");
     }
@@ -22,11 +27,19 @@ fn http(port: u16, method: &str, host: &str, auth: Option<&str>, origin: Option<
     req += "\r\n";
     req += body;
     s.write_all(req.as_bytes()).unwrap();
-    let mut out = String::new();
-    s.read_to_string(&mut out).unwrap();
-    let code = out[9..12].parse().unwrap();
-    let body = out.split_once("\r\n\r\n").map(|x| x.1.to_string()).unwrap_or_default();
-    (code, body)
+    let mut out = Vec::new();
+    s.read_to_end(&mut out).unwrap();
+    let code = std::str::from_utf8(&out[9..12]).unwrap().parse().unwrap();
+    let at = out.windows(4).position(|w| w == b"\r\n\r\n").map_or(out.len(), |i| i + 4);
+    (code, out[at..].to_vec())
+}
+
+/// GET of a download URL handed out by a tool (no token).
+fn download(url: &str, host: &str) -> (u16, Vec<u8>) {
+    let rest = url.strip_prefix("http://").unwrap();
+    let (hostport, path) = rest.split_once('/').unwrap();
+    let port: u16 = hostport.rsplit(':').next().unwrap().parse().unwrap();
+    http_path(port, "GET", &format!("/{path}"), host, None, None, "")
 }
 
 struct Fixture {
@@ -37,6 +50,10 @@ struct Fixture {
 }
 
 fn setup() -> Fixture {
+    setup_with(false)
+}
+
+fn setup_with(lan: bool) -> Fixture {
     let root = common::tmp("mcp");
     let paths = Paths::under(&root);
     paths.ensure().unwrap();
@@ -60,7 +77,7 @@ fn setup() -> Fixture {
     .unwrap();
     let exec = c.last_insert_rowid();
     c.execute("INSERT INTO project_variables (project_id, \"key\", value) VALUES (?1, 'domain', '\"corp.local\"')", [pid]).unwrap();
-    let server = Server::start(&paths, 0, TOKEN).unwrap();
+    let server = Server::start(&paths, 0, TOKEN, lan).unwrap();
     Fixture { server, pid, exec, folder }
 }
 
@@ -169,4 +186,52 @@ fn server_is_read_only() {
     let root = f.folder.parent().unwrap().parent().unwrap();
     let c = rustabars::mcp::open_read_only(&Paths::under(root).db_file()).unwrap();
     assert!(c.execute("DELETE FROM projects", []).is_err());
+}
+
+#[test]
+fn screenshots_and_files_download_by_link() {
+    let f = setup();
+    let host = format!("127.0.0.1:{}", f.server.port);
+    let r = tool(&f, "screenshot_output", json!({"execution_id": f.exec, "grep": "signing", "name": "smb-signing-dc01"}));
+    let info: Value = serde_json::from_str(&text(&r, 1)).unwrap();
+    assert!(info["saved_to"].as_str().unwrap().contains("/evidence/smb-signing-dc01-"), "{info}");
+    let url = info["download"]["download_url"].as_str().unwrap();
+    assert!(url.starts_with(&format!("http://{host}/files/")), "{url}");
+    let (code, png) = download(url, &host);
+    assert_eq!(code, 200);
+    assert_eq!(png, std::fs::read(info["saved_to"].as_str().unwrap()).unwrap());
+
+    let link: Value = serde_json::from_str(&text(&tool(&f, "get_file_link", json!({"project_id": f.pid, "path": "scans/nmap.txt"})), 0)).unwrap();
+    let (code, body) = download(link["download_url"].as_str().unwrap(), &host);
+    assert_eq!((code, String::from_utf8(body).unwrap().contains("445/tcp open")), (200, true));
+    assert_eq!(tool(&f, "get_file_link", json!({"project_id": f.pid, "path": "../../data/rustabars.db"}))["isError"], true);
+
+    // Unknown keys and other methods get nothing.
+    assert_eq!(http_path(f.server.port, "GET", "/files/deadbeef/x.png", &host, None, None, "").0, 404);
+    let path = format!("/{}", url.splitn(4, '/').nth(3).unwrap());
+    assert_eq!(http_path(f.server.port, "POST", &path, &host, None, None, "").0, 405);
+    // A download link from a remote Host still needs a local Host when LAN access is off.
+    assert_eq!(http_path(f.server.port, "GET", &path, "192.168.1.50:1", None, None, "").0, 403);
+}
+
+#[test]
+fn lan_mode_accepts_other_hosts_with_token() {
+    let f = setup_with(true);
+    let port = f.server.port;
+    let lan = format!("192.168.1.50:{port}");
+    let ping = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+    assert_eq!(http(port, "POST", &lan, Some(TOKEN), None, ping).0, 200);
+    assert_eq!(http(port, "POST", &lan, None, None, ping).0, 401);
+    assert_eq!(http(port, "POST", &lan, Some(TOKEN), Some(&format!("http://{lan}")), ping).0, 200);
+    assert_eq!(http(port, "POST", &lan, Some(TOKEN), Some("https://evil.example"), ping).0, 403);
+    // Links point back at the address the client used.
+    let body = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                      "params": {"name": "get_file_link", "arguments": {"project_id": f.pid, "path": "scans/nmap.txt"}}}).to_string();
+    let (code, out) = http(port, "POST", &lan, Some(TOKEN), None, &body);
+    assert_eq!(code, 200);
+    let r: Value = serde_json::from_str(&out).unwrap();
+    let link: Value = serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    let url = link["download_url"].as_str().unwrap();
+    assert!(url.starts_with(&format!("http://{lan}/files/")), "{url}");
+    assert_eq!(download(url, &lan).0, 200);
 }
