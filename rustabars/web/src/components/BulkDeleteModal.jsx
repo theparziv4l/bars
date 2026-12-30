@@ -26,8 +26,24 @@ export function BulkDeleteModal(props) {
     return list.length > 0 && list.every((r) => p.has(r.id));
   });
 
-  // Match rustabars/src/ui/bulk_delete.rs: count selected keys (parents + checked children).
-  const selectedCount = createMemo(() => selectedParents().size + selectedChildren().size);
+  // Deduplicate children whose parent is also selected so count matches executeDelete.
+  const selectedCount = createMemo(() => {
+    const pSet = selectedParents();
+    const cSet = selectedChildren();
+    let count = 0;
+    for (const r of rows()) {
+      if (pSet.has(r.id)) {
+        count += 1;
+        continue;
+      }
+      if (Array.isArray(r.children)) {
+        for (const c of r.children) {
+          if (cSet.has(c.id)) count += 1;
+        }
+      }
+    }
+    return count;
+  });
 
   function toggleAll() {
     if (busy()) return;

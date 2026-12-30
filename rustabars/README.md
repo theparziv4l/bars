@@ -20,6 +20,22 @@ cargo build --release
 
 SQLite is bundled, so no system SQLite is needed.
 
+## Web mode
+
+Run the same UI in a browser from the single binary (build the frontend first if changing `web/`):
+
+```sh
+cd rustabars/web && bun install --frozen-lockfile && bun run build
+cd .. && cargo build --release
+./target/release/rustabars web --port 8080
+```
+
+- Default port is `8080` (`--port <N>` or `--port=<N>`, `1-65535`). `--old-version-db <path>` is also supported.
+- Binds `0.0.0.0:<port>` (all interfaces, no localhost-only restriction).
+- Generates a fresh random 256-bit hex token on every start and prints the token plus a LAN URL (`http://<lan-ip>:<port>/?token=<token>`).
+- All `/api/*` and `/ws` requests require a valid session cookie or `Authorization: Bearer <token>`, and mutating requests / WebSocket upgrades verify `Origin` matches `Host`.
+- Traffic is plain HTTP: use it on a trusted network or behind a TLS reverse proxy.
+
 ## Runtime requirements
 
 - The commands in your checklists (nmap, netexec, smbmap and so on) must be on `PATH`. Rustabars

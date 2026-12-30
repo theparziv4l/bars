@@ -3,7 +3,7 @@ use rustabars::events::{self, Event};
 use rustabars::exec::run::{AlreadyActive, Engine, NotFound};
 use rustabars::hosts::DuplicateIp;
 use rustabars::model::ExecStatus;
-use rustabars::web::state::{LIVE_CAP, LIVE_MARKER, LIVE_SLACK};
+use rustabars::web::state::{LIVE_CAP, LIVE_MARKER, LIVE_SLACK, push_live};
 use rustabars::web::{self, ApiError, AppState, LiveBuffers, attachment};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -445,4 +445,16 @@ async fn unknown_api_route_returns_json_404_and_spa_fallback_html() {
     let dl = attachment("bad\"name\r\n/file.txt", "text/plain", b"hi".to_vec());
     let disp = dl.headers().get("content-disposition").unwrap().to_str().unwrap();
     assert_eq!(disp, "attachment; filename=\"bad_name___file.txt\"");
+}
+
+#[test]
+fn push_live_preserves_tail_of_single_huge_line() {
+    let mut buf = String::new();
+    let tail = "TAIL_MARKER_END";
+    let huge = format!("{}{tail}", "a".repeat(LIVE_CAP + LIVE_SLACK + 1024));
+    push_live(&mut buf, &huge);
+
+    assert!(buf.starts_with(LIVE_MARKER));
+    assert!(buf.ends_with(&format!("{tail}\n")));
+    assert_eq!(buf.len(), LIVE_MARKER.len() + LIVE_CAP, "expected marker + trailing LIVE_CAP slice");
 }

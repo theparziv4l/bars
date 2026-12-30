@@ -89,7 +89,9 @@ pub fn push_live(buf: &mut String, line: &str) {
     while !buf.is_char_boundary(cut) {
         cut += 1;
     }
-    if let Some(nl) = buf[cut..].find('\n') {
+    if let Some(nl) = buf[cut..].find('\n')
+        && cut + nl + 1 < buf.len()
+    {
         cut += nl + 1;
     }
     buf.replace_range(body..cut, "");

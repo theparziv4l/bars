@@ -28,7 +28,7 @@ function appendLive(executionId, text) {
     const body = buf.startsWith(LIVE_MARKER) ? LIVE_MARKER.length : 0;
     let cut = buf.length - LIVE_CAP;
     const nl = buf.indexOf('\n', cut);
-    if (nl !== -1) cut = nl + 1;
+    if (nl !== -1 && nl + 1 < buf.length) cut = nl + 1;
     buf = LIVE_MARKER + buf.slice(cut);
     if (body > 0 && buf.startsWith(LIVE_MARKER + LIVE_MARKER)) {
       buf = LIVE_MARKER + buf.slice(LIVE_MARKER.length * 2);
