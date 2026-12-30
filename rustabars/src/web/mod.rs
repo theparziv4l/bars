@@ -47,19 +47,29 @@ async fn shutdown_signal() {
     }
 }
 
-/// Runs the web server on `0.0.0.0:<port>` until Ctrl+C or SIGTERM.
-pub async fn serve(paths: Paths, port: u16, bus: Bus, engine: Arc<Engine>) -> Result<()> {
+pub fn bind_addr(localhost: bool, port: u16) -> (&'static str, u16) {
+    (if localhost { "127.0.0.1" } else { "0.0.0.0" }, port)
+}
+
+/// Runs the web server on `127.0.0.1:<port>` (when `localhost`) or `0.0.0.0:<port>` until Ctrl+C or SIGTERM.
+pub async fn serve(paths: Paths, port: u16, localhost: bool, bus: Bus, engine: Arc<Engine>) -> Result<()> {
     let token = new_token_256();
     let state = AppState::new(paths, bus, engine, token.clone())?;
     let collector = state.spawn_live_collector();
 
-    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
+    let listener = tokio::net::TcpListener::bind(bind_addr(localhost, port)).await?;
     let bound = listener.local_addr()?;
-    let lan = mcp::lan_ip().map(|ip| ip.to_string()).unwrap_or_else(|| "127.0.0.1".into());
-    println!("Rustabars web server listening on http://{bound}");
-    println!("  LAN URL: http://{lan}:{}/?token={token}", bound.port());
-    println!("  Token:   {token}");
-    println!("  WARNING: Plain HTTP exposes the token and session on untrusted networks. Use a trusted LAN, VPN, or TLS proxy.");
+    if localhost {
+        println!("Rustabars web server listening on http://{bound} (localhost only)");
+        println!("  URL:   http://127.0.0.1:{}/?token={token}", bound.port());
+        println!("  Token: {token}");
+    } else {
+        let lan = mcp::lan_ip().map(|ip| ip.to_string()).unwrap_or_else(|| "127.0.0.1".into());
+        println!("Rustabars web server listening on http://{bound}");
+        println!("  LAN URL: http://{lan}:{}/?token={token}", bound.port());
+        println!("  Token:   {token}");
+        println!("  WARNING: Plain HTTP exposes the token and session on untrusted networks. Use a trusted LAN, VPN, or TLS proxy.");
+    }
 
     let res = axum::serve(listener, router(state.clone())).with_graceful_shutdown(shutdown_signal()).await;
     collector.abort();
@@ -68,4 +78,15 @@ pub async fn serve(paths: Paths, port: u16, bus: Bus, engine: Arc<Engine>) -> Re
     }
     res?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bind_addr_respects_localhost_flag() {
+        assert_eq!(bind_addr(true, 8080), ("127.0.0.1", 8080));
+        assert_eq!(bind_addr(false, 9000), ("0.0.0.0", 9000));
+    }
 }

@@ -1,7 +1,7 @@
 # Rustabars
 
-Bars, the pentest orchestration tool, as one native Rust desktop binary. It needs no Python, no
-Docker and no browser. Single user, local only.
+Bars, the pentest orchestration tool, as one native Rust binary with both a desktop GUI (`egui`)
+and an embedded Web UI (`axum` + SolidJS). It needs no Python and no Docker. Single user, Linux only.
 
 This is a port of the Python/React app, which lives on the `main` branch. `PARITY.md` lists every ported feature
 with its test, and every place where behavior intentionally differs (fixes F1-F36 and the design
@@ -9,12 +9,15 @@ deviations).
 
 ## Build
 
-Linux only. You need a Rust toolchain (1.97 or newer) and the usual system libraries for an egui
-window (X11 or Wayland, OpenGL).
+Linux only. From the repo root, `./rustabars.sh install` installs dependencies (`apt`, `rustup`, `bun`),
+builds the web frontend, and compiles the release binary.
+
+To build manually, you need a Rust toolchain (1.97 or newer), Bun (for `web/`), and the usual
+system libraries for an egui window (X11 or Wayland, OpenGL):
 
 ```sh
-cd rustabars
-cargo build --release
+cd rustabars/web && bun install --frozen-lockfile && bun run build
+cd .. && cargo build --release
 ./target/release/rustabars
 ```
 
@@ -25,16 +28,17 @@ SQLite is bundled, so no system SQLite is needed.
 Run the same UI in a browser from the single binary (build the frontend first if changing `web/`):
 
 ```sh
-cd rustabars/web && bun install --frozen-lockfile && bun run build
-cd .. && cargo build --release
-./target/release/rustabars web --port 8080
+./rustabars.sh web --port 8080        # all interfaces (0.0.0.0)
+./rustabars.sh web --port 8080 -l     # localhost only (127.0.0.1)
+# or directly:
+./target/release/rustabars web -p 8080 --localhost
 ```
 
-- Default port is `8080` (`--port <N>` or `--port=<N>`, `1-65535`). `--old-version-db <path>` is also supported.
-- Binds `0.0.0.0:<port>` (all interfaces, no localhost-only restriction).
-- Generates a fresh random 256-bit hex token on every start and prints the token plus a LAN URL (`http://<lan-ip>:<port>/?token=<token>`).
+- Default port is `8080` (`-p <N>`, `--port <N>`, or `--port=<N>`, `1-65535`). `--old-version-db <path>` is also supported.
+- Binds `0.0.0.0:<port>` by default; pass `-l` or `--localhost` to bind `127.0.0.1:<port>` only.
+- Generates a fresh random 256-bit hex token on every start and prints the token plus the access URL (`http://<ip>:<port>/?token=<token>`).
 - All `/api/*` and `/ws` requests require a valid session cookie or `Authorization: Bearer <token>`, and mutating requests / WebSocket upgrades verify `Origin` matches `Host`.
-- Traffic is plain HTTP: use it on a trusted network or behind a TLS reverse proxy.
+- Traffic is plain HTTP: use `-l` locally, or run on a trusted network / VPN / behind a TLS reverse proxy.
 
 ## Runtime requirements
 
