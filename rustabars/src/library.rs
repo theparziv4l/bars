@@ -112,9 +112,9 @@ fn import_groups(c: &Connection, data: &Value, report: &mut ImportReport) -> Res
             let item = as_entry(i, &ip)?;
             need_name(item, &ip)?;
             if let Some(t) = item.get("timeout")
-                && !t.as_i64().is_some_and(|t| t >= 1)
+                && !t.as_i64().is_some_and(|t| t >= 0)
             {
-                bail!("{ip}.timeout must be an integer of at least 1");
+                bail!("{ip}.timeout must be an integer of at least 0");
             }
         }
         // Everything else (types, lengths, null handling) is checked by the checklist importer.

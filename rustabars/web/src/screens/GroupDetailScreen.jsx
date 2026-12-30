@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Index, onCleanup, Show, untrack } from 'solid-js';
 import { ArrowLeft, Pencil, Play, Plus, Trash2, Check, X, AlertCircle } from 'lucide-solid';
-import { checklistsApi } from '../lib/api.js';
+import { checklistsApi, settingsApi } from '../lib/api.js';
 import { useLive } from '../lib/ws.js';
 import { nav, navigate } from '../lib/router.js';
 import { toast } from '../lib/toast.js';
@@ -113,7 +113,7 @@ function createEmptyForm() {
     name: '',
     commandTemplate: '',
     description: '',
-    timeout: '3600',
+    timeout: '',
     tags: '',
     enabled: true,
     outputRegex: [],
@@ -139,7 +139,7 @@ function formFromItem(item) {
     name: item.name || '',
     commandTemplate: item.command_template || '',
     description: item.description || '',
-    timeout: String(item.timeout ?? 3600),
+    timeout: item.timeout > 0 ? String(item.timeout) : '',
     tags: tagsArr.join(', '),
     enabled: Boolean(item.enabled ?? true),
     outputRegex: regexEntries,
@@ -180,7 +180,8 @@ export default function GroupDetailScreen() {
   const [name, setName] = createSignal('');
   const [commandTemplate, setCommandTemplate] = createSignal('');
   const [description, setDescription] = createSignal('');
-  const [timeout, setTimeoutVal] = createSignal('3600');
+  const [timeout, setTimeoutVal] = createSignal('');
+  const [defaultTimeout, setDefaultTimeout] = createSignal(3600);
   const [tags, setTags] = createSignal('');
   const [enabled, setEnabled] = createSignal(true);
   const [outputRegex, setOutputRegex] = createSignal([]);
@@ -244,12 +245,20 @@ export default function GroupDetailScreen() {
     testSeq += 1;
   }
 
+  function refreshDefaultTimeout() {
+    settingsApi.get().then((res) => {
+      if (res?.default_timeout >= 1) setDefaultTimeout(res.default_timeout);
+    }).catch(() => {});
+  }
+
   function openNewTask() {
+    refreshDefaultTimeout();
     applyForm(createEmptyForm());
     setEditorOpen(true);
   }
 
   function openEditTask(item) {
+    refreshDefaultTimeout();
     applyForm(formFromItem(item));
     setEditorOpen(true);
   }
@@ -485,9 +494,13 @@ export default function GroupDetailScreen() {
     if (!commandTemplate().trim()) {
       return { ok: false, error: 'Command template is required' };
     }
-    const parsedTimeout = Number.parseInt(String(timeout()), 10);
-    if (!Number.isFinite(parsedTimeout) || parsedTimeout < 1) {
-      return { ok: false, error: 'Timeout must be an integer of at least 1 second' };
+    const rawTimeout = String(timeout() ?? '').trim();
+    let parsedTimeout = 0;
+    if (rawTimeout !== '') {
+      if (!/^\d+$/.test(rawTimeout) || Number(rawTimeout) < 1) {
+        return { ok: false, error: 'Timeout must be blank (global default) or an integer of at least 1 second' };
+      }
+      parsedTimeout = Number(rawTimeout);
     }
     const tf = targetFilterValidation();
     if (!tf.ok) {
@@ -780,7 +793,7 @@ export default function GroupDetailScreen() {
                             >
                               {item().enabled ? 'Enabled' : 'Disabled'}
                             </span>
-                            <Show when={item().timeout != null && item().timeout !== 3600}>
+                            <Show when={item().timeout > 0}>
                               <span
                                 class="rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
                                 style={{
@@ -944,15 +957,15 @@ export default function GroupDetailScreen() {
             </div>
 
             <div class="flex flex-wrap items-end gap-4">
-              <div class="w-36">
+              <div class="w-40">
                 <label class="mb-1 block text-xs font-medium" style={{ color: 'var(--text)' }}>
                   Timeout (s)
                 </label>
                 <input
-                  type="number"
-                  min="1"
-                  step="1"
+                  type="text"
+                  inputmode="numeric"
                   class="input font-mono text-xs tabular-nums"
+                  placeholder={`Default (${defaultTimeout()}s)`}
                   value={timeout()}
                   onInput={(e) => setTimeoutVal(e.currentTarget.value)}
                 />

@@ -5,7 +5,7 @@ use rusqlite::Connection;
 use std::path::{Path, PathBuf};
 
 const SCHEMA: &str = include_str!("schema.sql");
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 
 /// v1 -> v2: the findings, evidence and alerts features were removed. Dropping `findings` takes its
 /// indexes and `trg_findings_updated` with it; nothing else references `alerts_triggered`.
@@ -13,6 +13,10 @@ const V1_TO_V2: &str = "DROP TABLE IF EXISTS evidence;
     DROP TABLE IF EXISTS findings;
     ALTER TABLE executions DROP COLUMN alerts_triggered;
     PRAGMA user_version = 2;";
+
+/// v2 -> v3: 0 means "use global default_timeout setting"; migrate items on the old hardcoded 3600 default.
+const V2_TO_V3: &str = "UPDATE checklist_items SET timeout = 0 WHERE timeout = 3600;
+    PRAGMA user_version = 3;";
 
 /// Where the app keeps its data and where project folders live.
 #[derive(Debug, Clone)]
@@ -139,16 +143,28 @@ fn init(c: Connection) -> Result<Connection> {
     if version == 0 {
         c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;"))
             .context("apply schema")?;
-    } else if version == 1 {
-        // All-or-nothing; re-check under the write lock in case another process upgraded first.
-        atomic(&c, "upgrade_v2", || {
-            let now: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-            if now == 1 {
-                c.execute_batch(V1_TO_V2)?;
-            }
-            Ok(())
-        })
-        .context("upgrade schema to v2")?;
+    } else {
+        if version == 1 {
+            // All-or-nothing; re-check under the write lock in case another process upgraded first.
+            atomic(&c, "upgrade_v2", || {
+                let now: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+                if now == 1 {
+                    c.execute_batch(V1_TO_V2)?;
+                }
+                Ok(())
+            })
+            .context("upgrade schema to v2")?;
+        }
+        if version <= 2 {
+            atomic(&c, "upgrade_v3", || {
+                let now: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+                if now == 2 {
+                    c.execute_batch(V2_TO_V3)?;
+                }
+                Ok(())
+            })
+            .context("upgrade schema to v3")?;
+        }
     }
     Ok(c)
 }
@@ -252,5 +268,29 @@ mod tests {
         });
         assert!(is_busy(&r.unwrap_err()));
         assert_eq!(calls, 1 + BUSY_RETRIES);
+    }
+
+    #[test]
+    fn v2_upgrades_to_v3_and_converts_default_timeout() {
+        let path = file_db("v2_to_v3");
+        {
+            let c = Connection::open(&path).unwrap();
+            c.execute_batch(&format!("BEGIN IMMEDIATE; {SCHEMA}; PRAGMA user_version = 2; COMMIT;")).unwrap();
+            c.execute("INSERT INTO checklist_groups (name) VALUES ('G')", []).unwrap();
+            let gid = c.last_insert_rowid();
+            c.execute("INSERT INTO checklist_items (group_id, name, command_template, timeout) VALUES (?1, 'def', 'echo 1', 3600)", [gid]).unwrap();
+            c.execute("INSERT INTO checklist_items (group_id, name, command_template, timeout) VALUES (?1, 'custom', 'echo 2', 600)", [gid]).unwrap();
+        }
+        let c = open(&path).unwrap();
+        let ver: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(ver, 3);
+        let def_t: i64 = c.query_row("SELECT timeout FROM checklist_items WHERE name = 'def'", [], |r| r.get(0)).unwrap();
+        let custom_t: i64 = c.query_row("SELECT timeout FROM checklist_items WHERE name = 'custom'", [], |r| r.get(0)).unwrap();
+        assert_eq!(def_t, 0);
+        assert_eq!(custom_t, 600);
+        let gid: i64 = c.query_row("SELECT id FROM checklist_groups WHERE name = 'G'", [], |r| r.get(0)).unwrap();
+        c.execute("INSERT INTO checklist_items (group_id, name, command_template) VALUES (?1, 'new', 'echo 3')", [gid]).unwrap();
+        let new_t: i64 = c.query_row("SELECT timeout FROM checklist_items WHERE name = 'new'", [], |r| r.get(0)).unwrap();
+        assert_eq!(new_t, 0);
     }
 }

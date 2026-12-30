@@ -198,8 +198,8 @@ fn check(kind: Kind, key: &str, v: &Value, create: bool) -> Result<Sql> {
         Bool => Sql::Integer(v.as_bool().ok_or_else(|| bad("true or false"))? as i64),
         Order => Sql::Integer(v.as_i64().ok_or_else(|| bad("an integer"))?),
         Timeout => match v.as_i64() {
-            Some(t) if t >= 1 => Sql::Integer(t),
-            _ => return Err(bad("an integer of at least 1")),
+            Some(t) if t >= 0 => Sql::Integer(t),
+            _ => return Err(bad("an integer of at least 0")),
         },
         Speed => match v.as_str() {
             Some(s @ ("stealth" | "default" | "fast")) => Sql::Text(s.to_owned()),
@@ -342,6 +342,9 @@ pub fn create_item(c: &Connection, group_id: i64, fields: &Value) -> Result<i64>
     get_group(c, group_id)?;
     if !cols.iter().any(|(k, _)| *k == "order_index") {
         cols.push(("order_index", Sql::Integer(next_item_order(c, group_id)?)));
+    }
+    if !cols.iter().any(|(k, _)| *k == "timeout") {
+        cols.push(("timeout", Sql::Integer(0)));
     }
     cols.push(("group_id", Sql::Integer(group_id)));
     insert(c, "checklist_items", &cols)
@@ -577,9 +580,12 @@ fn plan_item(i: &Value) -> Result<Cols> {
     }
     let mut norm = pick(obj, ITEM_FIELDS, &["order_index"]);
     norm.entry("command_template").or_insert_with(|| "".into());
-    let cols = columns(ITEM_FIELDS, &Value::Object(norm), true)?;
+    let mut cols = columns(ITEM_FIELDS, &Value::Object(norm), true)?;
     if !cols.iter().any(|(k, _)| *k == "name") {
         bail!("Invalid name: required");
+    }
+    if !cols.iter().any(|(k, _)| *k == "timeout") {
+        cols.push(("timeout", Sql::Integer(0)));
     }
     Ok(cols)
 }

@@ -304,6 +304,8 @@ export const searchApi = {
 };
 
 export const settingsApi = {
+  get: () => api.get('/api/settings'),
+  update: (patch) => api.put('/api/settings', patch),
   getMcp: () => api.get('/api/settings/mcp'),
   updateMcp: (patch) => api.put('/api/settings/mcp', patch),
 };

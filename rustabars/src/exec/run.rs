@@ -35,7 +35,6 @@ use tokio::task::JoinHandle;
 
 /// Runs that may use a process at the same time (Python `MAX_CONCURRENT_TASKS`).
 const MAX_CONCURRENT: usize = 10;
-const DEFAULT_TIMEOUT_SECS: i64 = 3600;
 const EXTRACTOR_TIMEOUT: Duration = Duration::from_secs(60);
 pub(crate) const NOW: &str = "strftime('%Y-%m-%d %H:%M:%f','now')";
 const SHUTTING_DOWN: &str = "The application is shutting down; nothing new is started.";
@@ -766,7 +765,7 @@ fn setup(paths: &Paths, c: &Connection, id: i64, req: &ExecRequest, extra: &Hash
     let secs = match req.timeout_override.filter(|t| *t > 0) {
         Some(t) => t,
         None if item.timeout > 0 => item.timeout,
-        None => DEFAULT_TIMEOUT_SECS,
+        None => crate::settings::load(&paths.data).default_timeout,
     };
     let plan = Plan {
         id,

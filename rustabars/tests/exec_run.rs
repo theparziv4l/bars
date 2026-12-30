@@ -781,3 +781,22 @@ async fn concurrent_finalizes_keep_every_runs_enrichment() {
         assert_eq!(outputs, RUNS, "outputs, round {round}");
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn uses_configured_default_timeout_when_item_uses_default() {
+    let e = env();
+    rustabars::settings::save(&e.paths.data, &rustabars::settings::AppSettings { default_timeout: 1 }).unwrap();
+
+    // Item with timeout = 0 uses global default (1s) and times out.
+    let slow = e.item("sleep 5");
+    let id = e.engine.execute(e.req(slow)).await.unwrap();
+    assert_eq!(e.status(id), ExecStatus::Timeout);
+    let stderr: String = e.col(id, "stderr");
+    assert!(stderr.contains("Command exceeded 1 seconds"), "stderr: {stderr}");
+
+    // Item with explicit timeout = 10 overrides global default (1s) and succeeds.
+    let custom = e.item("sleep 2; echo ok");
+    e.c.execute("UPDATE checklist_items SET timeout = 10 WHERE id = ?1", [custom]).unwrap();
+    let id2 = e.engine.execute(e.req(custom)).await.unwrap();
+    assert_eq!(e.status(id2), ExecStatus::Completed);
+}

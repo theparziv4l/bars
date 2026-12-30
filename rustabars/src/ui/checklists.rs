@@ -151,7 +151,8 @@ pub struct Form {
     pub name: String,
     pub command_template: String,
     pub description: String,
-    pub timeout: i64,
+    /// Blank means "use global default_timeout" (stored as 0).
+    pub timeout: String,
     /// Comma separated.
     pub tags: String,
     pub enabled: bool,
@@ -177,7 +178,7 @@ impl Form {
             name: String::new(),
             command_template: String::new(),
             description: String::new(),
-            timeout: 3600,
+            timeout: String::new(),
             tags: String::new(),
             enabled: true,
             output_regex: Vec::new(),
@@ -205,7 +206,7 @@ impl Form {
             name: i.name.clone(),
             command_template: i.command_template.clone(),
             description: i.description.clone().unwrap_or_default(),
-            timeout: i.timeout,
+            timeout: if i.timeout > 0 { i.timeout.to_string() } else { String::new() },
             tags: tags.join(", "),
             enabled: i.enabled,
             output_regex,
@@ -227,6 +228,7 @@ impl Form {
             return Err("Command template is required".into());
         }
         let target_filter = parse_obj("target_filter", &self.target_filter)?;
+        let timeout = parse_item_timeout(&self.timeout)?;
         let output_regex: Map<String, Value> = self.output_regex.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
         let tags: Vec<&str> = self.tags.split(',').map(str::trim).filter(|t| !t.is_empty()).collect();
         let description = if self.description.trim().is_empty() { Value::Null } else { json!(self.description) };
@@ -234,7 +236,7 @@ impl Form {
             "name": self.name,
             "command_template": self.command_template,
             "description": description,
-            "timeout": self.timeout.max(1),
+            "timeout": timeout,
             "tags": tags,
             "enabled": self.enabled,
             "output_regex": output_regex,
@@ -245,6 +247,18 @@ impl Form {
             "target_filter": target_filter,
         }))
     }
+}
+
+fn parse_item_timeout(text: &str) -> Result<i64, String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Ok(0);
+    }
+    trimmed
+        .parse::<i64>()
+        .ok()
+        .filter(|t| *t >= 1)
+        .ok_or_else(|| "Timeout must be blank (global default) or a whole number of seconds, 1 or more".into())
 }
 
 impl Default for Form {
@@ -522,7 +536,7 @@ fn form_body(form: &mut Form, ui: &mut egui::Ui) {
     ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(2).desired_width(f32::INFINITY));
     ui.horizontal(|ui| {
         ui.label("Timeout (s)");
-        ui.add(egui::DragValue::new(&mut form.timeout).range(1..=i64::MAX));
+        ui.add(egui::TextEdit::singleline(&mut form.timeout).hint_text("Default").desired_width(90.0));
         ui.checkbox(&mut form.enabled, "Enabled");
     });
     ui.label("Tags  (comma separated)");
@@ -805,10 +819,16 @@ mod tests {
         f.command_template = "echo {a}".into();
         let p = f.to_patch().unwrap();
         assert_eq!(p["name"], "x");
-        assert_eq!(p["timeout"], 3600);
+        assert_eq!(p["timeout"], 0);
         assert_eq!(p["enabled"], true);
         assert_eq!(p["output_regex"], json!({}));
         assert_eq!(p["tags"], json!([]));
+        f.timeout = "0".into();
+        assert!(f.to_patch().is_err());
+        f.timeout = "abc".into();
+        assert!(f.to_patch().is_err());
+        f.timeout = " 90 ".into();
+        assert_eq!(f.to_patch().unwrap()["timeout"], 90);
     }
 
     #[test]
@@ -866,7 +886,7 @@ mod tests {
         // Editing the target filter and tags persists.
         f.target_filter = r#"{"tags": ["http"]}"#.into();
         f.tags = "x,  y ,,z".into();
-        f.timeout = 5;
+        f.timeout = "5".into();
         f.description = String::new();
         cl::update_item(&c, id, &f.to_patch().unwrap()).unwrap();
         let after = cl::get_item(&c, id).unwrap().item;
@@ -876,6 +896,10 @@ mod tests {
         assert_eq!(after.tags, json!(["x", "y", "z"]));
         assert_eq!(after.timeout, 5);
         assert_eq!(after.description, None);
+        // Clearing timeout reverts to global default (0).
+        f.timeout = String::new();
+        cl::update_item(&c, id, &f.to_patch().unwrap()).unwrap();
+        assert_eq!(cl::get_item(&c, id).unwrap().item.timeout, 0);
     }
 
     #[test]

@@ -4,11 +4,17 @@ import { settingsApi } from '../lib/api';
 import { toast } from '../lib/toast';
 import { copyText } from '../lib/clipboard.js';
 
-function parsePort(text) {
+function parsePositiveInt(text) {
   const trimmed = String(text ?? '').trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const n = Number(trimmed);
-  if (!Number.isInteger(n) || n < 1 || n > 65535) return null;
+  if (!Number.isSafeInteger(n) || n < 1) return null;
+  return n;
+}
+
+function parsePort(text) {
+  const n = parsePositiveInt(text);
+  if (n === null || n > 65535) return null;
   return n;
 }
 
@@ -28,6 +34,17 @@ export default function SettingsScreen() {
   const [saving, setSaving] = createSignal(false);
   const [toolsOpen, setToolsOpen] = createSignal(false);
 
+  const [defaultTimeout, setDefaultTimeout] = createSignal(null);
+  const [timeoutText, setTimeoutText] = createSignal('');
+  const [savingApp, setSavingApp] = createSignal(false);
+
+  const parsedTimeout = createMemo(() => parsePositiveInt(timeoutText()));
+  const timeoutDiffers = createMemo(() => {
+    const t = parsedTimeout();
+    const cur = defaultTimeout();
+    return t !== null && cur !== null && t !== cur;
+  });
+
   const parsedPort = createMemo(() => parsePort(portText()));
   const currentPort = createMemo(() => data()?.config?.port ?? null);
   const portDiffers = createMemo(() => {
@@ -46,16 +63,42 @@ export default function SettingsScreen() {
   async function load() {
     setLoading(true);
     try {
-      const res = await settingsApi.getMcp();
-      applyResponse(res);
+      const [appRes, mcpRes] = await Promise.all([settingsApi.get(), settingsApi.getMcp()]);
+      if (appRes?.default_timeout != null) {
+        setDefaultTimeout(appRes.default_timeout);
+        setTimeoutText(String(appRes.default_timeout));
+      }
+      applyResponse(mcpRes);
     } catch (err) {
-      toast.error(err.message || 'Failed to load MCP settings');
+      toast.error(err.message || 'Failed to load settings');
     } finally {
       setLoading(false);
     }
   }
 
   onMount(load);
+
+  async function saveTimeout() {
+    if (!timeoutDiffers() || savingApp()) return;
+    setSavingApp(true);
+    try {
+      const res = await settingsApi.update({ default_timeout: parsedTimeout() });
+      setDefaultTimeout(res.default_timeout);
+      setTimeoutText(String(res.default_timeout));
+      toast.info(`Default timeout set to ${res.default_timeout}s`);
+    } catch (err) {
+      toast.error(err.message || 'Failed to save default timeout');
+    } finally {
+      setSavingApp(false);
+    }
+  }
+
+  function onTimeoutKeyDown(e) {
+    if (e.key === 'Enter' && timeoutDiffers()) {
+      e.preventDefault();
+      saveTimeout();
+    }
+  }
 
   async function update(patch, successMsg) {
     if (saving()) return;
@@ -84,9 +127,50 @@ export default function SettingsScreen() {
   }
 
   return (
-    <div class="flex flex-col gap-3 max-w-4xl">
+    <div class="flex flex-col gap-5 max-w-4xl">
+      <div class="flex flex-col gap-3">
+        <div>
+          <h1 class="text-lg font-semibold leading-tight">Execution</h1>
+          <p class="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+            Default timeout applied to tasks without a custom timeout (and flow steps without a timeout override).
+          </p>
+        </div>
+
+        <Show when={!loading() && defaultTimeout() !== null}>
+          <div class="card p-4 flex flex-wrap items-center gap-3">
+            <label for="default-timeout" class="text-sm font-medium">
+              Default timeout (seconds)
+            </label>
+            <input
+              id="default-timeout"
+              type="text"
+              inputmode="numeric"
+              class="input w-28 font-mono tabular-nums"
+              value={timeoutText()}
+              disabled={savingApp()}
+              onInput={(e) => setTimeoutText(e.currentTarget.value)}
+              onKeyDown={onTimeoutKeyDown}
+            />
+            <button
+              type="button"
+              class="btn"
+              disabled={!timeoutDiffers() || savingApp()}
+              onClick={saveTimeout}
+            >
+              Save
+            </button>
+            <Show when={parsedTimeout() === null}>
+              <span class="text-xs font-medium" style={{ color: 'var(--danger)' }}>
+                Must be at least 1
+              </span>
+            </Show>
+          </div>
+        </Show>
+      </div>
+
+      <div class="flex flex-col gap-3">
       <div>
-        <h1 class="text-lg font-semibold leading-tight">MCP server (reporting)</h1>
+        <h2 class="text-lg font-semibold leading-tight">MCP server (reporting)</h2>
         <p class="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
           Lets an AI agent (Claude Code and other MCP clients) read this app's data to write
           reports: projects, scope and variables, hosts and services, run outputs with filtering,
@@ -322,6 +406,7 @@ export default function SettingsScreen() {
           );
         }}
       </Show>
+      </div>
     </div>
   );
 }

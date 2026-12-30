@@ -20,6 +20,7 @@ pub mod projects;
 pub mod pycompat;
 pub mod script_scanner;
 pub mod search;
+pub mod settings;
 pub mod templating;
 pub mod variables;
 

@@ -309,7 +309,7 @@ fn create_item_defaults_and_validation() {
     let id = cl::create_item(&c, g, &json!({"name": "n", "command_template": ""})).unwrap();
     let v = cl::get_item(&c, id).unwrap().item;
     assert_eq!((v.group_id, v.name.as_str(), v.command_template.as_str()), (g, "n", ""));
-    assert_eq!((v.timeout, v.enabled, v.is_trashed, v.order_index), (3600, true, false, 0));
+    assert_eq!((v.timeout, v.enabled, v.is_trashed, v.order_index), (0, true, false, 0));
     assert_eq!(v.description, None);
     assert_eq!(v.output_regex, json!({}));
     assert_eq!(v.variables, json!({}));
@@ -321,7 +321,7 @@ fn create_item_defaults_and_validation() {
         json!({"name": "n"}),
         json!({"name": "", "command_template": "x"}),
         json!({"name": "x".repeat(256), "command_template": "x"}),
-        json!({"name": "n", "command_template": "x", "timeout": 0}),
+        json!({"name": "n", "command_template": "x", "timeout": -1}),
         json!({"name": "n", "command_template": "x", "timeout": null}),
         json!({"name": "n", "command_template": "x", "tags": "web"}),
         json!({"name": "n", "command_template": "x", "output_regex": {"a": 1}}),
@@ -416,7 +416,7 @@ fn update_item_null_semantics() {
     let v = cl::get_item(&c, i).unwrap().item;
     assert_eq!((v.group_id, v.is_trashed), (g, false));
     // Validation and not-found.
-    assert!(cl::update_item(&c, i, &json!({"timeout": 0})).is_err());
+    assert!(cl::update_item(&c, i, &json!({"timeout": -1})).is_err());
     assert!(cl::update_item(&c, i, &json!({"name": ""})).is_err());
     assert!(cl::update_item(&c, 9999, &json!({"name": "x"})).is_err());
 }
@@ -715,7 +715,7 @@ fn import_checklist_format_into_project() {
     assert_eq!(h.finding_template, json!({"title": "Banner leak", "severity": "low"}));
     // Missing keys take defaults; item order = position in file.
     let r = &items[1].item;
-    assert_eq!((r.timeout, r.enabled, r.order_index, h.order_index), (3600, true, 1, 0));
+    assert_eq!((r.timeout, r.enabled, r.order_index, h.order_index), (0, true, 1, 0));
     assert_eq!(r.output_regex, json!({}));
     assert_eq!(r.tags, json!([]));
     assert_eq!(gs[1].0.order_index, 1);
@@ -801,7 +801,6 @@ fn import_validation_clean_errors_nothing_written() {
         json!({"groups": [{"name": "g", "items": "x"}]}),
         json!({"groups": [{"name": "g", "items": [{"command_template": "x"}]}]}),
         json!({"groups": [{"name": "g", "items": [{"name": "i", "timeout": null}]}]}),
-        json!({"groups": [{"name": "g", "items": [{"name": "i", "timeout": 0}]}]}),
         json!({"groups": [{"name": "g", "items": [{"name": "i", "timeout": -5}]}]}),
         json!({"groups": [{"name": "g", "items": [{"name": "i", "timeout": "5"}]}]}),
         json!({"groups": [{"name": "g", "items": [{"name": "i", "tags": "web"}]}]}),
@@ -845,4 +844,20 @@ fn export_then_import_roundtrip() {
     assert_eq!(a[0].item.target_filter, b[0].item.target_filter);
     assert_eq!(a[0].item.alert_patterns, b[0].item.alert_patterns);
     assert_eq!(cl::export_checklists(&c, &again).unwrap()["groups"][0]["items"], out["groups"][0]["items"]);
+}
+
+#[test]
+fn item_timeout_zero_means_default() {
+    let c = common::db();
+    let g = cl::create_group(&c, None, &json!({"name": "G"})).unwrap();
+    let id = cl::create_item(&c, g, &json!({"name": "a", "command_template": "echo 1"})).unwrap();
+    assert_eq!(cl::get_item(&c, id).unwrap().item.timeout, 0);
+
+    cl::update_item(&c, id, &json!({"timeout": 120})).unwrap();
+    assert_eq!(cl::get_item(&c, id).unwrap().item.timeout, 120);
+
+    cl::update_item(&c, id, &json!({"timeout": 0})).unwrap();
+    assert_eq!(cl::get_item(&c, id).unwrap().item.timeout, 0);
+
+    assert!(cl::update_item(&c, id, &json!({"timeout": -1})).is_err());
 }

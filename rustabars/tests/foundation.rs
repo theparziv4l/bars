@@ -11,7 +11,7 @@ fn schema_applies_twice() {
     drop(rustabars::db::open(&path).unwrap());
     let c = rustabars::db::open(&path).unwrap();
     let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     let fk: i64 = c.query_row("PRAGMA foreign_keys", [], |r| r.get(0)).unwrap();
     assert_eq!(fk, 1);
     let mode: String = c.query_row("PRAGMA journal_mode", [], |r| r.get(0)).unwrap();
@@ -117,7 +117,7 @@ fn row_structs_load() {
         .query_row("SELECT * FROM checklist_items WHERE id = ?1", [item], rustabars::model::ChecklistItem::from_row)
         .unwrap();
     assert_eq!(it.command_template, "echo");
-    assert_eq!(it.timeout, 3600);
+    assert_eq!(it.timeout, 0);
 }
 
 #[test]
@@ -140,7 +140,7 @@ fn open_existing_db_does_not_need_write_lock() {
     let second = rustabars::db::open(&path).expect("open while another connection holds the write lock");
     assert!(t.elapsed() < std::time::Duration::from_secs(2), "open waited on the write lock");
     let v: i64 = second.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     writer.execute_batch("COMMIT").unwrap();
 }
 
@@ -160,7 +160,7 @@ fn has_column(c: &rusqlite::Connection, table: &str, col: &str) -> bool {
 fn fresh_db_is_v2() {
     let c = common::db();
     let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     assert!(!has_table(&c, "findings") && !has_table(&c, "evidence"));
     assert!(!has_column(&c, "executions", "alerts_triggered"));
     assert!(has_column(&c, "checklist_items", "alert_patterns") && has_column(&c, "checklist_items", "finding_template"));
@@ -187,7 +187,7 @@ fn upgrade_v1_drops_findings_and_alerts() {
     }
     let c = rustabars::db::open(&path).unwrap();
     let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     assert!(!has_table(&c, "findings") && !has_table(&c, "evidence"));
     assert!(!has_column(&c, "executions", "alerts_triggered"));
     let n = |t: &str| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0)).unwrap();

@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS checklist_items (
     order_index       INTEGER NOT NULL DEFAULT 0,
     enabled           INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
     is_trashed        INTEGER NOT NULL DEFAULT 0 CHECK (is_trashed IN (0,1)),
-    timeout           INTEGER NOT NULL DEFAULT 3600,
+    timeout           INTEGER NOT NULL DEFAULT 0,
     alert_patterns    TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(alert_patterns)),    -- {severity: [regex]}
     finding_template  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(finding_template)),
     input_definitions TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(input_definitions)),

@@ -3,7 +3,7 @@
 use crate::events::Event;
 use crate::model::{DiscoveredFile, Host, LibraryVariable, ProjectVariable};
 use crate::web::state::{ApiError, AppState, McpState, attachment};
-use crate::{ad_domains, hosts, library, mcp, search, variables};
+use crate::{ad_domains, hosts, library, mcp, search, settings, variables};
 use anyhow::anyhow;
 use axum::Json;
 use axum::Router;
@@ -34,6 +34,7 @@ pub fn router() -> Router<Arc<AppState>> {
             post(import_whole_library).layer(DefaultBodyLimit::max(LIBRARY_IMPORT_MAX_BYTES)),
         )
         .route("/api/search", get(global_search))
+        .route("/api/settings", get(get_app_settings).put(update_app_settings))
         .route("/api/settings/mcp", get(get_mcp_settings).put(update_mcp_settings))
 }
 
@@ -456,4 +457,42 @@ async fn update_mcp_settings(
     .await
     .map_err(|e| ApiError::internal(anyhow!("mcp update task failed: {e}")))??;
     Ok(Json(status))
+}
+
+// ------------------------------------------------------------------ App settings
+
+async fn get_app_settings(State(state): State<Arc<AppState>>) -> Result<Json<settings::AppSettings>, ApiError> {
+    let data = state.paths.data.clone();
+    let cfg = tokio::task::spawn_blocking(move || settings::load(&data))
+        .await
+        .map_err(|e| ApiError::internal(anyhow!("settings load task failed: {e}")))?;
+    Ok(Json(cfg))
+}
+
+#[derive(Deserialize)]
+struct UpdateAppSettingsBody {
+    default_timeout: Option<i64>,
+}
+
+async fn update_app_settings(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<UpdateAppSettingsBody>,
+) -> Result<Json<settings::AppSettings>, ApiError> {
+    if let Some(t) = body.default_timeout
+        && t < 1
+    {
+        return Err(ApiError::bad_request("default_timeout must be at least 1"));
+    }
+    let data = state.paths.data.clone();
+    let cfg = tokio::task::spawn_blocking(move || -> Result<settings::AppSettings, ApiError> {
+        let mut cfg = settings::load(&data);
+        if let Some(t) = body.default_timeout {
+            cfg.default_timeout = t;
+        }
+        settings::save(&data, &cfg).map_err(ApiError::internal)?;
+        Ok(cfg)
+    })
+    .await
+    .map_err(|e| ApiError::internal(anyhow!("settings update task failed: {e}")))??;
+    Ok(Json(cfg))
 }

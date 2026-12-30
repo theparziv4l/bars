@@ -1,13 +1,16 @@
-//! Settings screen: the read-only reporting MCP server (on/off, port, token, the
-//! `claude mcp add` command to paste).
+//! Settings screen: execution defaults (default timeout) and the read-only reporting MCP server
+//! (on/off, port, token, the `claude mcp add` command to paste).
 
 use super::AppCtx;
 use eframe::egui;
 use rustabars::db::Paths;
 use rustabars::mcp::{self, Config, Server};
+use rustabars::settings::{self, AppSettings};
 
 #[derive(Default)]
 pub struct State {
+    app_cfg: Option<AppSettings>,
+    timeout_text: String,
     cfg: Option<Config>,
     port_text: String,
     server: Option<Server>,
@@ -19,6 +22,9 @@ pub struct State {
 impl State {
     /// Loads the saved settings and starts the server if it was on. Called once at startup.
     pub fn start_saved(&mut self, paths: &Paths) {
+        let app = settings::load(&paths.data);
+        self.timeout_text = app.default_timeout.to_string();
+        self.app_cfg = Some(app);
         let cfg = mcp::load_config(&paths.data);
         self.port_text = cfg.port.to_string();
         self.cfg = Some(cfg);
@@ -53,6 +59,35 @@ pub fn show(st: &mut State, cx: &mut AppCtx, ui: &mut egui::Ui) {
     }
     let mut changed = false;
     egui::ScrollArea::vertical().show(ui, |ui| {
+        ui.heading("Execution");
+        ui.label(
+            "Default timeout applied to tasks without a custom timeout (and flow steps without a timeout override).",
+        );
+        if let Some(app_cfg) = st.app_cfg.as_mut() {
+            ui.horizontal(|ui| {
+                ui.label("Default timeout (s)");
+                let r = ui.add(egui::TextEdit::singleline(&mut st.timeout_text).desired_width(90.0));
+                let parsed = st.timeout_text.trim().parse::<i64>().ok().filter(|t| *t >= 1);
+                let differs = parsed.is_some_and(|t| t != app_cfg.default_timeout);
+                let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if ui.add_enabled(differs, egui::Button::new("Save")).clicked() || (enter && differs) {
+                    if let Some(t) = parsed {
+                        app_cfg.default_timeout = t;
+                        match settings::save(&cx.paths.data, app_cfg) {
+                            Ok(()) => cx.info(format!("Default timeout set to {t}s")),
+                            Err(e) => cx.toasts.push(format!("Failed to save default timeout: {e:#}")),
+                        }
+                    }
+                }
+                if parsed.is_none() {
+                    ui.colored_label(ui.visuals().error_fg_color, "Must be at least 1");
+                }
+            });
+        }
+        ui.add_space(12.0);
+        ui.separator();
+        ui.add_space(8.0);
+
         ui.heading("MCP server (reporting)");
         ui.label(
             "Lets an AI agent (Claude Code and other MCP clients) read this app's data to write reports: \

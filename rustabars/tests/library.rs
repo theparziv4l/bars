@@ -55,7 +55,7 @@ fn normalize(lib: &Value) -> Value {
                             ("storage_policy", json!({})),
                             ("parameter_schema", json!({})),
                             ("target_filter", json!({})),
-                            ("timeout", json!(3600)),
+                            ("timeout", json!(0)),
                             ("alert_patterns", json!({})),
                             ("finding_template", json!({})),
                             ("tags", json!([])),
@@ -202,7 +202,7 @@ fn bad_speed_profile_rejected() {
     assert!(err.contains("checklists.groups[1].speed_profile"), "{err}");
     assert_eq!(count(c, "SELECT COUNT(*) FROM checklist_groups"), 0);
 
-    for (timeout, what) in [(json!(0), "zero"), (Value::Null, "null"), (json!(-5), "negative")] {
+    for (timeout, what) in [(Value::Null, "null"), (json!(-5), "negative")] {
         let doc = wrap_groups(json!([lib_group("a", json!([{"name": "i", "timeout": timeout}]))]));
         let err = library::import(c, &doc).unwrap_err().to_string();
         assert!(err.contains("checklists.groups[0].items[0].timeout"), "{what}: {err}");

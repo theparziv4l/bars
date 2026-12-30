@@ -554,3 +554,26 @@ async fn mcp_settings_get_update_toggle_and_token_rotate() {
     assert_eq!(stopped["running"], false);
     assert!(stopped.get("running_port").is_none_or(Value::is_null));
 }
+
+#[tokio::test]
+async fn app_settings_get_update_and_validation() {
+    let srv = start_server().await;
+
+    // Initial GET returns default 3600
+    let r = http_req(&srv, "GET", "/api/settings", None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(json_body(&r)["default_timeout"], 3600);
+
+    // Invalid values -> 400
+    assert_eq!(http_req(&srv, "PUT", "/api/settings", Some(&json!({ "default_timeout": 0 }).to_string())).await.status, 400);
+    assert_eq!(http_req(&srv, "PUT", "/api/settings", Some(&json!({ "default_timeout": -10 }).to_string())).await.status, 400);
+
+    // Valid update persists and is returned on subsequent GET
+    let r = http_req(&srv, "PUT", "/api/settings", Some(&json!({ "default_timeout": 1800 }).to_string())).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(json_body(&r)["default_timeout"], 1800);
+
+    let r = http_req(&srv, "GET", "/api/settings", None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(json_body(&r)["default_timeout"], 1800);
+}
