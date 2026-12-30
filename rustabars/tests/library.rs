@@ -9,6 +9,7 @@ const BUNDLED: &[&str] = &[
     concat!(env!("CARGO_MANIFEST_DIR"), "/library/suggested-library.json"),
     concat!(env!("CARGO_MANIFEST_DIR"), "/library/pci-dss-library.json"),
     concat!(env!("CARGO_MANIFEST_DIR"), "/library/external-network-library.json"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/library/suggested-library-v2.json"),
 ];
 
 fn load(path: &str) -> Value {
