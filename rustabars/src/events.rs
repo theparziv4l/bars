@@ -3,7 +3,8 @@
 
 use crate::model::ExecStatus;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
     ExecutionStatus { execution_id: i64, item_id: i64, project_id: Option<i64>, status: ExecStatus },
     /// A batch child ended. `completed` counts skipped children too; `execution_id` is the parent.

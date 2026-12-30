@@ -1,0 +1,21 @@
+{
+  "name": "rustabars-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && bun scripts/gzip-dist.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-solid": "^0.511.0",
+    "solid-js": "^1.9.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "vite": "^6.3.0",
+    "vite-plugin-solid": "^2.11.0"
+  }
+}

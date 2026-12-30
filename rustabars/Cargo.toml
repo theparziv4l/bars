@@ -8,7 +8,9 @@ license = "AGPL-3.0-only"
 eframe = "0.37"
 egui_extras = "0.37"
 egui-snarl = "0.13"
-tokio = { version = "1", features = ["rt-multi-thread", "process", "sync", "time", "io-util", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "process", "sync", "time", "io-util", "macros", "net", "signal"] }
+axum = { version = "0.8", features = ["ws"] }
+include_dir = "0.7"
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }

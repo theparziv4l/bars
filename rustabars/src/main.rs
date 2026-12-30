@@ -2,11 +2,14 @@ mod ui;
 
 use eframe::egui;
 use rustabars::{db, events, exec};
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 use ui::shell::{Incoming, Shell};
 use ui::{AppCtx, Nav, Screens};
+
+const DEFAULT_WEB_PORT: u16 = 8080;
 
 struct App {
     cx: AppCtx,
@@ -35,25 +38,60 @@ impl eframe::App for App {
     }
 }
 
-/// `--old-version-db <path>` (or `--old-version-db=<path>`): the only command-line option.
-fn old_db_arg() -> anyhow::Result<Option<PathBuf>> {
-    let mut args = std::env::args_os().skip(1);
-    let mut found = None;
-    while let Some(a) = args.next() {
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Cli {
+    Desktop { old_db: Option<PathBuf> },
+    Web { port: u16, old_db: Option<PathBuf> },
+}
+
+fn parse_port(raw: &str) -> anyhow::Result<u16> {
+    let port: u16 = raw.parse().map_err(|_| anyhow::anyhow!("invalid --port value {raw:?} (expected 1..=65535)"))?;
+    if port == 0 {
+        anyhow::bail!("--port must be in 1..=65535");
+    }
+    Ok(port)
+}
+
+fn parse_cli(args: impl IntoIterator<Item = OsString>) -> anyhow::Result<Cli> {
+    let mut it = args.into_iter().peekable();
+    let web = it.peek().is_some_and(|a| a == "web");
+    if web {
+        it.next();
+    }
+    let mut old_db = None;
+    let mut port = DEFAULT_WEB_PORT;
+    while let Some(a) = it.next() {
         if a == "--old-version-db" {
-            let p = args.next().ok_or_else(|| anyhow::anyhow!("--old-version-db needs a path"))?;
-            found = Some(PathBuf::from(p));
+            let p = it.next().ok_or_else(|| anyhow::anyhow!("--old-version-db needs a path"))?;
+            old_db = Some(PathBuf::from(p));
         } else if let Some(p) = a.to_str().and_then(|s| s.strip_prefix("--old-version-db=")) {
-            found = Some(PathBuf::from(p));
+            old_db = Some(PathBuf::from(p));
+        } else if web && a == "--port" {
+            let raw = it.next().ok_or_else(|| anyhow::anyhow!("--port needs a value"))?;
+            let raw_s = raw.to_str().ok_or_else(|| anyhow::anyhow!("invalid --port value {raw:?}"))?;
+            port = parse_port(raw_s)?;
+        } else if web
+            && let Some(raw) = a.to_str().and_then(|s| s.strip_prefix("--port="))
+        {
+            port = parse_port(raw)?;
         } else {
-            anyhow::bail!("unknown argument {a:?}\nusage: rustabars [--old-version-db <old Bars database>]");
+            anyhow::bail!(
+                "unknown argument {a:?}\nusage:\n  rustabars [--old-version-db <old Bars database>]\n  rustabars web [--port <1..=65535>] [--old-version-db <old Bars database>]"
+            );
         }
     }
-    Ok(found)
+    if web {
+        Ok(Cli::Web { port, old_db })
+    } else {
+        Ok(Cli::Desktop { old_db })
+    }
 }
 
 fn main() -> anyhow::Result<()> {
-    let old_db = old_db_arg()?;
+    let cli = parse_cli(std::env::args_os().skip(1))?;
+    let old_db = match &cli {
+        Cli::Desktop { old_db } | Cli::Web { old_db, .. } => old_db.clone(),
+    };
     let paths = db::Paths::from_env();
     // Python only logged a failure to create the projects folder; the data dir must exist.
     if let Err(e) = paths.ensure() {
@@ -79,6 +117,16 @@ fn main() -> anyhow::Result<()> {
     let engine = exec::run::Engine::new(paths.clone(), bus.clone());
     // Advances flow runs on execution status events (as Python's flow manager listener).
     let _flow_listener = rustabars::flows::engine::spawn_listener(engine.clone());
+
+    if let Cli::Web { port, .. } = cli {
+        drop(conn);
+        let res = rt.block_on(rustabars::web::serve(paths, port, bus, engine.clone()));
+        engine.shutdown();
+        drop(guard);
+        rt.shutdown_timeout(Duration::from_secs(2));
+        return res;
+    }
+
     let (tx, rx) = mpsc::channel();
     let handle = rt.handle().clone();
 
@@ -142,4 +190,38 @@ fn main() -> anyhow::Result<()> {
     drop(guard);
     rt.shutdown_timeout(Duration::from_secs(2));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<OsString> {
+        list.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn cli_arg_parser_modes() {
+        assert_eq!(parse_cli(args(&[])).unwrap(), Cli::Desktop { old_db: None });
+        assert_eq!(
+            parse_cli(args(&["--old-version-db", "/tmp/old.db"])).unwrap(),
+            Cli::Desktop { old_db: Some(PathBuf::from("/tmp/old.db")) }
+        );
+        assert_eq!(
+            parse_cli(args(&["--old-version-db=/tmp/a.db"])).unwrap(),
+            Cli::Desktop { old_db: Some(PathBuf::from("/tmp/a.db")) }
+        );
+        assert_eq!(parse_cli(args(&["web"])).unwrap(), Cli::Web { port: 8080, old_db: None });
+        assert_eq!(parse_cli(args(&["web", "--port", "9000"])).unwrap(), Cli::Web { port: 9000, old_db: None });
+        assert_eq!(parse_cli(args(&["web", "--port=9000"])).unwrap(), Cli::Web { port: 9000, old_db: None });
+        assert_eq!(
+            parse_cli(args(&["web", "--port", "9090", "--old-version-db", "/tmp/old.db"])).unwrap(),
+            Cli::Web { port: 9090, old_db: Some(PathBuf::from("/tmp/old.db")) }
+        );
+        assert!(parse_cli(args(&["web", "--port", "0"])).is_err());
+        assert!(parse_cli(args(&["web", "--port=70000"])).is_err());
+        assert!(parse_cli(args(&["web", "--unknown"])).is_err());
+        assert!(parse_cli(args(&["--port", "8080"])).is_err());
+        assert!(parse_cli(args(&["--bogus"])).is_err());
+    }
 }
